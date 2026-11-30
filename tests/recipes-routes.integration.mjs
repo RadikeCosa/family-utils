@@ -175,9 +175,13 @@ test("recipes real routes: shared catalog, audit, permissions and atomic reviewe
         return request(owner, "/api/shopping/recipe-transfer", "POST", { ...transfer, action: "confirm", token: preview.token });
       }
       assert.equal((await send("Otra cantidad")).status, 409);
+      assert.equal((await send(" 2 paquetes de 500 g ")).status, 409, "legacy parsing must not normalize before the compatibility comparison");
       assert.equal((await send("2 paquetes de 500 g")).status, 200);
       const saved = (await pool.query("SELECT quantity,quantity_spec_version,quantity_amount FROM shopping_items WHERE id=$1", [productId])).rows[0];
       assert.equal(saved.quantity, "2 paquetes de 500 g"); assert.equal(saved.quantity_spec_version, 1); assert.equal(saved.quantity_amount, "2.000");
+      await pool.query("UPDATE shopping_items SET quantity=' Descripción histórica ',quantity_amount=3 WHERE id=$1", [productId]);
+      assert.equal((await send(" Descripción histórica ")).status, 200);
+      assert.equal((await pool.query("SELECT quantity FROM shopping_items WHERE id=$1", [productId])).rows[0].quantity, " Descripción histórica ");
     });
     await t.test("concurrent confirmations create exactly one new list and receipts survive row deletion", async () => {
       const nextCommand = { ...command, destination: { newListName: "Nueva" }, rows: [{ ...command.rows[0], observed: [] }] };
