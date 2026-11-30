@@ -1,3 +1,4 @@
+import { QuantityError, quantityWrite, quantityFromColumns } from "./quantity";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
@@ -49,7 +50,7 @@ export async function readShopping(request: Request) {
           const editorIds = editors.filter((editor) => editor.listId === list.id).map((editor) => editor.memberId);
           return { ...list, editorIds, ownerName: names.get(list.ownerMemberId), creatorName: names.get(list.createdByMemberId),
             ...shoppingPermissions(list.ownerMemberId, current.id, editorIds, !!list.archivedAt),
-            items: items.filter((item) => item.listId === list.id).sort(shoppingItemOrder).map((item) => ({ ...item,
+            items: items.filter((item) => item.listId === list.id).sort(shoppingItemOrder).map((item) => ({ ...item, quantitySpec: quantityFromColumns(item),
               updatedByName: names.get(item.updatedByMemberId), purchasedByName: item.purchasedByMemberId ? names.get(item.purchasedByMemberId) : null })) };
         }),
       }, { headers });
@@ -58,6 +59,7 @@ export async function readShopping(request: Request) {
 }
 
 function errorResponse(error: unknown) {
+  if (error instanceof QuantityError) return NextResponse.json({ error: error.message, code: error.status === 409 ? "CONFLICT" : "INVALID" }, { status: error.status });
   if (error instanceof ShoppingError) return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
   // Do not log product names, family data or request bodies.
   console.error("shopping_request_failed", { code: error && typeof error === "object" && "code" in error ? error.code : "unknown" });
@@ -143,7 +145,7 @@ export async function mutateShopping(request: Request, command: Command, listId?
       if (command === "add") {
         const input = productInput(body);
         if (!input) fail(400, "INVALID", "Ingresá un nombre (hasta 160), marca (hasta 160) y cantidad (hasta 100 caracteres).");
-        const [item] = await tx.insert(shoppingItems).values({ ...input, listId: list.id, updatedByMemberId: current.id }).returning();
+        const [item] = await tx.insert(shoppingItems).values({ ...input, ...quantityWrite(body), listId: list.id, updatedByMemberId: current.id }).returning();
         await record(tx, actor, "shopping_item", item.id, "created", null, item);
         return { id: item.id };
       }
@@ -170,8 +172,10 @@ export async function mutateShopping(request: Request, command: Command, listId?
         } else {
           const input = productInput(body);
           if (!input) fail(400, "INVALID", "El nombre es obligatorio; revisá la longitud de los campos.");
-          if (input.name === item.name && input.brand === item.brand && input.quantity === item.quantity) return { id: item.id };
-          const [updated] = await tx.update(shoppingItems).set({ ...input, version: item.version + 1, updatedByMemberId: current.id, updatedAt: now }).where(eq(shoppingItems.id, item.id)).returning();
+          const quantity = quantityWrite(body, item);
+          const sameStructure = JSON.stringify(quantityFromColumns(quantity)) === JSON.stringify(quantityFromColumns(item));
+          if (sameStructure && input.name === item.name && input.brand === item.brand && quantity.quantity === item.quantity) return { id: item.id };
+          const [updated] = await tx.update(shoppingItems).set({ ...input, ...quantity, version: item.version + 1, updatedByMemberId: current.id, updatedAt: now }).where(eq(shoppingItems.id, item.id)).returning();
           await record(tx, actor, "shopping_item", item.id, "edited", item, updated);
         }
       }

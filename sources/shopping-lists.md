@@ -333,3 +333,60 @@ Este cierre cambia únicamente documentación y referencias locales. La nueva
 utilidad familiar todavía no tiene requisitos, contratos ni esquema definidos.
 Los retiros externos y la medición futura quedan explícitos; no se confunden
 con funcionalidades terminadas.
+
+## Cantidades estructuradas — entrega 1
+
+Esta sección describe el cambio preparado; no acredita publicación en producción.
+La migración aditiva `0072_shopping_quantities` conserva cantidades anteriores sin
+interpretarlas y agrega columnas tipadas opcionales. `quantitySpec` tiene versión
+1 y modalidades `unit`, `measure` y `container`. Las medidas decimales viajan como
+cadenas: punto o coma de entrada, punto canónico, sin miles/exponentes ni redondeo.
+`numeric(12,3)` admite valores positivos hasta 999999999.999; unidades/envases
+exigen enteros, máximo 999999999. El contenido de un envase es opcional, con valor
+y unidad juntos. La cantidad de envases puede faltar: “frasco de 450 g” no implica
+un frasco. Bulto cerrado no admite contenido interior en esta entrega.
+
+El servidor genera `quantity` al cambiar la estructura y guarda ese texto literal.
+Ni lectura, edición de marca/nombre ni reenvío idéntico lo regeneran. POST/PATCH de
+productos admiten `quantitySpec`; omitirlo conserva una estructura anterior si el
+texto reenviado coincide exactamente con el persistido, antes de recortar espacios.
+Cambiar ese texto desde el contrato anterior devuelve 409. Para reemplazar por
+texto libre se exige `quantitySpec:null`. Sin cambios efectivos no se incrementan
+versión, revisión ni auditoría. El guard SQL bloquea escritores anteriores que
+cambien únicamente texto dejando la estructura intacta; CHECK valida la estructura.
+El servidor de envío v1 de Recetas preserva estructuras y rechaza reemplazos con
+`REVIEW_CHANGED`. No cambia huellas, tokens, ingredientes, Menús ni estado comprado.
+No hay conversiones de unidades, suma ni fusión de filas.
+
+La descripción usa español: “1 litro”, “2 litros”, “1 paquete”, “3 paquetes”, con
+coma decimal y símbolos g/kg/ml invariantes. La marca sigue siendo opcional.
+Variantes y el editor de envío estructurado desde Recetas pertenecen a entregas
+posteriores, con sus propios PR y migraciones.
+
+Recuperación: configurar `SHOPPING_QUANTITY_EDITOR_ENABLED=false` y publicar el
+mismo servidor compatible. Se oculta el editor; las filas estructuradas conservan
+su texto y pueden cambiar nombre/marca o comprado. No eliminar columnas ni datos.
+El código anterior funciona con las columnas nuevas para datos antiguos y lecturas
+compatibles; no usarlo para reemplazar cantidades estructuradas (el guard lo
+impide). La recuperación preferida conserva el servidor de esta entrega.
+
+Antes de producción: revalidar destino y mayor de PostgreSQL, respaldo/restauración,
+hashes y prefijo de migraciones; ensayar en base local aislada con datos ficticios,
+ejecutar CI completo del candidato y preflight, y solicitar autorización concreta.
+Aplicar solo la migración pendiente autorizada antes de publicar aplicación. Ante
+un fallo, detener los pasos siguientes. La migración no requiere backfill.
+Consulta de solo lectura del 30/11/2026: producción Neon informó PostgreSQL 18.7;
+el ensayo usa PostgreSQL 18. Confirmar nuevamente antes de la entrega.
+
+La entrega 2 agregará variantes (tabla, identidad única, aprendizaje y ocultación);
+la 3, editor en el envío desde Recetas y huellas versionadas. Cada una tendrá PR,
+ensayo y autorización propia; esta entrega funciona sin ambas.
+
+Comprobaciones locales de la entrega 1 (30/11/2026): seis reglas unitarias,
+ensayo de migración con datos previos y guard SQL, 37 pruebas de rutas de
+Compras/Recetas/Menús, y 28 recorridos móviles de Compras/Menús (26 existentes
+más dos nuevos, sin reintentos tras corregir el selector del control en el test).
+La copia del código anterior `0d1fb0a` compiló y aprobó sus 23 pruebas de rutas de
+Compras/Recetas contra el esquema ampliado. Las instalaciones de las cuatro skills
+se verificaron contra el lock del proyecto, sin reemplazar copias personales.
+Estos resultados no sustituyen CI completa del SHA candidato ni autorización.

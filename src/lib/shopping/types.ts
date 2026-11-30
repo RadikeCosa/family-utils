@@ -1,9 +1,11 @@
+import type { QuantitySpec } from "./quantity";
 export interface ShoppingItem {
   id: string;
   listId: string;
   name: string;
   brand: string | null;
   quantity: string | null;
+  quantitySpec?: QuantitySpec | null;
   version: number;
   purchased: boolean;
   purchasedByName: string | null;

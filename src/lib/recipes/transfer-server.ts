@@ -1,3 +1,4 @@
+import { QuantityError, quantityWrite } from "@/lib/shopping/quantity";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
@@ -83,6 +84,10 @@ export async function transfer(request: Request) {
       for (const row of command.rows.filter(row => row.action === "edit")) {
         const [before] = await tx.select().from(shoppingItems).where(and(eq(shoppingItems.id, row.itemId!), eq(shoppingItems.listId, list.id))).for("update");
         if (!before) throw new RecipeError("Cambió la lista. Volvé a revisar.", 409, "REVIEW_CHANGED", { observations });
+        try { quantityWrite({ quantity: row.quantity }, before); } catch (error) {
+          if (error instanceof QuantityError) throw new RecipeError(error.message, error.status, "REVIEW_CHANGED", { observations });
+          throw error;
+        }
         if (before.name === row.name && before.brand === row.brand && before.quantity === row.quantity) continue;
         const [after] = await tx.update(shoppingItems).set({ name: row.name, brand: row.brand, quantity: row.quantity, version: before.version + 1, updatedAt: new Date(), updatedByMemberId: current.memberId }).where(eq(shoppingItems.id, before.id)).returning();
         edited++;

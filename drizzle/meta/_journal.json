@@ -435,6 +435,13 @@
       "when": 1795563136458,
       "tag": "0071_gallery_timed_shares",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1796065893541,
+      "tag": "0072_shopping_quantities",
+      "breakpoints": true
     }
   ]
 }

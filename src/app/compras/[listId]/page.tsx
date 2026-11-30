@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 async function ShoppingListPage({ params }: { params: Promise<{ listId: string }> }) {
   if (!await getMemberContext(await headers())) redirect("/acceso");
   const { listId } = await params;
-  return <ShoppingApp listId={listId} />;
+  return <ShoppingApp quantityEditorEnabled={process.env.SHOPPING_QUANTITY_EDITOR_ENABLED !== "false"} listId={listId} />;
 }
 
 export default async function Page(props: Parameters<typeof ShoppingListPage>[0]) {

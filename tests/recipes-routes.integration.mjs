@@ -163,6 +163,22 @@ test("recipes real routes: shared catalog, audit, permissions and atomic reviewe
       const expired = issueOperation(secret, owner.familyId, owner.id, Date.now() - OPERATION_TTL - 1);
       assert.equal((await request(owner, "/api/shopping/recipe-transfer", "POST", { ...command, token: expired, action: "confirm" })).body.code, "OPERATION_EXPIRED");
     });
+    await t.test("legacy recipe transfer cannot overwrite a structured purchase quantity", async () => {
+      const destinationId = (await ok(owner, "/api/shopping", "POST", { name: "Structured recipe test" })).id;
+      const spec = { version: 1, kind: "container", amount: "2", container: "package", content: { amount: "500", unit: "g" } };
+      const productId = (await ok(owner, `/api/shopping/${destinationId}/items`, "POST", { name: "Harina", quantitySpec: spec })).id;
+      const make = quantity => ({ recipeId: recipe.id, destination: { listId: destinationId }, rows: [{ ingredientId, name: "Harina", quantity, brand: "Marca sintética", action: "edit", itemId: productId, observed: [] }] });
+      async function send(quantity) {
+        const transfer = make(quantity);
+        const preview = await ok(owner, "/api/shopping/recipe-transfer", "POST", { ...transfer, action: "prepare" });
+        transfer.rows[0].observed = preview.observations[0].observed;
+        return request(owner, "/api/shopping/recipe-transfer", "POST", { ...transfer, action: "confirm", token: preview.token });
+      }
+      assert.equal((await send("Otra cantidad")).status, 409);
+      assert.equal((await send("2 paquetes de 500 g")).status, 200);
+      const saved = (await pool.query("SELECT quantity,quantity_spec_version,quantity_amount FROM shopping_items WHERE id=$1", [productId])).rows[0];
+      assert.equal(saved.quantity, "2 paquetes de 500 g"); assert.equal(saved.quantity_spec_version, 1); assert.equal(saved.quantity_amount, "2.000");
+    });
     await t.test("concurrent confirmations create exactly one new list and receipts survive row deletion", async () => {
       const nextCommand = { ...command, destination: { newListName: "Nueva" }, rows: [{ ...command.rows[0], observed: [] }] };
       const preview = await ok(owner, "/api/shopping/recipe-transfer", "POST", { ...nextCommand, action: "prepare" });
