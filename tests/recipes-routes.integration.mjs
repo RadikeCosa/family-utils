@@ -206,7 +206,7 @@ test("recipes real routes: shared catalog, audit, permissions and atomic reviewe
     await t.test("failure during a batch rolls back new list, prior row, audit and receipt; same operation can retry", async () => {
       const current = await detail(), functionName = `recipes_fail_${randomUUID().replaceAll("-", "")}`;
       const marker = `Forced-${functionName}`;
-      const batch = { recipeId: recipe.id, destination: { newListName: marker }, rows: current.ingredients.map((ingredient, index) => ({ ingredientId: ingredient.id, name: index ? marker : "Valid first row", brand: null, quantity: null, action: "add", itemId: null, observed: [] })) };
+      const batch = { fingerprintVersion: 2, recipeId: recipe.id, destination: { newListName: marker }, rows: current.ingredients.map((ingredient, index) => ({ ingredientId: ingredient.id, name: index ? marker : "Valid first row", brand: null, quantity: null, action: "add", itemId: null, observed: [] })) };
       const preview = await ok(owner, "/api/shopping/recipe-transfer", "POST", { ...batch, action: "prepare" });
       await pool.query(`CREATE FUNCTION ${functionName}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.name = '${marker}' THEN RAISE EXCEPTION 'fixture failure'; END IF; RETURN NEW; END $$; CREATE TRIGGER ${functionName} BEFORE INSERT ON shopping_items FOR EACH ROW EXECUTE FUNCTION ${functionName}()`);
       try {
@@ -214,6 +214,48 @@ test("recipes real routes: shared catalog, audit, permissions and atomic reviewe
         assert.equal((await pool.query("select count(*)::int as n from shopping_lists where family_id=$1 and name=$2", [owner.familyId, marker])).rows[0].n, 0);
       } finally { await pool.query(`DROP TRIGGER ${functionName} ON shopping_items; DROP FUNCTION ${functionName}()`); }
       assert.equal((await ok(owner, "/api/shopping/recipe-transfer", "POST", { ...batch, action: "confirm", token: preview.token })).added, 2);
+    });
+    await t.test("v2 concurrent confirmations and lost responses reuse canonical decimal fingerprints", async () => {
+      const beforeRecipe = await detail(), beforeMenus = await ok(owner, "/api/meals/planner");
+      const spec = { version: 1, kind: "measure", unit: "kg", amount: "1,500" };
+      const transfer = { fingerprintVersion: 2, recipeId: recipe.id, destination: { newListName: "Canonical structured transfer" }, rows: [{ ingredientId, name: "Harina", brand: null, quantity: "", quantitySpec: spec, action: "add", itemId: null, observed: [] }] };
+      const preview = await ok(owner, "/api/shopping/recipe-transfer", "POST", { ...transfer, action: "prepare" }); assert.equal(preview.fingerprintVersion, 2);
+      const send = body => request(owner, "/api/shopping/recipe-transfer", "POST", { ...body, token: preview.token, action: "confirm" });
+      const [a, b] = await Promise.all([send(transfer), send(transfer)]); assert.equal(a.status, 200); assert.deepEqual(a, b);
+      const equivalent = { ...transfer, rows: [{ ...transfer.rows[0], quantity: "ignored text", quantitySpec: { amount: "1.5", kind: "measure", version: 1, unit: "kg" } }] };
+      assert.deepEqual((await send(equivalent)).body, a.body);
+      assert.equal((await send({ ...equivalent, rows: [{ ...equivalent.rows[0], quantitySpec: { ...spec, amount: "2" } }] })).body.code, "IDEMPOTENCY_MISMATCH");
+      const saved = (await ok(owner, "/api/shopping")).lists.find(list => list.id === a.body.listId).items;
+      assert.equal(saved.length, 1); assert.equal(saved[0].quantity, "1,5 kg"); assert.equal(saved[0].quantitySpec.amount, "1.5");
+      const receipt = (await pool.query("SELECT * FROM recipe_shopping_operations WHERE list_id=$1", [a.body.listId])).rows[0]; assert.equal(receipt.fingerprint_version, 2);
+      assert.equal((await send({ ...transfer, fingerprintVersion: 1 })).body.code, "INVALID_OPERATION");
+      await pool.query("UPDATE recipe_shopping_operations SET fingerprint_version=1 WHERE operation_id=$1", [receipt.operation_id]);
+      assert.equal((await send(transfer)).body.code, "IDEMPOTENCY_MISMATCH");
+      await pool.query("UPDATE recipe_shopping_operations SET fingerprint_version=2 WHERE operation_id=$1", [receipt.operation_id]);
+      assert.deepEqual(await detail(), beforeRecipe); assert.deepEqual(await ok(owner, "/api/meals/planner"), beforeMenus);
+      assert.equal((await request(outsider, "/api/shopping/recipe-transfer", "POST", { ...transfer, action: "prepare" })).status, 404);
+    });
+    await t.test("v2 observations detect structural changes and explicit free text clears structure without unpurchasing", async () => {
+      const destinationId = (await ok(owner, "/api/shopping", "POST", { name: "Structured observations" })).id;
+      const original = { version: 1, kind: "container", amount: "2", container: "package", content: { amount: "500", unit: "g" } };
+      const productId = (await ok(owner, `/api/shopping/${destinationId}/items`, "POST", { name: "Harina", quantitySpec: original })).id;
+      await ok(owner, `/api/shopping/${destinationId}/items/${productId}/purchased`, "PUT", { purchased: true });
+      const transfer = { fingerprintVersion: 2, recipeId: recipe.id, destination: { listId: destinationId }, rows: [{ ingredientId, name: "Harina", brand: null, quantity: null, quantitySpec: { ...original, amount: null }, action: "edit", itemId: productId, observed: [] }] };
+      let preview = await ok(owner, "/api/shopping/recipe-transfer", "POST", { ...transfer, action: "prepare" });
+      assert.deepEqual(preview.observations[0].observed[0].quantitySpec, original); transfer.rows[0].observed = preview.observations[0].observed;
+      await pool.query("UPDATE shopping_items SET quantity=' Descripción persistida ',quantity_amount=3,version=version+1 WHERE id=$1", [productId]);
+      let result = await request(owner, "/api/shopping/recipe-transfer", "POST", { ...transfer, token: preview.token, action: "confirm" });
+      assert.equal(result.body.code, "REVIEW_CHANGED"); assert.equal(result.body.observations[0].observed[0].quantitySpec.amount, "3");
+      transfer.rows[0].observed = result.body.observations[0].observed; transfer.rows[0].quantitySpec.amount = "3";
+      const before = (await pool.query("SELECT * FROM shopping_items WHERE id=$1", [productId])).rows[0];
+      result = await request(owner, "/api/shopping/recipe-transfer", "POST", { ...transfer, token: preview.token, action: "confirm" }); assert.equal(result.status, 200); assert.equal(result.body.edited, 0);
+      assert.deepEqual((await pool.query("SELECT * FROM shopping_items WHERE id=$1", [productId])).rows[0], before, "same structure does not regenerate historical text");
+      transfer.rows[0].quantitySpec = null; transfer.rows[0].quantity = "a gusto";
+      preview = await ok(owner, "/api/shopping/recipe-transfer", "POST", { ...transfer, action: "prepare" }); transfer.rows[0].observed = preview.observations[0].observed;
+      assert.equal((await ok(owner, "/api/shopping/recipe-transfer", "POST", { ...transfer, token: preview.token, action: "confirm" })).edited, 1);
+      const after = (await pool.query("SELECT * FROM shopping_items WHERE id=$1", [productId])).rows[0]; assert.equal(after.quantity, "a gusto"); assert.equal(after.quantity_spec_version, null); assert.equal(after.purchased, true);
+      const legacy = { ...transfer, fingerprintVersion: 1, rows: [{ ...transfer.rows[0], quantitySpec: original, observed: [] }] };
+      assert.equal((await request(owner, "/api/shopping/recipe-transfer", "POST", { ...legacy, action: "prepare" })).status, 400);
     });
     await t.test("revoked list permission is revalidated after preparation", async () => {
       let list = (await ok(owner, "/api/shopping")).lists.find(l => l.id === listId);

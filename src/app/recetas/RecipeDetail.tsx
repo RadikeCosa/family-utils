@@ -9,7 +9,7 @@ import RecipeEditor from "./RecipeEditor";
 import RecipeShopping from "./RecipeShopping";
 import RecipeToMenu from "./RecipeToMenu";
 import styles from "./recipes.module.css";
-export default function RecipeDetail({ id }: { id: string }) {
+export default function RecipeDetail({ id, shoppingQuantityEditorEnabled = true }: { id: string; shoppingQuantityEditorEnabled?: boolean }) {
   const unified = useUnifiedUI();
   const [recipe, setRecipe] = useState<Recipe | null>(null), [editing, setEditing] = useState(false), [buying, setBuying] = useState(false), [planning, setPlanning] = useState(false);
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [notice, setNotice] = useState(""), [comparison, setComparison] = useState<Recipe | null>(null), [existing, setExisting] = useState<string | null>(null);
@@ -48,7 +48,7 @@ export default function RecipeDetail({ id }: { id: string }) {
         <h2>Ingredientes</h2>{recipe.ingredients.length ? <ul>{recipe.ingredients.map(i => <li key={i.id}><p>{i.name}{i.quantity ? ` · ${i.quantity}` : ""}</p></li>)}</ul> : <p>Todavía no se cargaron ingredientes.</p>}
         <h2>Preparación</h2><p className={styles.preparation}>{recipe.preparation || "Todavía no se cargó la preparación."}</p>
         <div className={styles.actions}><button disabled={!recipe.ingredients.length} onClick={() => { sequence.current++; setBuying(true); setPlanning(false); }}>Pasar ingredientes a Compras</button><button disabled={!!recipe.archivedAt} onClick={() => { sequence.current++; setPlanning(true); setBuying(false); }}>Usar en Menús</button></div>
-        {buying && <RecipeShopping recipe={recipe} onClose={() => setBuying(false)} />}
+        {buying && <RecipeShopping quantityEditorEnabled={shoppingQuantityEditorEnabled} recipe={recipe} onClose={() => setBuying(false)} />}
         {planning && <RecipeToMenu recipeId={recipe.id} onClose={() => setPlanning(false)} />}
       </>}
     </>}

@@ -8,6 +8,6 @@ export default defineConfig({
     { name: "Recipes Android", use: { ...devices["Pixel 7"], defaultBrowserType: "chromium" } },
   ],
   webServer: { command: "npm run start -- -p 3390", url: "http://localhost:3390", reuseExistingServer: false, env: {
-    DATABASE_URL: process.env.FAMILY_UTILS_TEST_DATABASE_URL, BETTER_AUTH_URL: "http://localhost:3390", BETTER_AUTH_SECRET: "recipes-e2e-only-secret-at-least-32-not-production", CODE_PEPPER: "recipes-e2e-only-pepper-at-least-32-not-production", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", RECIPES_ENABLED: "true",
+    DATABASE_URL: process.env.FAMILY_UTILS_TEST_DATABASE_URL, BETTER_AUTH_URL: "http://localhost:3390", BETTER_AUTH_SECRET: "recipes-e2e-only-secret-at-least-32-not-production", CODE_PEPPER: "recipes-e2e-only-pepper-at-least-32-not-production", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", RECIPES_ENABLED: "true", RECIPE_SHOPPING_QUANTITY_EDITOR_ENABLED: process.env.RECIPE_SHOPPING_QUANTITY_EDITOR_ENABLED ?? "true",
   } },
 });
