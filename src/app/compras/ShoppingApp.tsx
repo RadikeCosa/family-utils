@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import type { ShoppingData, ShoppingItem, ShoppingList } from "@/lib/shopping/types";
 import styles from "./shopping.module.css";
 
+import VariantPicker from "@/components/shopping/VariantPicker";
+import { variantLabel } from "@/lib/shopping/variants";
 import QuantityEditor from "@/components/shopping/QuantityEditor";
 import { parseQuantitySpec, formatQuantity, type QuantitySpec } from "@/lib/shopping/quantity";
 
@@ -196,6 +198,7 @@ export default function ShoppingApp({ listId, quantityEditorEnabled = true }: { 
       }}><h2>{draft.id ? "Editar producto" : "Agregar producto"}</h2>
         {permissionMessage && <p role="status">{permissionMessage}</p>}
         <fieldset disabled={busy}><label>Nombre del producto<input ref={nameInput} list="shopping-products" required maxLength={160} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></label><datalist id="shopping-products">{data.suggestions.filter((suggestion) => !suggestion.hidden).map((suggestion) => <option key={suggestion.id} value={suggestion.name} />)}</datalist>
+          {data.variantsEnabled && quantityEditorEnabled && <VariantPicker key={data.currentMemberId} name={draft.name} revision={data.revision} onSelect={variant => setDraft({ ...draft, brand: variant.brand ?? "", quantity: "", quantitySpec: variant.presentation })} />}
           <div className={styles.fields}><label>Marca (opcional)<input maxLength={160} value={draft.brand} onChange={(event) => setDraft({ ...draft, brand: event.target.value })} /></label></div>
           {quantityEditorEnabled ? <QuantityEditor quantity={draft.quantity} spec={draft.quantitySpec ?? null} onChange={(quantity, quantitySpec) => setDraft({ ...draft, quantity, quantitySpec })} /> : <label>Cantidad (opcional)<input readOnly={!!draft.quantitySpec} maxLength={100} value={draft.quantity} onChange={event => setDraft({ ...draft, quantity: event.target.value })} /></label>}
         </fieldset>
@@ -215,6 +218,7 @@ export default function ShoppingApp({ listId, quantityEditorEnabled = true }: { 
         </li>)}</ul></div>)}
       </section>
     </>}
+    {data?.variantsEnabled && <details className={styles.card}><summary>Administrar presentaciones compradas</summary><p>Se aprenden envases al marcar comprado. Ocultar un producto oculta todas sus presentaciones; las ocultaciones individuales se conservan al restaurarlo.</p><ul className={styles.suggestions}>{(data.variants ?? []).map(variant => <li key={variant.id}><span>{variantLabel(variant)}{variant.hidden ? " · Oculta" : ""}{variant.productHidden ? " · Producto oculto" : ""}</span><button disabled={busy} aria-label={`${variant.hidden ? "Restaurar" : "Ocultar"} presentación ${variantLabel(variant)}`} onClick={() => void mutate(`/variants/${variant.id}`, "PATCH", { hidden: !variant.hidden, expectedVersion: variant.version })}>{variant.hidden ? "Restaurar" : "Ocultar"}</button></li>)}</ul>{!data.variants?.length && <p>Todavía no hay presentaciones compradas.</p>}</details>}
     {data && <details className={styles.card}><summary>Administrar sugerencias de la familia</summary><p>Aprendemos nombres al marcar productos como comprados. Ocultar evita que vuelvan a sugerirse hasta que alguien los restaure.</p><ul className={styles.suggestions}>{data.suggestions.map((suggestion) => <li key={suggestion.id}><span>{suggestion.name}{suggestion.hidden ? " · Oculta" : ""}</span><button disabled={busy} aria-label={`${suggestion.hidden ? "Restaurar" : "Ocultar"} sugerencia ${suggestion.name}`} onClick={() => void mutate(`/suggestions/${suggestion.id}`, "PATCH", { hidden: !suggestion.hidden, expectedVersion: suggestion.version })}>{suggestion.hidden ? "Restaurar" : "Ocultar"}</button></li>)}</ul>{!data.suggestions.length && <p>Todavía no hay sugerencias.</p>}</details>}
   </main>;
 }

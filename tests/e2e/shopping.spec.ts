@@ -213,3 +213,46 @@ test("structured shopping: optional container count, decimal keyboard and cached
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
+
+test("learned variants are explicit choices without purchase counts and can be hidden individually", async ({ page }) => {
+  const { listId } = await seed();
+  const created = await owner.post(`/api/shopping/${listId}/items`, { data: { name: "CAFÉ", brand: "Marca de ejemplo", quantitySpec: { version: 1, kind: "container", container: "jar", amount: "9", content: { amount: "500", unit: "g" } } } });
+  const sourceId = (await created.json()).id;
+  expect((await owner.put(`/api/shopping/${listId}/items/${sourceId}/purchased`, { data: { purchased: true } })).status()).toBe(200);
+  const data = await (await owner.get("/api/shopping")).json(); const variant = data.variants[0];
+  await page.goto(`/compras/${listId}`);
+  await page.getByLabel("Nombre del producto", { exact: true }).fill("café");
+  await expect(page.getByLabel("Marca (opcional)")).toHaveValue("");
+  const picker = page.getByRole("combobox", { name: "Usar una presentación comprada", exact: true });
+  await expect(picker).toBeVisible(); await picker.selectOption(variant.id);
+  await expect(page.getByLabel("Marca (opcional)")).toHaveValue("Marca de ejemplo");
+  await expect(page.getByLabel("Número de envases (opcional)")).toHaveValue("");
+  await expect(page.getByLabel("Cantidad por envase", { exact: true })).toHaveValue("500");
+  await page.getByLabel("Número de envases (opcional)").fill("2");
+  await page.getByRole("button", { name: "Agregar producto", exact: true }).click();
+  await expect(page.getByText("Marca de ejemplo · 2 frascos de 500 g", { exact: true })).toBeVisible();
+  const saved = await (await owner.get("/api/shopping")).json(); const items = saved.lists.find((list: { id: string }) => list.id === listId).items;
+  expect(items.find((item: { id: string }) => item.id === sourceId).quantitySpec.amount).toBe("9");
+  expect(items.filter((item: { name: string }) => item.name.toLowerCase() === "café")).toHaveLength(2);
+  await page.getByText("Administrar presentaciones compradas", { exact: true }).click();
+  await page.getByRole("button", { name: "Ocultar presentación CAFÉ · Marca de ejemplo · frasco de 500 g", exact: true }).click();
+  await page.getByLabel("Nombre del producto", { exact: true }).fill("café");
+  await expect(page.getByRole("button", { name: "Restaurar presentación CAFÉ · Marca de ejemplo · frasco de 500 g", exact: true })).toBeVisible();
+  const hidden = await page.request.get("/api/shopping/variants?name=caf%C3%A9"); expect((await hidden.json()).variants).toEqual([]);
+  await expect(picker).toHaveCount(0);
+  await page.getByRole("button", { name: "Restaurar presentación CAFÉ · Marca de ejemplo · frasco de 500 g", exact: true }).click();
+  await expect(picker).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("variant lookup failures preserve a manually editable product draft", async ({ page }) => {
+  const { listId } = await seed();
+  await page.route("**/api/shopping/variants?**", route => route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Synthetic outage" }) }));
+  await page.goto(`/compras/${listId}`);
+  await page.getByLabel("Nombre del producto", { exact: true }).fill("Arroz");
+  await expect(page.getByText("No se pudieron consultar las presentaciones. Podés cargar la compra manualmente.")).toBeVisible();
+  await page.getByLabel("Cantidad (opcional)").fill("1 paquete");
+  await page.getByRole("button", { name: "Agregar producto", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Marcar comprado Arroz", exact: true })).toBeVisible();
+  await expect(page.getByText("1 paquete", { exact: true })).toBeVisible();
+});

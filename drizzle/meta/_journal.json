@@ -442,6 +442,13 @@
       "when": 1796065893541,
       "tag": "0072_shopping_quantities",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1796070311091,
+      "tag": "0073_shopping_variants",
+      "breakpoints": true
     }
   ]
 }

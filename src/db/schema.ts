@@ -649,6 +649,30 @@ export const shoppingSuggestions = pgTable("shopping_suggestions", {
 }, (table) => [uniqueIndex("shopping_suggestions_family_name_unique").on(table.familyId, table.normalizedName)]);
 
 
+export const shoppingVariants = pgTable("shopping_variants", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  familyId: uuid("family_id").notNull().references(() => families.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 160 }).notNull(),
+  brand: varchar("brand", { length: 160 }),
+  normalizedName: text("normalized_name").notNull().generatedAlwaysAs(sql`normalize_name_v1(name)`),
+  normalizedBrand: text("normalized_brand").notNull().generatedAlwaysAs(sql`coalesce(normalize_name_v1(brand), '')`),
+  container: text("container").notNull(),
+  contentAmount: numeric("content_amount", { precision: 12, scale: 3 }),
+  contentUnit: text("content_unit"),
+  hidden: boolean("hidden").notNull().default(false),
+  version: integer("version").notNull().default(1),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, table => [
+  foreignKey({ columns: [table.familyId, table.normalizedName], foreignColumns: [shoppingSuggestions.familyId, shoppingSuggestions.normalizedName], name: "shopping_variants_product_family_fk" }).onDelete("cascade"),
+  uniqueIndex("shopping_variants_identity_unique").on(table.familyId, table.normalizedName, table.normalizedBrand, table.container, sql`coalesce(${table.contentAmount}, 0::numeric)`, sql`coalesce(${table.contentUnit}, '')`),
+  check("shopping_variants_presentation_check", sql`(length(trim(name)) > 0 AND version > 0 AND container IN ('package','jar','bottle','can','bag','box','bulk') AND (
+    (content_amount IS NULL AND content_unit IS NULL) OR
+    (container <> 'bulk' AND content_amount BETWEEN 0.001 AND 999999999.999 AND content_unit IN ('g','kg','ml','litre','unit') AND (content_unit <> 'unit' OR content_amount = trunc(content_amount)))
+  )) IS TRUE`),
+]);
+
+
 export const libraryWorks = pgTable("library_works", {
   id: uuid("id").primaryKey().defaultRandom(),
   familyId: uuid("family_id").notNull().references(() => families.id),

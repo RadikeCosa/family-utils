@@ -63,3 +63,12 @@ test("cached clients compare against saved text, even after a formatter change",
   assert.equal(free.quantitySpecVersion, null); assert.equal(free.quantity, "a gusto");
   assert.equal(quantityWrite({ quantitySpec: { ...spec, amount: "2" } }, current).quantity, "2 litros");
 });
+
+import { variantLabel, variantPresentation } from "./variants.ts";
+test("learned presentations contain no purchase count and preserve exact measurement units", () => {
+  const jar = variantPresentation({ container: "jar", contentAmount: "450.000", contentUnit: "g" });
+  assert.equal(jar.amount, null); assert.deepEqual(jar.content, { amount: "450", unit: "g" });
+  assert.equal(variantLabel({ name: "Mermelada", brand: null, presentation: jar }), "Mermelada · Sin marca · frasco de 450 g");
+  assert.deepEqual(variantPresentation({ container: "bulk", contentAmount: null, contentUnit: null }), { version: 1, kind: "container", amount: null, container: "bulk", content: null });
+  assert.throws(() => variantPresentation({ container: "bulk", contentAmount: "12", contentUnit: "unit" }));
+});

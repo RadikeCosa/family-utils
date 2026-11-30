@@ -390,3 +390,79 @@ La copia del código anterior `0d1fb0a` compiló y aprobó sus 23 pruebas de rut
 Compras/Recetas contra el esquema ampliado. Las instalaciones de las cuatro skills
 se verificaron contra el lock del proyecto, sin reemplazar copias personales.
 Estos resultados no sustituyen CI completa del SHA candidato ni autorización.
+
+## Presentaciones compradas — entrega 2
+
+Cambio preparado, sin acreditar publicación de esta segunda entrega. La migración
+aditiva `0073_shopping_variants` agrega el catálogo familiar de presentaciones.
+No interpreta cantidades de texto ni aprende de compras históricas. La tabla
+nueva no modifica listas, productos, sugerencias existentes, Recetas ni Menús.
+
+Al pasar una fila a comprado se aprende únicamente si su cantidad tiene modalidad
+`container`. Se guarda producto, marca y contenido opcional por envase; nunca el
+número comprado. Unidad, medidas sueltas, cantidad ausente y texto libre no generan
+variantes. El nombre sigue aprendiéndose en el catálogo anterior como hasta ahora.
+Aprendizaje, compra, auditoría y revisión se confirman en la misma transacción.
+Una falla al aprender revierte toda la compra. Repetir comprado sin cambio es no-op.
+
+Identidad: familia + `normalize_name_v1(producto)` +
+`coalesce(normalize_name_v1(marca),'')` + envase + contenido/unidad opcionales.
+Las claves se generan en PostgreSQL con la función v1 existente; el cliente no
+reimplementa la normalización. El índice único usa centinelas inequívocos para
+contenido ausente; `ON CONFLICT DO NOTHING` conserva la primera presentación y
+sus ocultaciones al recomprar o comprar concurrentemente. `500 g` y `0,5 kg`
+son distintas. No hay conversiones, sumas ni fusión de filas.
+
+`GET /api/shopping` añade `variants` y `variantsEnabled`. Cada variante incluye
+`id,name,brand,presentation,hidden,productHidden,version`; `presentation` es una
+cantidad estructurada de envase versión 1 con `amount:null`. El ETag incorpora
+el estado del control de Variantes para invalidar lecturas al apagarlo.
+`GET /api/shopping/variants?name=...` devuelve solo variantes visibles del producto
+normalizado dentro de la familia activa, con `Cache-Control: private, no-store`.
+`PATCH /api/shopping/variants/:id` recibe `{hidden,expectedVersion}`. Todos los
+integrantes activos pueden ocultar/restaurar, igual que las sugerencias existentes.
+Se mantienen bloqueo familiar, versión, auditoría y revisión; recursos de otras
+familias devuelven 404. La FK compuesta impide asociar una variante con una
+sugerencia de otra familia. La base sigue siendo Neon con autorización en servidor;
+no se incorpora Supabase ni una vía directa desde el navegador a PostgreSQL.
+
+La selección de una presentación es explícita: carga marca y envase y deja la
+cantidad sin indicar. La cantidad original comprada no se reutiliza. Se puede
+continuar cargando manualmente si falla la consulta, y se conservan los borradores.
+Respuestas atrasadas se abortan y no reemplazan la consulta vigente; al cambiar de
+perfil el selector se reinicia. La gestión permite ocultar una variante puntual.
+Ocultar el producto oculta efectivamente todas; restaurarlo conserva ocultaciones
+individuales. Comprar de nuevo no restaura ninguna ocultación.
+
+Recuperación: `SHOPPING_VARIANTS_ENABLED=false` desactiva aprendizaje y selección,
+conservando tabla y datos. El nombre del producto continúa aprendiéndose al comprar.
+La cantidad estructurada y los permisos siguen funcionando. El servidor anterior
+(entrega 1, `cf5d098`) aprobó sus 25 pruebas de rutas de Compras/Recetas sobre
+el esquema ampliado, sin depender de la tabla nueva. Antes de migrar,
+revalidar destino/hashes, respaldo restaurable, CI completa, preflight y autorización
+final de esta entrega. La integración estructurada del envío desde Recetas y las
+huellas v2 quedan para la entrega 3.
+
+
+### Verificación local de la entrega 2
+
+PostgreSQL local 18.6: ensayo aditivo `0072 → 0073` con datos ficticios,
+conservación de filas anteriores, identidad concurrente y restricciones aprobados.
+La suite de Compras aprobó 13 pruebas, incluidas compra/aprendizaje atómicos,
+aislamiento entre familias y recuperación con Variantes desactivadas. Las 14
+pruebas móviles de Compras aprobaron en iPhone y Android, incluida selección
+explícita sin recuperar cantidad anterior, ocultación individual, accesibilidad
+y conservación del borrador cuando falla la consulta. Reglas unitarias, tipos,
+lint, compilación y comprobaciones de metadatos/skills aprobados. La CI del PR y
+el preflight del SHA final siguen siendo condiciones previas a producción.
+
+### Cierre publicado de la entrega 1
+
+La entrega 1 se integró por el [PR #110](https://github.com/RadikeCosa/family-utils/pull/110),
+con autorización expresa. La migración aditiva `0072` se aplicó antes del merge;
+se conservaron las filas y cantidades anteriores sin backfill. Producción quedó
+en `4b44327b5c072903f3cc19f35bf85c1301f4b661`. La
+[CI de main](https://github.com/RadikeCosa/family-utils/actions/runs/46504716042)
+terminó correctamente. Se comprobaron respuesta pública y protección de Compras,
+Recetas y Menús sin sesión. Los recorridos autenticados se verificaron en local y
+CI con datos ficticios; no se realizaron escrituras de prueba en producción.
