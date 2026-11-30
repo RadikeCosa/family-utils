@@ -1,3 +1,4 @@
+import { QuantityError, quantityWrite } from "@/lib/shopping/quantity";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
@@ -83,8 +84,17 @@ export async function transfer(request: Request) {
       for (const row of command.rows.filter(row => row.action === "edit")) {
         const [before] = await tx.select().from(shoppingItems).where(and(eq(shoppingItems.id, row.itemId!), eq(shoppingItems.listId, list.id))).for("update");
         if (!before) throw new RecipeError("Cambió la lista. Volvé a revisar.", 409, "REVIEW_CHANGED", { observations });
-        if (before.name === row.name && before.brand === row.brand && before.quantity === row.quantity) continue;
-        const [after] = await tx.update(shoppingItems).set({ name: row.name, brand: row.brand, quantity: row.quantity, version: before.version + 1, updatedAt: new Date(), updatedByMemberId: current.memberId }).where(eq(shoppingItems.id, before.id)).returning();
+        // Keep the v1 parsed command/fingerprint unchanged, but compare the
+        // original text before its legacy parser trims it.
+        const original = (body.rows as Record<string, unknown>[]).find(input =>
+          typeof input.ingredientId === "string" && input.ingredientId.toLowerCase() === row.ingredientId);
+        let quantity: string | null;
+        try { quantity = quantityWrite({ quantity: original?.quantity }, before).quantity; } catch (error) {
+          if (error instanceof QuantityError) throw new RecipeError(error.message, error.status, "REVIEW_CHANGED", { observations });
+          throw error;
+        }
+        if (before.name === row.name && before.brand === row.brand && before.quantity === quantity) continue;
+        const [after] = await tx.update(shoppingItems).set({ name: row.name, brand: row.brand, quantity, version: before.version + 1, updatedAt: new Date(), updatedByMemberId: current.memberId }).where(eq(shoppingItems.id, before.id)).returning();
         edited++;
         auditRows.push({ familyId: actor.familyId, actorMemberId: current.memberId, entityType: "shopping_item", entityId: after.id, action: "edited", before, after });
       }

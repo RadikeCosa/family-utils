@@ -75,6 +75,40 @@ test("shopping real endpoints: permissions, catalog and concurrent transactions"
       assert.equal((await request(owner.cookie, `/${listId}/items`, "POST", { name: " " })).status, 400);
       assert.equal((await request(owner.cookie, `/${listId}/items`, "POST", null)).status, 400);
     });
+    await t.test("structured quantities preserve cached-client text, versions, audit and family boundaries", async () => {
+      const separate = (await ok(owner.cookie, "", "POST", { name: "Cantidades sintéticas" })).id;
+      const path = `/${separate}/items`;
+      const spec = { version: 1, kind: "container", amount: null, container: "jar", content: { amount: "450,000", unit: "g" } };
+      const id = (await ok(owner.cookie, path, "POST", { name: "Mermelada", quantitySpec: spec })).id;
+      const readItem = async () => (await ok(owner.cookie)).lists.find(list => list.id === separate).items.find(item => item.id === id);
+      let item = await readItem();
+      assert.equal(item.quantity, "frasco de 450 g"); assert.equal(item.quantitySpec.amount, null);
+      assert.equal(item.quantitySpec.content.amount, "450");
+      const revision = (await ok(owner.cookie)).revision;
+      const auditCount = async () => (await pool.query("SELECT count(*)::int AS n FROM audit_events WHERE entity_id=$1", [id])).rows[0].n;
+      const count = await auditCount();
+      await ok(owner.cookie, `${path}/${id}`, "PATCH", { name: item.name, quantity: item.quantity, expectedVersion: item.version });
+      assert.equal((await readItem()).version, item.version); assert.equal(await auditCount(), count); assert.equal((await ok(owner.cookie)).revision, revision);
+      assert.equal((await request(owner.cookie, `${path}/${id}`, "PATCH", { name: item.name, quantity: "2 frascos", expectedVersion: item.version })).status, 409);
+      assert.equal((await request(outsider.cookie, `${path}/${id}`, "PATCH", { name: item.name, quantitySpec: null, expectedVersion: item.version })).status, 404);
+      for (const amount of ["0", "NaN", "1e3", "0.0001", "1000000000", "1.5"]) {
+        assert.equal((await request(owner.cookie, path, "POST", { name: "Inválido", quantitySpec: { version: 1, kind: "unit", amount } })).status, 400);
+      }
+      // Simulate an older persisted description after a future formatter change.
+      await pool.query("UPDATE shopping_items SET quantity='Descripción histórica',quantity_content_amount=451 WHERE id=$1", [id]);
+      item = await readItem();
+      await ok(owner.cookie, `${path}/${id}`, "PATCH", { name: item.name, brand: "Otra marca", quantity: item.quantity, expectedVersion: item.version });
+      item = await readItem(); assert.equal(item.quantity, "Descripción histórica"); assert.equal(item.quantitySpec.content.amount, "451");
+      await ok(owner.cookie, `${path}/${id}`, "PATCH", { name: item.name, brand: item.brand, quantitySpec: item.quantitySpec, expectedVersion: item.version });
+      assert.equal((await readItem()).version, item.version);
+      await ok(owner.cookie, `${path}/${id}/purchased`, "PUT", { purchased: true });
+      const results = await Promise.all(["2", "3"].map(amount => request(owner.cookie, `${path}/${id}`, "PATCH", { name: item.name, quantitySpec: { ...item.quantitySpec, amount }, expectedVersion: item.version })));
+      assert.deepEqual(results.map(result => result.status).sort(), [200, 409]);
+      item = await readItem(); assert.equal(item.purchased, true);
+      await ok(owner.cookie, `${path}/${id}`, "PATCH", { name: item.name, quantity: "a gusto", quantitySpec: null, expectedVersion: item.version });
+      assert.equal((await readItem()).quantitySpec, null); assert.equal((await readItem()).purchased, true);
+      await pool.query("DELETE FROM shopping_lists WHERE id=$1", [separate]);
+    });
     await t.test("per-product conflicts, independent purchased state, idempotency and ETag", async () => {
       const results = await Promise.all(["Café molido", "Café tostado"].map((name) => request(editor.cookie, `/${listId}/items/${firstId}`, "PATCH", { name, expectedVersion: 1 })));
       assert.deepEqual(results.map((value) => value.status).sort(), [200, 409]);

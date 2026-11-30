@@ -56,7 +56,7 @@
     "comidas": {
       "paths": ["src/app/menus/", "src/app/compras/", "src/app/recetas/", "src/app/api/meals/", "src/app/api/recipes/", "src/app/api/shopping/", "src/lib/meals/", "src/lib/recipes/", "src/lib/shopping/"],
       "dependsOn": [],
-      "nodeTests": ["src/lib/meals/daily.test.ts", "src/lib/meals/presentation.test.ts", "src/lib/meals/rules.test.ts", "src/lib/recipes/rules.test.ts", "src/lib/shopping/rules.test.ts", "tests/postgres-meals.integration.test.mjs", "tests/postgres-menus-migration.integration.test.mjs", "tests/postgres-recipe-tags.integration.test.mjs", "tests/postgres-recipes-migrations.integration.test.mjs"],
+      "nodeTests": ["src/lib/meals/daily.test.ts", "src/lib/meals/presentation.test.ts", "src/lib/meals/rules.test.ts", "src/lib/recipes/rules.test.ts", "src/lib/shopping/rules.test.ts", "tests/postgres-shopping-quantities.integration.test.mjs", "tests/postgres-meals.integration.test.mjs", "tests/postgres-menus-migration.integration.test.mjs", "tests/postgres-recipe-tags.integration.test.mjs", "tests/postgres-recipes-migrations.integration.test.mjs"],
       "routeTests": ["tests/menus-routes.integration.mjs", "tests/recipes-routes.integration.mjs", "tests/shopping-routes.integration.mjs"],
       "browser": [{"kind":"default","files":["tests/e2e/menus.spec.ts","tests/e2e/shopping.spec.ts"]},{"kind":"recipes","files":["tests/e2e/recipes.spec.ts"]}]
     },

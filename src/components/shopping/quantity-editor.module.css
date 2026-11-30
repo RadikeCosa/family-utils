@@ -1,0 +1,5 @@
+.editor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.editor legend { font-weight: 700; }
+.editor label { min-width: 0; }
+.hint { margin: 0; align-self: center; font-size: 14px; }
+@media (max-width: 600px) { .editor { grid-template-columns: minmax(0, 1fr); } }

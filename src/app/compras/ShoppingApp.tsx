@@ -7,12 +7,15 @@ import { useRouter } from "next/navigation";
 import type { ShoppingData, ShoppingItem, ShoppingList } from "@/lib/shopping/types";
 import styles from "./shopping.module.css";
 
-type ProductDraft = { id?: string; name: string; brand: string; quantity: string; expectedVersion?: number };
+import QuantityEditor from "@/components/shopping/QuantityEditor";
+import { parseQuantitySpec, formatQuantity, type QuantitySpec } from "@/lib/shopping/quantity";
+
+type ProductDraft = { id?: string; name: string; brand: string; quantity: string; quantitySpec?: QuantitySpec | null; expectedVersion?: number };
 type ManagementDraft = { name: string; memberIds: string[]; ownerMemberId: string; reason: string; expectedVersion: number };
-const emptyProduct = (): ProductDraft => ({ name: "", brand: "", quantity: "" });
+const emptyProduct = (): ProductDraft => ({ name: "", brand: "", quantity: "", quantitySpec: null });
 const formatDate = (value: string) => new Date(value).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" });
 
-export default function ShoppingApp({ listId }: { listId?: string }) {
+export default function ShoppingApp({ listId, quantityEditorEnabled = true }: { listId?: string; quantityEditorEnabled?: boolean }) {
   const router = useRouter();
   const [data, setData] = useState<ShoppingData | null>(null);
   const [error, setError] = useState("");
@@ -109,11 +112,11 @@ export default function ShoppingApp({ listId }: { listId?: string }) {
   const list = data?.lists.find((value) => value.id === listId);
   const currentItem = list?.items.find((item) => item.id === draft.id);
   const base = list ? `/${list.id}` : "";
-  const hasDraft = !!(draft.name || draft.brand || draft.quantity || draft.id);
+  const hasDraft = !!(draft.name || draft.brand || draft.quantity || draft.quantitySpec || draft.id);
   const permissionMessage = list?.archivedAt ? "La lista está archivada. Tu borrador sigue disponible para copiar." : list && !list.canEdit ? "Solo lectura. Si estabas escribiendo, conservamos tu borrador para copiarlo." : "";
 
   async function copyDraft() {
-    try { await navigator.clipboard.writeText([draft.name, draft.brand, draft.quantity].filter(Boolean).join(" · ")); setNotice("Borrador copiado."); }
+    try { await navigator.clipboard.writeText([draft.name, draft.brand, draft.quantitySpec ? formatQuantity(draft.quantitySpec) : draft.quantity].filter(Boolean).join(" · ")); setNotice("Borrador copiado."); }
     catch { setError("No se pudo copiar. Podés seleccionar y copiar el texto del formulario."); }
   }
   async function shareList(value: ShoppingList) {
@@ -125,7 +128,7 @@ export default function ShoppingApp({ listId }: { listId?: string }) {
   }
   function editItem(item: ShoppingItem) {
     if (hasDraft && !window.confirm("¿Reemplazar el borrador actual?")) return;
-    setDraft({ id: item.id, name: item.name, brand: item.brand ?? "", quantity: item.quantity ?? "", expectedVersion: item.version });
+    setDraft({ id: item.id, name: item.name, brand: item.brand ?? "", quantity: item.quantity ?? "", quantitySpec: item.quantitySpec ?? null, expectedVersion: item.version });
     nameInput.current?.focus();
   }
   function openManagement(value: ShoppingList) {
@@ -186,17 +189,21 @@ export default function ShoppingApp({ listId }: { listId?: string }) {
       {(list.canEdit || hasDraft) && <form className={styles.card} aria-label="Producto" onSubmit={async (event) => {
         event.preventDefault();
         if (!list.canEdit) return;
-        if (await mutate(draft.id ? `${base}/items/${draft.id}` : `${base}/items`, draft.id ? "PATCH" : "POST", draft)) { setDraft(emptyProduct()); nameInput.current?.focus(); }
+        let payload = draft;
+        try { if (draft.quantitySpec) payload = { ...draft, quantitySpec: parseQuantitySpec(draft.quantitySpec) }; }
+        catch (error) { setError(error instanceof Error ? error.message : "Revisá la cantidad."); return; }
+        if (await mutate(draft.id ? `${base}/items/${draft.id}` : `${base}/items`, draft.id ? "PATCH" : "POST", payload)) { setDraft(emptyProduct()); nameInput.current?.focus(); }
       }}><h2>{draft.id ? "Editar producto" : "Agregar producto"}</h2>
         {permissionMessage && <p role="status">{permissionMessage}</p>}
         <fieldset disabled={busy}><label>Nombre del producto<input ref={nameInput} list="shopping-products" required maxLength={160} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></label><datalist id="shopping-products">{data.suggestions.filter((suggestion) => !suggestion.hidden).map((suggestion) => <option key={suggestion.id} value={suggestion.name} />)}</datalist>
-          <div className={styles.fields}><label>Marca (opcional)<input maxLength={160} value={draft.brand} onChange={(event) => setDraft({ ...draft, brand: event.target.value })} /></label><label>Cantidad (opcional)<input maxLength={100} placeholder="Ej.: 500 g o 2 paquetes" value={draft.quantity} onChange={(event) => setDraft({ ...draft, quantity: event.target.value })} /></label></div>
+          <div className={styles.fields}><label>Marca (opcional)<input maxLength={160} value={draft.brand} onChange={(event) => setDraft({ ...draft, brand: event.target.value })} /></label></div>
+          {quantityEditorEnabled ? <QuantityEditor quantity={draft.quantity} spec={draft.quantitySpec ?? null} onChange={(quantity, quantitySpec) => setDraft({ ...draft, quantity, quantitySpec })} /> : <label>Cantidad (opcional)<input readOnly={!!draft.quantitySpec} maxLength={100} value={draft.quantity} onChange={event => setDraft({ ...draft, quantity: event.target.value })} /></label>}
         </fieldset>
         {draft.id && currentItem && draft.expectedVersion !== currentItem.version && <div className={styles.notice}><p>Datos actuales: {currentItem.name} · {currentItem.brand || "Sin marca"} · {currentItem.quantity || "Sin cantidad"}</p><button type="button" onClick={() => { setDraft({ ...draft, expectedVersion: currentItem.version }); }}>Revisé los cambios: habilitar reintento</button></div>}
         {draft.id && !currentItem && <p role="alert">El producto fue quitado. Copiá el borrador o guardalo como nuevo.</p>}
         <div className={styles.actions}><button className={styles.primary} disabled={busy || !list.canEdit || (!!draft.id && (!currentItem || draft.expectedVersion !== currentItem.version))}>{draft.id ? "Guardar producto" : "Agregar producto"}</button>
           {hasDraft && <><button type="button" onClick={() => void copyDraft()}>Copiar borrador</button><button type="button" disabled={busy} onClick={() => { if (window.confirm("¿Descartar este borrador?")) { setDraft(emptyProduct()); } }}>Descartar borrador</button></>}
-          {draft.id && !currentItem && list.canEdit && <button type="button" onClick={() => { setDraft({ name: draft.name, brand: draft.brand, quantity: draft.quantity }); }}>Usar como producto nuevo</button>}
+          {draft.id && !currentItem && list.canEdit && <button type="button" onClick={() => { setDraft({ name: draft.name, brand: draft.brand, quantity: draft.quantity, quantitySpec: draft.quantitySpec }); }}>Usar como producto nuevo</button>}
         </div>
       </form>}
       <section aria-label="Productos de la lista">

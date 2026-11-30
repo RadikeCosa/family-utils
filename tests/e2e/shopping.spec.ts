@@ -170,3 +170,46 @@ test("a delayed snapshot cannot undo a purchase confirmed by the server", async 
   await expect(page.getByRole("button", { name: "Desmarcar Leche", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Marcar comprado Leche", exact: true })).toHaveCount(0);
 });
+
+test("structured shopping: optional container count, decimal keyboard and cached-client protocol", async ({ page }) => {
+  const response = await owner.post("/api/shopping", { data: { name: "Compra estructurada" } });
+  const listId = (await response.json()).id;
+  await page.goto(`/compras/${listId}`);
+  await page.getByLabel("Nombre del producto", { exact: true }).fill("Mermelada");
+  await page.getByLabel("Cómo lo comprás").selectOption("jar");
+  await expect(page.getByText("Cantidad de envases sin indicar.", { exact: true })).toBeVisible();
+  await page.getByRole("combobox", { name: "Contenido por envase", exact: true }).selectOption("g");
+  const content = page.getByLabel("Cantidad por envase", { exact: true });
+  await expect(content).toHaveAttribute("inputmode", "decimal");
+  await content.fill("450,000");
+  await page.getByRole("button", { name: "Agregar producto", exact: true }).click();
+  await expect(page.getByText("frasco de 450 g", { exact: true })).toBeVisible();
+  // A loaded client from the previous contract sends only the original fields.
+  const result = await page.evaluate(async list => {
+    const data = await fetch("/api/shopping").then(response => response.json());
+    const item = data.lists.find((entry: { id: string }) => entry.id === list).items[0];
+    const patch = (quantity: string, brand = "") => fetch(`/api/shopping/${list}/items/${item.id}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: item.name, brand, quantity, expectedVersion: item.version }),
+    });
+    const unchanged = await patch(item.quantity);
+    const changed = await patch("2 frascos");
+    const next = await fetch("/api/shopping").then(response => response.json());
+    return { unchanged: unchanged.status, changed: changed.status, before: item.version, after: next.lists.find((entry: { id: string }) => entry.id === list).items[0].version };
+  }, listId);
+  expect(result).toEqual({ unchanged: 200, changed: 409, before: 1, after: 1 });
+  await page.getByRole("button", { name: "Editar Mermelada", exact: true }).click();
+  await page.getByLabel("Número de envases (opcional)").fill("3");
+  await page.getByRole("button", { name: "Guardar producto", exact: true }).click();
+  await expect(page.getByText("3 frascos de 450 g", { exact: true })).toBeVisible();
+  await page.getByLabel("Nombre del producto", { exact: true }).fill("Leche");
+  await page.getByLabel("Cómo lo comprás").selectOption("litre");
+  await page.getByLabel("Cantidad", { exact: true }).fill("1,5");
+  await page.getByRole("button", { name: "Agregar producto", exact: true }).click();
+  await expect(page.getByText("1,5 litros", { exact: true })).toBeVisible();
+  await page.getByLabel("Cómo lo comprás").focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Cantidad (opcional)")).toBeFocused();
+  await page.setViewportSize({ width: 320, height: 780 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});

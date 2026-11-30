@@ -602,6 +602,13 @@ export const shoppingItems = pgTable("shopping_items", {
   name: varchar("name", { length: 160 }).notNull(),
   brand: varchar("brand", { length: 160 }),
   quantity: varchar("quantity", { length: 100 }),
+  quantitySpecVersion: integer("quantity_spec_version"),
+  quantityKind: text("quantity_kind"),
+  quantityAmount: numeric("quantity_amount", { precision: 12, scale: 3 }),
+  quantityUnit: text("quantity_unit"),
+  quantityContainer: text("quantity_container"),
+  quantityContentAmount: numeric("quantity_content_amount", { precision: 12, scale: 3 }),
+  quantityContentUnit: text("quantity_content_unit"),
   version: integer("version").notNull().default(1),
   purchased: boolean("purchased").notNull().default(false),
   purchasedByMemberId: uuid("purchased_by_member_id").references(() => members.id),
@@ -609,7 +616,20 @@ export const shoppingItems = pgTable("shopping_items", {
   updatedByMemberId: uuid("updated_by_member_id").notNull().references(() => members.id),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
-}, (table) => [index("shopping_items_list_idx").on(table.listId, table.createdAt, table.id)]);
+}, (table) => [index("shopping_items_list_idx").on(table.listId, table.createdAt, table.id),
+  check("shopping_items_quantity_check", sql`(
+    (quantity_spec_version IS NULL AND quantity_kind IS NULL AND quantity_amount IS NULL AND quantity_unit IS NULL AND quantity_container IS NULL AND quantity_content_amount IS NULL AND quantity_content_unit IS NULL)
+    OR (quantity_spec_version = 1 AND quantity IS NOT NULL AND (
+      (quantity_kind = 'unit' AND quantity_amount IS NOT NULL AND quantity_amount = trunc(quantity_amount) AND quantity_unit IS NULL AND quantity_container IS NULL AND quantity_content_amount IS NULL AND quantity_content_unit IS NULL)
+      OR (quantity_kind = 'measure' AND quantity_amount IS NOT NULL AND quantity_unit IN ('g','kg','ml','litre') AND quantity_container IS NULL AND quantity_content_amount IS NULL AND quantity_content_unit IS NULL)
+      OR (quantity_kind = 'container' AND quantity_unit IS NULL AND quantity_container IN ('package','jar','bottle','can','bag','box','bulk') AND (quantity_amount IS NULL OR quantity_amount = trunc(quantity_amount)) AND (
+        (quantity_content_amount IS NULL AND quantity_content_unit IS NULL)
+        OR (quantity_container <> 'bulk' AND quantity_content_amount IS NOT NULL AND quantity_content_unit IN ('g','kg','ml','litre','unit') AND (quantity_content_unit <> 'unit' OR quantity_content_amount = trunc(quantity_content_amount)))
+      ))
+    ) AND (quantity_amount IS NULL OR quantity_amount BETWEEN 0.001 AND 999999999.999)
+      AND (quantity_content_amount IS NULL OR quantity_content_amount BETWEEN 0.001 AND 999999999.999))
+  ) IS TRUE`),
+]);
 
 export const shoppingEditors = pgTable("shopping_editors", {
   listId: uuid("list_id").notNull().references(() => shoppingLists.id, { onDelete: "cascade" }),

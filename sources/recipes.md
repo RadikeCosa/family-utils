@@ -257,3 +257,13 @@ Hashes de las migraciones verificadas:
 La portada en lista, las etiquetas libres y la paginación consistente están
 documentadas en [recipes-tags.md](recipes-tags.md). La migración aditiva 0066
 se ensaya únicamente en PostgreSQL local aislado durante esta implementación.
+
+### Compatibilidad con cantidades estructuradas en Compras
+
+La entrega 1 de cantidades mantiene el protocolo y las huellas v1. Las
+observaciones siguen incluyendo el texto persistido y versión de contenido.
+`keep` no modifica cantidades; `edit` conserva una estructura cuando reenvía su
+texto literal y rechaza sustituciones incompatibles con 409 `REVIEW_CHANGED`.
+La cantidad del ingrediente y las referencias usadas por Menús permanecen iguales.
+El editor estructurado y la huella v2 se incorporarán en su propia entrega;
+esta protección del servidor es necesaria desde la primera.
