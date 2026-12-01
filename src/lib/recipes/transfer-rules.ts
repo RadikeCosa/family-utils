@@ -1,3 +1,4 @@
+import { parseQuantitySpec } from "../shopping/quantity.ts";
 import { cleanText, UUID } from "./rules.ts";
 import type { ObservedItem, TransferCommand, TransferRow } from "./types.ts";
 function snapshotText(value: unknown, limit: number, required = false): string | null {
@@ -31,4 +32,26 @@ export function parseTransfer(body: Record<string, unknown>): TransferCommand {
     return { ingredientId: row.ingredientId.toLowerCase(), name: cleanText(row.name, 160, true)!, brand: cleanText(row.brand, 160), quantity: cleanText(row.quantity, 100), action: row.action, itemId, observed };
   });
   return { recipeId: body.recipeId.toLowerCase(), destination, rows };
+}
+
+
+// Keep the historical parser/projection above unchanged: receipts v1 hash it exactly.
+export function parseTransferV2(body: Record<string, unknown>): TransferCommand {
+  const command = parseTransfer(body);
+  const input = body.rows as (Record<string, unknown> & { observed: Record<string, unknown>[] })[];
+  return { ...command, rows: command.rows.map((row, index) => {
+    const source = input[index];
+    const quantitySpec = source.quantitySpec == null ? null : parseQuantitySpec(source.quantitySpec);
+    return { ...row, quantity: quantitySpec ? null : row.quantity, quantitySpec,
+      observed: row.observed.map(item => {
+        const original = source.observed.find(value => typeof value.id === "string" && value.id.toLowerCase() === item.id)!;
+        return { ...item, quantitySpec: original.quantitySpec == null ? null : parseQuantitySpec(original.quantitySpec) };
+      }) };
+  }) };
+}
+export function assertLegacyTransfer(body: Record<string, unknown>) {
+  if (Array.isArray(body.rows) && body.rows.some(row => row?.quantitySpec != null ||
+    (Array.isArray(row?.observed) && row.observed.some((item: ObservedItem) => item?.quantitySpec != null)))) {
+    throw new Error("Este envío anterior no admite cantidades estructuradas. Volvé a preparar la revisión.");
+  }
 }

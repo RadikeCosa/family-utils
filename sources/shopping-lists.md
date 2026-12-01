@@ -393,8 +393,10 @@ Estos resultados no sustituyen CI completa del SHA candidato ni autorización.
 
 ## Presentaciones compradas — entrega 2
 
-Cambio preparado, sin acreditar publicación de esta segunda entrega. La migración
-aditiva `0073_shopping_variants` agrega el catálogo familiar de presentaciones.
+La entrega 2 se integró por el [PR #111](https://github.com/RadikeCosa/family-utils/pull/111)
+y se publicó en producción con autorización expresa, SHA
+`1af6e54a4eaec9b90af5dbb188dc125f6aa0d6ae`. La migración aditiva
+`0073_shopping_variants` agrega el catálogo familiar de presentaciones.
 No interpreta cantidades de texto ni aprende de compras históricas. La tabla
 nueva no modifica listas, productos, sugerencias existentes, Recetas ni Menús.
 
@@ -466,3 +468,27 @@ en `4b44327b5c072903f3cc19f35bf85c1301f4b661`. La
 terminó correctamente. Se comprobaron respuesta pública y protección de Compras,
 Recetas y Menús sin sesión. Los recorridos autenticados se verificaron en local y
 CI con datos ficticios; no se realizaron escrituras de prueba en producción.
+
+
+### Publicación de la entrega 2
+
+La [CI del PR](https://github.com/RadikeCosa/family-utils/actions/runs/46530199372)
+aprobó 877 pruebas, sin fallos ni omisiones, para el candidato `9d0b036` y la base
+`4b44327`. Se contrastaron por API el candidato, la base vigente y el digest del
+artefacto. El preflight de esquema y la restauración de un respaldo consistente
+aprobaron antes de aplicar 0073. PostgreSQL productivo 18.7 y ensayo local 18.6
+coinciden en versión mayor. La restauración portátil conservó el dump original;
+no acredita una restauración nativa de Neon.
+
+Tras aplicar 0073 se verificaron 64 hashes de migración, identidad única activa,
+restricciones validadas, tabla nueva vacía y conservación de compras/sugerencias.
+El control operativo inicial contó también las restricciones NOT NULL que
+PostgreSQL 18 registra separadamente; se detuvo el merge hasta completar una
+verificación de lectura por nombre/tipo. No se repitió ni cambió la migración.
+
+Vercel sirve el SHA integrado en el alias de producción. Se comprobaron respuesta
+pública y protección sin sesión de Compras, Variantes, Recetas y Menús; sin
+escrituras de prueba productivas. Los recorridos autenticados se verificaron en
+local/CI con datos ficticios. La
+[CI posterior de main](https://github.com/RadikeCosa/family-utils/actions/runs/46572259073)
+es un control adicional para cerrar la entrega; no sustituye la evidencia previa.

@@ -1,0 +1,2 @@
+ALTER TABLE "recipe_shopping_operations" ADD COLUMN "fingerprint_version" integer DEFAULT 1 NOT NULL;--> statement-breakpoint
+ALTER TABLE "recipe_shopping_operations" ADD CONSTRAINT "recipe_shopping_operations_fingerprint_version_check" CHECK ("recipe_shopping_operations"."fingerprint_version" IN (1, 2));

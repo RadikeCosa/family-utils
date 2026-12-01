@@ -176,3 +176,48 @@ test("catalog stays focused on recipes; creation and filters are disclosed with 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   await page.screenshot({ path: `test-results/recipes-redesign-${test.info().project.name.replaceAll(" ", "-")}.png`, fullPage: true });
 });
+
+test("structured recipe shopping chooses a variant without old counts and retries a lost response exactly", async ({ page }) => {
+  const ingredientId = randomUUID();
+  const created = await api.post("/api/recipes", { data: { title: "Compra estructurada", ingredients: [{ id: ingredientId, name: "Mermelada", quantity: "½ taza" }] } }).then(r => r.json());
+  const list = await api.post("/api/shopping", { data: { name: "Compra anterior" } }).then(r => r.json());
+  const item = await api.post(`/api/shopping/${list.id}/items`, { data: { name: "Mermelada", brand: "Marca de ejemplo", quantitySpec: { version: 1, kind: "container", container: "jar", amount: "12", content: { amount: "450", unit: "g" } } } }).then(r => r.json());
+  expect((await api.put(`/api/shopping/${list.id}/items/${item.id}/purchased`, { data: { purchased: true } })).status()).toBe(200);
+  await page.goto(`/recetas/${created.idea.id}`); await page.getByRole("button", { name: "Pasar ingredientes a Compras", exact: true }).click();
+  const shopping = page.getByRole("region", { name: "Pasar ingredientes a Compras", exact: true });
+  await shopping.getByRole("checkbox", { name: /Mermelada/ }).check(); await shopping.getByRole("button", { name: "Revisar ingredientes", exact: true }).click();
+  await expect(shopping.getByText("En la receta: Mermelada · ½ taza", { exact: true })).toBeVisible();
+  await shopping.getByRole("combobox", { name: "Lista de compras", exact: true }).selectOption("new"); await shopping.getByLabel("Nombre de la nueva lista").fill("Nueva compra estructurada");
+  const picker = shopping.getByRole("combobox", { name: "Usar una presentación comprada", exact: true });
+  await expect(picker).toBeVisible(); await picker.selectOption({ label: "Mermelada · Marca de ejemplo · frasco de 450 g" });
+  await expect(shopping.getByLabel("Número de envases (opcional)")).toHaveValue("");
+  await expect(shopping.getByLabel("Marca opcional")).toHaveValue("Marca de ejemplo");
+  await expect(shopping.getByText("En la receta: Mermelada · ½ taza", { exact: true })).toBeVisible();
+  await shopping.getByLabel("Número de envases (opcional)").fill("2,5");
+  await shopping.getByRole("button", { name: "Consultar coincidencias", exact: true }).click();
+  await expect(shopping.getByRole("alert")).toContainText("Indicá un número entero positivo.");
+  await expect(shopping.getByLabel("Número de envases (opcional)")).toHaveValue("2,5");
+  await shopping.getByLabel("Número de envases (opcional)").fill("2");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await shopping.getByRole("button", { name: "Consultar coincidencias", exact: true }).click();
+  await expect(shopping.getByRole("button", { name: "Confirmar envío", exact: true })).toBeEnabled();
+  const confirmations: unknown[] = [];
+  await page.route("**/api/shopping/recipe-transfer", async route => {
+    const body = route.request().postDataJSON();
+    if (body.action !== "confirm") return route.continue();
+    confirmations.push(body);
+    if (confirmations.length === 1) { const response = await route.fetch(); expect(response.status()).toBe(200); await route.abort("failed"); }
+    else await route.continue();
+  });
+  await shopping.getByRole("button", { name: "Confirmar envío", exact: true }).click();
+  await expect(shopping.getByRole("button", { name: "Reintentar el mismo envío", exact: true })).toBeVisible();
+  await shopping.getByRole("button", { name: "Reintentar el mismo envío", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Envío confirmado: 1 filas agregadas" })).toBeVisible();
+  expect(confirmations).toHaveLength(2); expect(confirmations[1]).toEqual(confirmations[0]);
+  const data = await api.get("/api/shopping").then(r => r.json());
+  const saved = data.lists.filter((value: { name: string }) => value.name === "Nueva compra estructurada"); expect(saved).toHaveLength(1);
+  expect(saved[0].items).toHaveLength(1); expect(saved[0].items[0].quantity).toBe("2 frascos de 450 g");
+  expect(data.lists.find((value: { id: string }) => value.id === list.id).items[0].quantitySpec.amount).toBe("12");
+  const recipe = await api.get(`/api/recipes/${created.idea.id}`).then(r => r.json()); expect(recipe.recipe.ingredients[0].quantity).toBe("½ taza");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

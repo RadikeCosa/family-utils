@@ -72,3 +72,30 @@ test("copyable recipe draft includes tags in canonical order", () => {
   assert.equal(draftText(draft), "Sopa\n#almuerzo #deVerano\nIngredientes\nPreparación");
   assert.equal(parseTags(["a", "a" + "\u0301".repeat(42)]).length, 1);
 });
+
+import { transferFingerprint } from "./operation.ts";
+import { assertLegacyTransfer, parseTransferV2 } from "./transfer-rules.ts";
+test("v1 golden fingerprint remains stable and legacy tokens cannot carry structured data", () => {
+  const body = { recipeId: "00000000-0000-4000-8000-000000000001", destination: { newListName: " Semana " }, rows: [{ ingredientId: "00000000-0000-4000-8000-000000000002", name: " Harina ", quantity: "½ taza", action: "add", observed: [] }] };
+  assert.equal(transferFingerprint(parseTransfer(body), 1), "507ea576f34e2b063251f788bb4bf9e8524cb04cd2c2f5ea7017de995ce9a8a7");
+  assert.equal(verifyOperation("secret", issueOperation("secret", "f", "m", 1), "f", "m", 2).fingerprintVersion, undefined);
+  assert.equal(verifyOperation("secret", issueOperation("secret", "f", "m", 1, 2), "f", "m", 2).fingerprintVersion, 2);
+  assert.throws(() => assertLegacyTransfer({ ...body, rows: [{ ...body.rows[0], quantitySpec: { version: 1, kind: "unit", amount: "1" } }] }));
+});
+test("v2 canonicalizes decimal strings, optional fields and observations; preserves actions and real differences", () => {
+  const observed = (id: string, amount: string) => ({ id, version: 1, name: "Harina", brand: null, quantity: "1,5 kg", purchased: false, quantitySpec: { version: 1, kind: "measure", amount, unit: "kg" } });
+  const a = randomUUID(), b = randomUUID();
+  const row = { ingredientId: randomUUID(), name: "Harina", quantity: "ignored compatible text", action: "add", observed: [observed(a, "1.500"), observed(b, "1,5")], quantitySpec: { version: 1, kind: "measure", unit: "kg", amount: "1,500" } };
+  const body = { recipeId: randomUUID(), destination: { newListName: "Semana" }, rows: [row] };
+  const first = parseTransferV2(body);
+  const second = parseTransferV2({ rows: [{ ...row, quantity: "", observed: row.observed.toReversed(), quantitySpec: { amount: "1.5", unit: "kg", kind: "measure", version: 1 } }], destination: body.destination, recipeId: body.recipeId });
+  assert.equal(transferFingerprint(first, 2), transferFingerprint(second, 2));
+  assert.equal(first.rows[0].quantity, null);
+  assert.notEqual(transferFingerprint(first, 2), transferFingerprint(first, 1));
+  assert.notEqual(transferFingerprint(first, 2), transferFingerprint(parseTransferV2({ ...body, rows: [{ ...row, quantitySpec: { ...row.quantitySpec, amount: "2" } }] }), 2));
+  const free = { ...row, quantity: "a gusto", quantitySpec: undefined, observed: [] };
+  assert.equal(transferFingerprint(parseTransferV2({ ...body, rows: [free] }), 2), transferFingerprint(parseTransferV2({ ...body, rows: [{ ...free, brand: null, quantitySpec: null }] }), 2));
+  const other = { ...row, ingredientId: randomUUID() };
+  assert.notEqual(transferFingerprint(parseTransferV2({ ...body, rows: [row, other] }), 2), transferFingerprint(parseTransferV2({ ...body, rows: [other, row] }), 2));
+  assert.throws(() => parseTransferV2({ ...body, rows: [{ ...row, quantitySpec: { ...row.quantitySpec, amount: "1.0001" } }] }));
+});

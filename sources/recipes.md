@@ -267,3 +267,78 @@ texto literal y rechaza sustituciones incompatibles con 409 `REVIEW_CHANGED`.
 La cantidad del ingrediente y las referencias usadas por Menús permanecen iguales.
 El editor estructurado y la huella v2 se incorporarán en su propia entrega;
 esta protección del servidor es necesaria desde la primera.
+
+## Cantidades estructuradas en el envío — entrega 3
+
+Implementación preparada; esta sección no acredita publicación. Depende de las
+entregas 1 y 2 de [Compras](shopping-lists.md). La migración aditiva
+`0074_recipe_quantity_fingerprints` añade `fingerprint_version NOT NULL DEFAULT 1`
+a los recibos, con CHECK de versiones 1/2. No recalcula huellas ni respuestas
+anteriores. Escritores anteriores que omiten la columna siguen creando v1.
+
+El editor del envío reutiliza la cantidad de Compras: unidad, peso, volumen y
+envase con contenido opcional. Siempre muestra la cantidad original del ingrediente.
+Elegir una variante es explícito: recupera marca y presentación, deja el número
+de envases sin indicar y no copia cantidades de compras anteriores. La receta,
+el estado comprado existente y Menús se conservan. No hay conversión, suma ni
+fusión de filas. La cantidad libre de un ingrediente no se interpreta.
+
+### Protocolo y huellas
+
+El cliente nuevo prepara con `fingerprintVersion:2`. Filas y observaciones incluyen
+`quantitySpec` (estructura validada o null). Las medidas son cadenas decimales;
+el validador compartido normaliza coma/punto y rechaza precisión excesiva.
+El token firmado incluye `fingerprintVersion:2`; su versión manda al confirmar.
+Una versión del cuerpo contradictoria se rechaza. Un token anterior sin campo
+identifica v1, y un envío v1 no puede introducir estructura nueva.
+
+v1 conserva parser, proyección, ordenación y SHA-256 históricos. Una prueba fija
+la huella anterior para detectar cambios accidentales. Las observaciones v1
+mantienen exactamente sus campos anteriores; el guard de Compras protege los
+textos estructurados reenviados desde pestañas viejas.
+
+v2 calcula SHA-256 de la serialización canónica de
+`{algorithm:"recipe-shopping-v2",command:<comando validado>}`: claves ordenadas
+recursivamente, opcionales ausentes normalizados a null, observaciones por UUID,
+acciones en su orden original y decimales como cadenas sin ceros redundantes.
+`"1.500"` y `"1,5"` producen `"1.5"`. Cuando una fila lleva estructura, su texto
+compatible se excluye del comando semántico (`quantity:null`): el servidor lo
+genera al guardar y un cambio de formato no altera la huella de la estructura.
+Los textos de las observaciones permanecen literales. El recibo debe coincidir
+con la versión del token y con la huella de ese algoritmo antes de reproducirse.
+
+Preparar/confirmar incorpora la estructura en las observaciones y en auditoría.
+Cambios durante la revisión devuelven `REVIEW_CHANGED`; el borrador y las decisiones
+no afectadas se conservan. Cambiar una estructura escribe sus columnas y su texto
+atómicamente. Reenviar la misma estructura conserva el texto persistido, aunque
+sea de un formato anterior, sin una nueva versión o auditoría si no hay otros
+cambios. `quantitySpec:null` es el paso explícito a texto libre. Crear filas,
+auditar y guardar el recibo sigue siendo una sola transacción familiar.
+
+### Recuperación y publicación
+
+`RECIPE_SHOPPING_QUANTITY_EDITOR_ENABLED=false` retira el editor nuevo de envío
+manteniendo lectores, validadores, observaciones y reproducción v1/v2 en el servidor.
+Nuevas revisiones de esa interfaz usan v1. Pestañas abiertas con una operación v2
+pueden terminar/reintentar contra el servidor compatible. Conservar la columna,
+estructuras y recibos. Tras emitir el primer token v2, no volver al binario de la
+entrega 2, aunque su compatibilidad con el esquema expandido esté ensayada.
+La recuperación usa el mismo SHA compatible con el editor apagado. No restaurar
+la base ni borrar datos como recuperación de un fallo de código.
+
+Antes de publicar: integrar la entrega 2, actualizar esta rama desde `main`, CI
+completa para el SHA final, comprobar destino/versión mayor, respaldo restaurable,
+ensayo ficticio y autorización específica. El preflight de transición registra
+migración → servidor compatible/editor → primer token v2, y el SHA de recuperación.
+La emisión de v2 es el punto a partir del cual solo se recupera con soporte v2.
+
+### Verificación local de esta entrega
+
+Con PostgreSQL 18.6 aislado y datos ficticios: migración con recibos anteriores y
+escritores v1 aprobada; 9 pruebas de reglas, incluidas huella histórica fija y
+canonicidad v2; 17 pruebas de rutas de Recetas; 18 de navegador en escritorio,
+iPhone y Android; 3 del recorrido con editor apagado; 14 de regresión móvil de
+Compras. El binario de la entrega 2 aprobó 28 pruebas de rutas sobre el esquema
+ampliado. Tipos, lint, compilación, metadatos, cadena de snapshots, catálogo de
+verificación y lock de skills aprobados. Estas comprobaciones no sustituyen la
+CI del SHA final con la entrega 2 integrada ni autorizan producción.

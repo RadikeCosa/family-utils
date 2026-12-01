@@ -1050,10 +1050,11 @@ export const recipeShoppingOperations = pgTable("recipe_shopping_operations", {
   operationId: uuid("operation_id").notNull(),
   memberId: uuid("member_id").notNull().references(() => members.id),
   listId: uuid("list_id").notNull(),
+  fingerprintVersion: integer("fingerprint_version").notNull().default(1),
   fingerprint: varchar("fingerprint", { length: 64 }).notNull(),
   result: jsonb("result").$type<{ listId: string; added: number; edited: number }>().notNull(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-}, table => [foreignKey({ columns: [table.memberId, table.familyId], foreignColumns: [members.id, members.familyId], name: "recipe_shopping_operations_member_family_fk" }).onDelete("cascade"), uniqueIndex("recipe_shopping_operations_unique").on(table.familyId, table.operationId), index("recipe_shopping_operations_expiry_idx").on(table.expiresAt)]);
+}, table => [check("recipe_shopping_operations_fingerprint_version_check", sql`${table.fingerprintVersion} IN (1, 2)`), foreignKey({ columns: [table.memberId, table.familyId], foreignColumns: [members.id, members.familyId], name: "recipe_shopping_operations_member_family_fk" }).onDelete("cascade"), uniqueIndex("recipe_shopping_operations_unique").on(table.familyId, table.operationId), index("recipe_shopping_operations_expiry_idx").on(table.expiresAt)]);
 
 
 export const recipeTags = pgTable("recipe_tags", {
