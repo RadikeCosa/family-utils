@@ -1,13 +1,15 @@
+import { shoppingVariantsEnabled } from "./config";
+import { variantPresentation } from "./variants";
 import { QuantityError, quantityWrite, quantityFromColumns } from "./quantity";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
-import { auditEvents, families, memberDevices, members, shoppingEditors, shoppingItems, shoppingLists, shoppingSuggestions } from "@/db/schema";
+import { auditEvents, families, memberDevices, members, shoppingEditors, shoppingItems, shoppingLists, shoppingSuggestions, shoppingVariants } from "@/db/schema";
 import { getMemberContext, type MemberContext } from "@/lib/auth/context";
 import { productInput, shoppingItemOrder, shoppingPermissions, UUID_PATTERN } from "./rules";
 
 type Tx = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
-type Command = "create" | "manage" | "editors" | "transfer" | "add" | "edit" | "remove" | "purchased" | "reset" | "suggestion";
+type Command = "create" | "manage" | "editors" | "transfer" | "add" | "edit" | "remove" | "purchased" | "reset" | "suggestion" | "variant";
 class ShoppingError extends Error {
   constructor(public status: number, public code: string, message: string) { super(message); }
 }
@@ -35,7 +37,7 @@ export async function readShopping(request: Request) {
     return await getDb().transaction(async (tx) => {
       const current = await activeActor(tx, actor);
       const [family] = await tx.select({ revision: families.shoppingRevision, accessRevision: families.revision }).from(families).where(eq(families.id, actor.familyId));
-      const etag = `"shopping-${actor.familyId}-${current.id}-${family.revision}-${family.accessRevision}"`;
+      const etag = `"shopping-${actor.familyId}-${current.id}-${family.revision}-${family.accessRevision}-variants${Number(shoppingVariantsEnabled())}"`;
       const headers = { ETag: etag, "Cache-Control": "private, no-cache", Vary: "Cookie" };
       if (request.headers.get("if-none-match") === etag) return new NextResponse(null, { status: 304, headers });
       const profiles = await tx.select({ id: members.id, name: members.name, role: members.role, archivedAt: members.archivedAt }).from(members).where(eq(members.familyId, actor.familyId));
@@ -44,8 +46,9 @@ export async function readShopping(request: Request) {
       const items = ids.length ? await tx.select().from(shoppingItems).where(inArray(shoppingItems.listId, ids)) : [];
       const editors = ids.length ? await tx.select().from(shoppingEditors).where(inArray(shoppingEditors.listId, ids)) : [];
       const suggestions = await tx.select().from(shoppingSuggestions).where(eq(shoppingSuggestions.familyId, actor.familyId)).orderBy(asc(shoppingSuggestions.name));
+      const variants = shoppingVariantsEnabled() ? await readVariants(tx, actor.familyId) : [];
       const names = new Map(profiles.map((profile) => [profile.id, profile.name]));
-      return NextResponse.json({ ...family, currentMemberId: current.id, currentRole: current.role, members: profiles, suggestions,
+      return NextResponse.json({ ...family, currentMemberId: current.id, currentRole: current.role, members: profiles, suggestions, variants, variantsEnabled: shoppingVariantsEnabled(),
         lists: lists.map((list) => {
           const editorIds = editors.filter((editor) => editor.listId === list.id).map((editor) => editor.memberId);
           return { ...list, editorIds, ownerName: names.get(list.ownerMemberId), creatorName: names.get(list.createdByMemberId),
@@ -89,6 +92,17 @@ export async function mutateShopping(request: Request, command: Command, listId?
         const [list] = await tx.insert(shoppingLists).values({ familyId: actor.familyId, name, createdByMemberId: current.id, ownerMemberId: current.id }).returning();
         await record(tx, actor, "shopping_list", list.id, "created", null, list);
         return { id: list.id };
+      }
+      if (command === "variant") {
+        if (!shoppingVariantsEnabled()) fail(403, "FEATURE_DISABLED", "Las presentaciones guardadas están desactivadas.");
+        const [variant] = await tx.select().from(shoppingVariants).where(and(eq(shoppingVariants.id, entityId!), eq(shoppingVariants.familyId, actor.familyId))).for("update");
+        if (!variant) fail(404, "NOT_FOUND", "Presentación no encontrada.");
+        if (typeof body.hidden !== "boolean") fail(400, "INVALID", "Estado inválido.");
+        expectVersion(variant.version, body.expectedVersion);
+        if (variant.hidden === body.hidden) return { id: variant.id };
+        const [updated] = await tx.update(shoppingVariants).set({ hidden: body.hidden, version: variant.version + 1, updatedAt: new Date() }).where(eq(shoppingVariants.id, variant.id)).returning();
+        await record(tx, actor, "shopping_variant", variant.id, body.hidden ? "hidden" : "restored", variant, updated);
+        return { id: variant.id };
       }
       if (command === "suggestion") {
         const [suggestion] = await tx.select().from(shoppingSuggestions).where(and(eq(shoppingSuggestions.id, entityId!), eq(shoppingSuggestions.familyId, actor.familyId))).for("update");
@@ -163,6 +177,12 @@ export async function mutateShopping(request: Request, command: Command, listId?
         if (body.purchased === item.purchased) return { id: item.id };
         const [updated] = await tx.update(shoppingItems).set({ purchased: body.purchased, purchasedByMemberId: body.purchased ? current.id : null, purchasedAt: body.purchased ? now : null, updatedByMemberId: current.id, updatedAt: now }).where(eq(shoppingItems.id, item.id)).returning();
         if (body.purchased) await tx.insert(shoppingSuggestions).values({ familyId: actor.familyId, name: item.name, normalizedName: sql`normalize_name_v1(${item.name})` }).onConflictDoNothing();
+        const presentation = body.purchased && shoppingVariantsEnabled() ? quantityFromColumns(item) : null;
+        if (presentation?.kind === "container") {
+          const [learned] = await tx.insert(shoppingVariants).values({ familyId: actor.familyId, name: item.name, brand: item.brand, container: presentation.container,
+            contentAmount: presentation.content?.amount ?? null, contentUnit: presentation.content?.unit ?? null }).onConflictDoNothing().returning();
+          if (learned) await tx.insert(auditEvents).values({ familyId: actor.familyId, actorMemberId: current.id, entityType: "shopping_variant", entityId: learned.id, action: "learned", after: learned });
+        }
         await record(tx, actor, "shopping_item", item.id, body.purchased ? "purchased" : "unpurchased", item, updated);
       } else {
         expectVersion(item.version, body.expectedVersion);
@@ -182,5 +202,27 @@ export async function mutateShopping(request: Request, command: Command, listId?
       return { id: item.id };
     });
     return NextResponse.json(result, { status: command === "create" || command === "add" ? 201 : 200 });
+  } catch (error) { return errorResponse(error); }
+}
+
+// SQL is the only source of product/brand identity, including suggestion visibility.
+async function readVariants(tx: Tx, familyId: string, name?: string) {
+  const rows = await tx.select({ variant: shoppingVariants, productHidden: shoppingSuggestions.hidden }).from(shoppingVariants)
+    .innerJoin(shoppingSuggestions, and(eq(shoppingSuggestions.familyId, shoppingVariants.familyId), eq(shoppingSuggestions.normalizedName, shoppingVariants.normalizedName)))
+    .where(and(eq(shoppingVariants.familyId, familyId), ...(name === undefined ? [] : [sql`${shoppingVariants.normalizedName} = normalize_name_v1(${name})`, eq(shoppingVariants.hidden, false), eq(shoppingSuggestions.hidden, false)])))
+    .orderBy(asc(shoppingVariants.normalizedBrand), asc(shoppingVariants.container), asc(shoppingVariants.contentUnit), asc(shoppingVariants.contentAmount), asc(shoppingVariants.id));
+  return rows.map(({ variant, productHidden }) => ({ id: variant.id, name: variant.name, brand: variant.brand, presentation: variantPresentation(variant), hidden: variant.hidden, productHidden, version: variant.version }));
+}
+export async function findShoppingVariants(request: Request) {
+  const actor = await getMemberContext(request.headers);
+  if (!actor) return NextResponse.json({ error: "Ingresá a tu familia.", code: "NO_ACCESS" }, { status: 403 });
+  const name = new URL(request.url).searchParams.get("name") ?? "";
+  if (name.length > 160) return NextResponse.json({ error: "El nombre admite hasta 160 caracteres." }, { status: 400 });
+  try {
+    return await getDb().transaction(async tx => {
+      await activeActor(tx, actor);
+      const variants = shoppingVariantsEnabled() && name.trim() ? await readVariants(tx, actor.familyId, name) : [];
+      return NextResponse.json({ variants }, { headers: { "Cache-Control": "private, no-store" } });
+    }, { isolationLevel: "repeatable read", accessMode: "read only" });
   } catch (error) { return errorResponse(error); }
 }

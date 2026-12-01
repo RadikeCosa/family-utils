@@ -6,6 +6,10 @@ import pg from "pg";
 
 const connectionString = process.env.FAMILY_UTILS_TEST_DATABASE_URL;
 if (process.env.CI && !connectionString) throw new Error("FAMILY_UTILS_TEST_DATABASE_URL is required in CI");
+if (connectionString) {
+  const target = new URL(connectionString);
+  if (!["localhost", "127.0.0.1"].includes(target.hostname) || target.pathname !== "/champions_test") throw new Error("Shopping route tests require local champions_test");
+}
 const port = 3319;
 const origin = `http://localhost:${port}`;
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -108,6 +112,90 @@ test("shopping real endpoints: permissions, catalog and concurrent transactions"
       await ok(owner.cookie, `${path}/${id}`, "PATCH", { name: item.name, quantity: "a gusto", quantitySpec: null, expectedVersion: item.version });
       assert.equal((await readItem()).quantitySpec, null); assert.equal((await readItem()).purchased, true);
       await pool.query("DELETE FROM shopping_lists WHERE id=$1", [separate]);
+    });
+    await t.test("variants learn once, normalize identities, keep visibility independent and isolate families", async () => {
+      const separate = (await ok(owner.cookie, "", "POST", { name: "Presentaciones sintéticas" })).id;
+      const spec = { version: 1, kind: "container", amount: "7", container: "jar", content: { amount: "450", unit: "g" } };
+      const add = async (brand, quantitySpec = spec, name = "CÁÑA  integral", quantity = "") => (await ok(owner.cookie, `/${separate}/items`, "POST", { name, brand, quantitySpec, quantity })).id;
+      const buy = id => ok(owner.cookie, `/${separate}/items/${id}/purchased`, "PUT", { purchased: true });
+      const find = async (who = owner, name = "caña integral") => (await ok(who.cookie, `/variants?name=${encodeURIComponent(name)}`)).variants;
+      const a = await add("MÁRCA Ñ"), b = await add("  marca n  ", { ...spec, amount: "2", content: { amount: "450.000", unit: "g" } }, "cana integral");
+      assert.equal((await find()).length, 0, "adding does not learn");
+      await Promise.all([buy(a), buy(b)]);
+      let matches = await find(); assert.equal(matches.length, 1);
+      const learned = matches[0]; assert.equal(learned.presentation.amount, null); assert.equal(learned.presentation.content.amount, "450");
+      assert.equal((await pool.query("SELECT normalized_name,normalized_brand FROM shopping_variants WHERE id=$1", [learned.id])).rows[0].normalized_brand, "marca n");
+      assert.equal((await pool.query("SELECT count(*)::int AS n FROM audit_events WHERE entity_id=$1 AND action='learned'", [learned.id])).rows[0].n, 1);
+      await ok(owner.cookie, `/${separate}/items/${a}/purchased`, "PUT", { purchased: false }); await buy(a); await buy(a);
+      assert.equal((await find()).length, 1);
+      const learnedCount = (await ok(owner.cookie)).variants.length;
+      for (const [quantitySpec, quantity] of [[null, "1 frasco"], [null, ""], [{ version: 1, kind: "unit", amount: "2" }, ""], [{ version: 1, kind: "measure", amount: "500", unit: "g" }, ""]]) await buy(await add("Otra", quantitySpec, "No aprende variante", quantity));
+      assert.equal((await ok(owner.cookie)).variants.length, learnedCount, "free text and non-container quantities never learn variants");
+      await buy(await add("Otra marca"));
+      await buy(await add("MÁRCA Ñ", { ...spec, content: { amount: "1000", unit: "g" } }));
+      await buy(await add("MÁRCA Ñ", { ...spec, content: { amount: "1", unit: "kg" } }));
+      assert.equal((await find()).length, 4, "units are not converted or merged");
+      const productVariantIds = new Set((await find()).map(item => item.id));
+      await ok(viewer.cookie, `/variants/${learned.id}`, "PATCH", { hidden: true, expectedVersion: 1 });
+      assert.equal((await request(viewer.cookie, `/variants/${learned.id}`, "PATCH", { hidden: false, expectedVersion: 1 })).status, 409);
+      const revision = (await ok(viewer.cookie)).revision;
+      await ok(viewer.cookie, `/variants/${learned.id}`, "PATCH", { hidden: true, expectedVersion: 2 });
+      assert.equal((await ok(viewer.cookie)).revision, revision, "same state is a no-op");
+      const product = (await ok(viewer.cookie)).suggestions.find(item => item.normalizedName === "cana integral");
+      await ok(viewer.cookie, `/suggestions/${product.id}`, "PATCH", { hidden: true, expectedVersion: product.version });
+      assert.equal((await find()).length, 0);
+      const hiddenState = (await ok(viewer.cookie)).variants;
+      assert.ok(hiddenState.filter(item => productVariantIds.has(item.id)).every(item => item.productHidden));
+      assert.ok(hiddenState.filter(item => !productVariantIds.has(item.id)).every(item => !item.productHidden));
+      await ok(viewer.cookie, `/suggestions/${product.id}`, "PATCH", { hidden: false, expectedVersion: product.version + 1 });
+      assert.equal((await find()).length, 3, "restoring product keeps individual hiding");
+      await ok(owner.cookie, `/${separate}/items/${a}/purchased`, "PUT", { purchased: false }); await buy(a);
+      assert.equal((await find()).some(item => item.id === learned.id), false, "repurchasing never restores hidden variants");
+      await ok(viewer.cookie, `/variants/${learned.id}`, "PATCH", { hidden: false, expectedVersion: 2 });
+      assert.equal((await find()).length, 4);
+      assert.equal((await find(outsider)).length, 0);
+      assert.equal((await request(outsider.cookie, `/variants/${learned.id}`, "PATCH", { hidden: true, expectedVersion: 3 })).status, 404);
+      const temporary = await identity(familyId, "Acceso temporal");
+      await pool.query("UPDATE member_devices SET revoked_at=now() WHERE member_id=$1", [temporary.id]);
+      assert.equal((await request(temporary.cookie, "/variants?name=cana")).status, 403);
+      assert.equal((await request(owner.cookie, `/variants?name=${"x".repeat(161)}`)).status, 400);
+    });
+    await t.test("variant failure rolls back purchase, parent suggestion, audit and revision", async () => {
+      const separate = (await ok(owner.cookie, "", "POST", { name: "Transacción sintética" })).id;
+      const id = (await ok(owner.cookie, `/${separate}/items`, "POST", { name: "Falla de variante", quantitySpec: { version: 1, kind: "container", container: "jar", amount: "1", content: null } })).id;
+      const revision = (await ok(owner.cookie)).revision;
+      await pool.query("ALTER TABLE shopping_variants ADD CONSTRAINT shopping_variants_test_failure CHECK (name <> 'Falla de variante')");
+      try {
+        assert.equal((await request(owner.cookie, `/${separate}/items/${id}/purchased`, "PUT", { purchased: true })).status, 500);
+        assert.equal((await ok(owner.cookie)).revision, revision);
+        assert.equal((await pool.query("SELECT purchased FROM shopping_items WHERE id=$1", [id])).rows[0].purchased, false);
+        assert.equal((await pool.query("SELECT count(*)::int AS n FROM shopping_suggestions WHERE family_id=$1 AND normalized_name='falla de variante'", [familyId])).rows[0].n, 0);
+        assert.equal((await pool.query("SELECT count(*)::int AS n FROM audit_events WHERE entity_id=$1 AND action='purchased'", [id])).rows[0].n, 0);
+      } finally { await pool.query("ALTER TABLE shopping_variants DROP CONSTRAINT shopping_variants_test_failure"); }
+    });
+    await t.test("variants can be disabled without losing data, quantities or catalogue learning", async () => {
+      const separate = (await ok(owner.cookie, "", "POST", { name: "Recuperación sintética" })).id;
+      const id = (await ok(owner.cookie, `/${separate}/items`, "POST", { name: "Producto de recuperación", quantitySpec: { version: 1, kind: "container", amount: "2", container: "jar", content: null } })).id;
+      const count = (await pool.query("SELECT count(*)::int AS n FROM shopping_variants WHERE family_id=$1", [familyId])).rows[0].n;
+      const enabled = await request(owner.cookie);
+      const childOrigin = "http://localhost:3327";
+      const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", "3327"], {
+        env: { ...process.env, NODE_ENV: "production", DATABASE_URL: connectionString, BETTER_AUTH_URL: childOrigin, BETTER_AUTH_SECRET: "shopping-test-secret-not-production", CODE_PEPPER: "shopping-test-pepper-not-production", SHOPPING_VARIANTS_ENABLED: "false", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: "ignore",
+      });
+      try {
+        for (let attempt = 0; ; attempt++) {
+          try { if ((await fetch(childOrigin)).ok) break; } catch {}
+          if (child.exitCode !== null || attempt > 100) throw new Error("Recovery server startup failed"); await delay(100);
+        }
+        const result = await fetch(`${childOrigin}/api/shopping`, { headers: { Cookie: owner.cookie, "If-None-Match": enabled.etag } });
+        assert.equal(result.status, 200); const body = await result.json(); assert.equal(body.variantsEnabled, false); assert.deepEqual(body.variants, []);
+        const marked = await fetch(`${childOrigin}/api/shopping/${separate}/items/${id}/purchased`, { method: "PUT", headers: { Cookie: owner.cookie, Origin: childOrigin, "Content-Type": "application/json" }, body: JSON.stringify({ purchased: true }) });
+        assert.equal(marked.status, 200);
+        assert.equal((await pool.query("SELECT count(*)::int AS n FROM shopping_variants WHERE family_id=$1", [familyId])).rows[0].n, count);
+        const state = await ok(owner.cookie); assert.ok(state.suggestions.some(row => row.name === "Producto de recuperación"));
+        const item = state.lists.find(row => row.id === separate).items[0]; assert.equal(item.purchased, true); assert.equal(item.quantitySpec.amount, "2");
+        const variants = await fetch(`${childOrigin}/api/shopping/variants?name=cana`, { headers: { Cookie: owner.cookie } }).then(response => response.json()); assert.deepEqual(variants.variants, []);
+      } finally { child.kill("SIGTERM"); await new Promise(resolve => child.exitCode !== null ? resolve() : child.once("exit", resolve)); }
     });
     await t.test("per-product conflicts, independent purchased state, idempotency and ETag", async () => {
       const results = await Promise.all(["Café molido", "Café tostado"].map((name) => request(editor.cookie, `/${listId}/items/${firstId}`, "PATCH", { name, expectedVersion: 1 })));

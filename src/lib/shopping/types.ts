@@ -26,6 +26,10 @@ export interface ShoppingList {
   canManage: boolean;
   items: ShoppingItem[];
 }
+export interface ShoppingVariant {
+  id: string; name: string; brand: string | null; presentation: Extract<QuantitySpec, { kind: "container" }>;
+  hidden: boolean; productHidden: boolean; version: number;
+}
 export interface ShoppingData {
   revision: number;
   accessRevision: number;
@@ -33,5 +37,7 @@ export interface ShoppingData {
   currentRole: "administrator" | "member";
   members: { id: string; name: string; archivedAt: string | null }[];
   lists: ShoppingList[];
+  variants?: ShoppingVariant[];
+  variantsEnabled?: boolean;
   suggestions: { id: string; name: string; hidden: boolean; version: number }[];
 }
