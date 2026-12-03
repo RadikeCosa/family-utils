@@ -3,7 +3,7 @@
   "documentationAllowlist": ["README.md"],
   "sharedPrefixes": [
     ".github/", "scripts/", "src/components/", "src/db/", "src/lib/access/",
-    "src/lib/auth/", "src/lib/calendar/", "src/lib/navigation/", "drizzle/",
+    "src/lib/auth/", "src/lib/calendar/", "src/lib/navigation/", "src/lib/sharing/", "drizzle/",
     "drizzle-deferred/", "package.json", "package-lock.json", "tsconfig.",
     "next.config.", "eslint.config.", "playwright.", ".nvmrc", ".npmrc",
     ".env.example", "docker-compose.yml", "middleware.", "src/app/layout.",
@@ -56,7 +56,7 @@
     "comidas": {
       "paths": ["src/app/menus/", "src/app/compras/", "src/app/recetas/", "src/app/api/meals/", "src/app/api/recipes/", "src/app/api/shopping/", "src/lib/meals/", "src/lib/recipes/", "src/lib/shopping/"],
       "dependsOn": [],
-      "nodeTests": ["src/lib/meals/daily.test.ts", "src/lib/meals/presentation.test.ts", "src/lib/meals/rules.test.ts", "src/lib/recipes/rules.test.ts", "src/lib/shopping/rules.test.ts", "tests/postgres-shopping-quantities.integration.test.mjs", "tests/postgres-shopping-variants.integration.test.mjs", "tests/postgres-meals.integration.test.mjs", "tests/postgres-menus-migration.integration.test.mjs", "tests/postgres-recipe-tags.integration.test.mjs", "tests/postgres-recipes-migrations.integration.test.mjs"],
+      "nodeTests": ["src/lib/meals/share.test.ts", "src/lib/shopping/share.test.ts", "src/lib/meals/daily.test.ts", "src/lib/meals/presentation.test.ts", "src/lib/meals/rules.test.ts", "src/lib/recipes/rules.test.ts", "src/lib/shopping/rules.test.ts", "tests/postgres-shopping-quantities.integration.test.mjs", "tests/postgres-shopping-variants.integration.test.mjs", "tests/postgres-meals.integration.test.mjs", "tests/postgres-menus-migration.integration.test.mjs", "tests/postgres-recipe-tags.integration.test.mjs", "tests/postgres-recipes-migrations.integration.test.mjs"],
       "routeTests": ["tests/menus-routes.integration.mjs", "tests/recipes-routes.integration.mjs", "tests/shopping-routes.integration.mjs"],
       "browser": [{"kind":"default","files":["tests/e2e/menus.spec.ts","tests/e2e/shopping.spec.ts"]},{"kind":"recipes","files":["tests/e2e/recipes.spec.ts"]}]
     },
@@ -75,7 +75,7 @@
       "browser": []
     }
   },
-  "sharedNodeTests": ["src/lib/navigation/navigation.test.ts", "tests/agent-tooling.test.mjs", "tests/verification-impact.test.mjs", "tests/preflight-publicacion.test.mjs", "tests/run-verification-suites.test.mjs"],
+  "sharedNodeTests": ["src/lib/sharing/text.test.ts", "src/lib/navigation/navigation.test.ts", "tests/agent-tooling.test.mjs", "tests/verification-impact.test.mjs", "tests/preflight-publicacion.test.mjs", "tests/run-verification-suites.test.mjs"],
   "sharedRouteTests": [],
   "sharedBrowser": [
     {"kind":"a11y","files":["tests/accessibility.spec.ts"]},

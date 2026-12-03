@@ -12,6 +12,8 @@ import type { PlannerMeal, PlannerWeek } from "@/lib/meals/planner-server";
 import { countChosenMeals, mealChoiceState } from "@/lib/meals/presentation";
 import IdeaBank, { type BankState } from "./IdeaBank";
 import styles from "./menus.module.css";
+import ShareTextButton from "@/components/sharing/ShareTextButton";
+import { menuDayMessage } from "@/lib/meals/share";
 
 const authClient = createAuthClient();
 type Action = Record<string, unknown>;
@@ -193,6 +195,7 @@ export default function MenuApp({ recipes = false }: { recipes?: boolean }) {
       <DateNavigation className={styles.dailyNavigation} date={date} today={today} min={bounds.earliest} max={bounds.latest} disabled={busy} onSelect={(next, follow) => navigate(next, follow ? "day" : view, follow)} />
       <p className={styles.dateLabel}>{date === today ? "Hoy · " : ""}{dayLabel(date)}{date < today ? " · Solo lectura" : ""}</p>
       {view === "day" && weekReady && data && <p className={styles.dailySummary}>{countChosenMeals(data.meals, date)} de 4 comidas elegidas</p>}
+      {view === "day" && <ShareTextButton key={date} label="Compartir día" className={styles.secondaryButton} disabled={!ready || loading || busy || !weekReady || !data} buildMessage={() => menuDayMessage(date, data?.meals ?? [])} emptyMessage="No hay platos confirmados para este día" />}
       <div data-legacy-sections className={styles.viewButtons} aria-label="Vista del planificador"><button aria-pressed={view === "day"} disabled={busy} onClick={() => navigate(date, "day", followsToday.current)}>Día</button><button aria-pressed={view === "week"} disabled={busy} onClick={() => navigate(date, "week", followsToday.current)}>Semana</button></div>
       <p className={styles.srOnly} role="status">{busy ? "Guardando…" : loading ? "Actualizando…" : "Plan actualizado"}</p>
       {notice && <p className={styles.notice} role="status">{notice}{undo && <button disabled={busy} onClick={() => {
@@ -259,7 +262,7 @@ function DailyMeal({ meal, data, busy, adult, readOnly, disclosure, onToggle, on
       {!meal.readOnly && meal.plan.menus.map(menu => <p key={menu.number}>{meal.plan.menus.length > 1 && <small>Opción {menu.number}</small>}<strong>{menu.selection?.title ?? "Sin elegir"}</strong></p>)}
     </div>
     <div id={detailId} hidden={!disclosure.detail} className={styles.mealDetail}>
-    {meal.readOnly ? <><p className={styles.warning}>Plan anterior · Solo lectura. {meal.reason}</p><PreviousPlan meal={meal} data={data} /></> : <>
+    {meal.readOnly ? <><p className={styles.warning}>Plan anterior · requiere revisión · Solo lectura. {meal.reason}</p><PreviousPlan meal={meal} data={data} /></> : <>
       {meal.plan.menus.map(menu => <div className={styles.dailyMenu} key={menu.number}>
         <div>{meal.plan.menus.length > 1 && <small>OPCIÓN {menu.number}</small>}<strong>{menu.selection?.title ?? "Todavía no elegimos qué comer"}</strong>
           {menu.selection?.note && <p>{menu.selection.note}</p>}

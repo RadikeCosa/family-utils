@@ -6,6 +6,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ShoppingData, ShoppingItem, ShoppingList } from "@/lib/shopping/types";
 import styles from "./shopping.module.css";
+import ShareTextButton from "@/components/sharing/ShareTextButton";
+import { shoppingPendingMessage } from "@/lib/shopping/share";
 
 import VariantPicker from "@/components/shopping/VariantPicker";
 import { variantLabel } from "@/lib/shopping/variants";
@@ -23,6 +25,7 @@ export default function ShoppingApp({ listId, quantityEditorEnabled = true }: { 
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [updatedAt, setUpdatedAt] = useState("");
   const [name, setName] = useState("");
   const [showArchived, setShowArchived] = useURLState("archived", false, "push");
@@ -41,6 +44,7 @@ export default function ShoppingApp({ listId, quantityEditorEnabled = true }: { 
     if (force) pending.current?.abort();
     const controller = new AbortController();
     pending.current = controller;
+    setRefreshing(true);
     const requestGeneration = ++generation.current;
     try {
       const response = await fetch("/api/shopping", { signal: controller.signal, headers: etag.current ? { "If-None-Match": etag.current } : {} });
@@ -57,7 +61,7 @@ export default function ShoppingApp({ listId, quantityEditorEnabled = true }: { 
       setUpdatedAt(new Date().toISOString());
     } catch (cause) {
       if (!controller.signal.aborted && requestGeneration === generation.current) setError(cause instanceof Error ? cause.message : "No se pudo conectar. Conservamos tus datos.");
-    } finally { if (pending.current === controller) pending.current = null; }
+    } finally { if (pending.current === controller) { pending.current = null; setRefreshing(false); } }
   }, []);
 
   useEffect(() => {
@@ -162,7 +166,7 @@ export default function ShoppingApp({ listId, quantityEditorEnabled = true }: { 
     {data && list && <>
       <Link className={styles.back} href="/compras">← Todas las listas</Link>
       <section data-ui-surface className={styles.card} aria-label="Datos de la lista">
-        <div className={styles.actions}><span className={styles.badge}>{list.archivedAt ? "Archivada · solo lectura" : list.canEdit ? "Podés editar" : "Solo lectura"}</span><button onClick={() => void shareList(list)}>Compartir enlace</button></div>
+        <div className={styles.actions}><span className={styles.badge}>{list.archivedAt ? "Archivada · solo lectura" : list.canEdit ? "Podés editar" : "Solo lectura"}</span><ShareTextButton key={list.id} label="Compartir pendientes" className={styles.primary} disabled={busy || refreshing} buildMessage={() => shoppingPendingMessage(list)} emptyMessage="No hay productos pendientes para compartir" /><button type="button" onClick={() => void shareList(list)}>Compartir enlace</button></div>
         <p>Creada por {list.creatorName} · Dueño actual: {list.ownerName}</p>
         <p>{list.items.filter((item) => item.purchased).length} de {list.items.length} comprados</p>
         <div className={styles.actions}>
