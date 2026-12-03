@@ -365,3 +365,19 @@ test("share disabled while loading and saving, then exports acknowledged content
   releaseSave(); await expect(share).toBeEnabled();
   expect(await page.evaluate(() => window.shareProbe.calls.length)).toBe(0);
 });
+
+test("manual menu message is selectable, keyboard accessible and returns focus", async ({ page }) => {
+  await stubSharing(page, "clipboard-error");
+  await addDish("Sopa de prueba");
+  await page.goto("/menus");
+  const share = page.getByRole("button", { name: "Compartir día", exact: true });
+  await expect(share).toBeEnabled(); await share.click();
+  const panel = page.getByRole("region", { name: "Copiar mensaje" });
+  await expect(panel).toBeVisible(); await expect(panel).toBeFocused();
+  await expect(page.getByLabel("Mensaje para compartir")).toHaveValue(/Almuerzo: Sopa de prueba/);
+  const close = page.getByRole("button", { name: "Cerrar mensaje" });
+  expect((await close.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  await close.focus(); await page.keyboard.press("Enter");
+  await expect(panel).toHaveCount(0); await expect(share).toBeFocused();
+});

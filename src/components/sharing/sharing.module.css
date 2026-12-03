@@ -4,3 +4,5 @@
 .panel h2 { margin-top: 0; font-size: 1rem; }
 .panel label { display: block; margin-bottom: .5rem; }
 .panel textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; resize: vertical; margin-bottom: .75rem; }
+.panel button { min-width: 44px; min-height: 44px; padding: .5rem .875rem; border: 1px solid #7f8d82; border-radius: .5rem; background: #fff; color: #405b46; font: inherit; cursor: pointer; }
+.panel :is(button, textarea):focus-visible { outline: 3px solid #5b795f; outline-offset: 3px; }
