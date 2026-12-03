@@ -1,0 +1,6 @@
+.container { max-width: 100%; }
+.container > p { margin-block: .5rem; }
+.panel { margin-block: .75rem; padding: 1rem; border: 1px solid currentColor; border-radius: .75rem; }
+.panel h2 { margin-top: 0; font-size: 1rem; }
+.panel label { display: block; margin-bottom: .5rem; }
+.panel textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; resize: vertical; margin-bottom: .75rem; }

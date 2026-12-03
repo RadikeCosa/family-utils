@@ -1,3 +1,4 @@
+import { stubSharing } from "../helpers/share";
 import { randomUUID } from "node:crypto";
 import { expect, request as playwrightRequest, test, type APIRequestContext } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
@@ -255,4 +256,82 @@ test("variant lookup failures preserve a manually editable product draft", async
   await page.getByRole("button", { name: "Agregar producto", exact: true }).click();
   await expect(page.getByRole("button", { name: "Marcar comprado Arroz", exact: true })).toBeVisible();
   await expect(page.getByText("1 paquete", { exact: true })).toBeVisible();
+});
+
+for (const mode of ["native", "cancel", "error", "absent", "clipboard-error", "clipboard-absent", "pending"] as const) {
+  test(`share pending shopping: ${mode}`, async ({ page }) => {
+    await stubSharing(page, mode);
+    const { listId, itemId } = await seed();
+    await owner.post(`/api/shopping/${listId}/items`, { data: { name: "*Pan* _integral_ ~ayer~" } });
+    const bought = await owner.post(`/api/shopping/${listId}/items`, { data: { name: "Ya comprado" } }).then(r => r.json());
+    await owner.put(`/api/shopping/${listId}/items/${bought.id}/purchased`, { data: { purchased: true } });
+    await page.goto(`/compras/${listId}`);
+    const content = page.getByRole("button", { name: "Compartir pendientes", exact: true });
+    const link = page.getByRole("button", { name: "Compartir enlace", exact: true });
+    await expect(content).toBeEnabled(); await expect(link).toBeVisible();
+    await page.getByLabel("Nombre del producto", { exact: true }).fill("Borrador privado");
+    const writes: string[] = [];
+    page.on("request", r => { if (r.url().includes("/api/shopping") && r.method() !== "GET") writes.push(r.method()); });
+    await content.click();
+    if (mode === "pending") {
+      await expect(content).toBeDisabled();
+      await content.dispatchEvent("click");
+      expect(await page.evaluate(() => window.shareProbe.calls.length)).toBe(1);
+      await page.evaluate(() => window.shareProbe.resolve?.());
+    }
+    if (mode === "clipboard-error" || mode === "clipboard-absent") {
+      const panel = page.getByRole("region", { name: "Copiar mensaje" });
+      await expect(panel).toBeVisible();
+      await expect(page.getByLabel("Mensaje para compartir")).toHaveValue(/Supermercado\n• Leche — 2 paquetes — Marca de prueba\n• \*Pan\* _integral_ ~ayer~/);
+      await page.getByRole("button", { name: "Cerrar mensaje" }).click();
+      await expect(content).toBeFocused();
+    } else if (mode === "error" || mode === "absent") {
+      await expect(page.getByRole("status").filter({ hasText: "Mensaje copiado" })).toBeVisible();
+    }
+    await expect(content).toBeEnabled();
+    const probe = await page.evaluate(() => window.shareProbe);
+    expect(writes).toEqual([]);
+    expect(JSON.stringify(probe)).not.toContain("Borrador privado");
+    expect(JSON.stringify(probe)).not.toContain("Ya comprado");
+    if (["native", "pending", "cancel", "error"].includes(mode)) {
+      expect(probe.gestures).toEqual([true]);
+      expect(Object.keys(probe.calls[0]).sort()).toEqual(["text", "title"]);
+    }
+    if (mode === "cancel") { expect(probe.copies).toEqual([]); await expect(page.getByRole("region", { name: "Copiar mensaje" })).toHaveCount(0); }
+    expect((await owner.get(`/api/shopping`)).status()).toBe(200);
+    expect(itemId).toBeTruthy();
+  });
+}
+
+test("sharing an empty or fully purchased list does not invoke native share or copy", async ({ page }) => {
+  await stubSharing(page, "native");
+  const { listId, itemId } = await seed();
+  await owner.put(`/api/shopping/${listId}/items/${itemId}/purchased`, { data: { purchased: true } });
+  await page.goto(`/compras/${listId}`);
+  const button = page.getByRole("button", { name: "Compartir pendientes", exact: true });
+  await expect(button).toBeEnabled(); await button.click();
+  await expect(page.getByRole("status").filter({ hasText: "No hay productos pendientes para compartir" })).toBeVisible();
+  expect(await page.evaluate(() => window.shareProbe.calls.length + window.shareProbe.copies.length)).toBe(0);
+  await page.getByRole("button", { name: "Compartir enlace", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.shareProbe.calls.length)).toBe(1);
+  expect((await page.evaluate(() => window.shareProbe.calls[0])).url).toContain(`/compras/${listId}`);
+});
+
+test("read-only shopping can share saved content, refresh disables content button", async ({ page }) => {
+  await stubSharing(page, "native");
+  const { listId } = await seed();
+  await page.context().clearCookies();
+  await page.context().addCookies((await editor.storageState()).cookies);
+  let release!: () => void;
+  const loading = new Promise<void>(resolve => { release = resolve; });
+  let block = false;
+  await page.route("**/api/shopping", async route => { if (block) await loading; await route.continue(); });
+  await page.goto(`/compras/${listId}`);
+  const share = page.getByRole("button", { name: "Compartir pendientes", exact: true });
+  await expect(share).toBeEnabled();
+  await expect(page.getByText("Solo lectura", { exact: true })).toBeVisible();
+  block = true; await page.getByRole("button", { name: "Actualizar", exact: true }).click();
+  await expect(share).toBeDisabled();
+  release(); await expect(share).toBeEnabled(); await share.click();
+  await expect.poll(() => page.evaluate(() => window.shareProbe.calls.length)).toBe(1);
 });

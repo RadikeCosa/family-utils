@@ -128,3 +128,30 @@ La salida de la aplicación se realiza mediante PR a `main`, esperando el check
 obligatorio de CI antes de integrar. El despliegue de Vercel debe quedar READY y
 servir la revisión integrada; el cierre en la descripción del PR registra la URL,
 el despliegue y la comprobación posterior en producción.
+
+
+## Compartir contenido
+
+“Compartir día” exporta la fecha seleccionada y los platos confirmados de las
+cuatro comidas, sin propuestas, borradores ni nombres de personas. Los planes
+anteriores ambiguos se omiten; “requiere revisión” aparece solo en pantalla.
+Sin platos válidos se informa “No hay platos confirmados para este día”. Los
+nombres vacíos no cuentan. Una comida con un plato no lleva numeración; con
+varios, se numeran consecutivamente tras omitir vacíos. Esto no amplía los
+límites del planificador. La fecha se formatea desde el día civil seleccionado,
+al mediodía de Buenos Aires, sin depender de la hora actual.
+
+El mensaje se genera sincrónicamente desde datos cargados y guardados. La llamada
+nativa se realiza directamente desde el clic, sin esperas previas, y el botón se
+bloquea durante carga, guardado y mientras se comparte. El menú del dispositivo
+permite elegir WhatsApp u otra app. No se envía automáticamente ni se confirma
+entrega. Sin soporte nativo o ante un error distinto de AbortError se intenta
+copiar; una cancelación se ignora. Si falla el portapapeles se muestra texto
+seleccionable con cierre y retorno del foco. El contenido se comparte sin URL;
+el título está también en el texto. Se conservan literalmente *, _ y ~: la app
+receptora puede interpretarlos como formato. Es una instantánea que no se
+actualiza luego de compartirla. No agrega acceso público, permisos ni escrituras.
+
+La validación en teléfono real debe registrarse sobre la vista previa HTTPS de
+Vercel antes de autorizar producción, indicando SHA, dispositivo, sistema,
+navegador/PWA y resultado. Esta implementación por sí sola no acredita publicación.

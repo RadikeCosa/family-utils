@@ -466,3 +466,28 @@ en `4b44327b5c072903f3cc19f35bf85c1301f4b661`. La
 terminó correctamente. Se comprobaron respuesta pública y protección de Compras,
 Recetas y Menús sin sesión. Los recorridos autenticados se verificaron en local y
 CI con datos ficticios; no se realizaron escrituras de prueba en producción.
+
+
+## Compartir contenido
+
+“Compartir pendientes” exporta el nombre de la lista en la primera línea y solo
+productos pendientes, con cantidad y marca si existen. Respeta orden, repetidos
+y cantidades estructuradas. Omite nombres vacíos; sin contenido informa “No hay
+productos pendientes para compartir”. Está disponible también en solo lectura.
+Es la acción principal para compartir contenido; “Compartir enlace” conserva su
+acción independiente y su restricción familiar.
+
+El mensaje se genera sincrónicamente desde datos cargados y guardados. La llamada
+nativa se realiza directamente desde el clic, sin esperas previas, y el botón se
+bloquea durante carga, guardado y mientras se comparte. El menú del dispositivo
+permite elegir WhatsApp u otra app. No se envía automáticamente ni se confirma
+entrega. Sin soporte nativo o ante un error distinto de AbortError se intenta
+copiar; una cancelación se ignora. Si falla el portapapeles se muestra texto
+seleccionable con cierre y retorno del foco. El contenido se comparte sin URL;
+el título está también en el texto. Se conservan literalmente *, _ y ~: la app
+receptora puede interpretarlos como formato. Es una instantánea que no se
+actualiza luego de compartirla. No agrega acceso público, permisos ni escrituras.
+
+La validación en teléfono real debe registrarse sobre la vista previa HTTPS de
+Vercel antes de autorizar producción, indicando SHA, dispositivo, sistema,
+navegador/PWA y resultado. Esta implementación por sí sola no acredita publicación.
