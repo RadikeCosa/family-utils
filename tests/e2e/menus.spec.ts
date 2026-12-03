@@ -1,3 +1,4 @@
+import { stubSharing } from "../helpers/share";
 import { expect, request as apiRequest, test, type APIRequestContext, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
@@ -302,4 +303,87 @@ test("shared date controls preserve the week view and Today returns to day", asy
   await expect(page.getByRole("button", { name: "Semana", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Hoy", exact: true }).click();
   await expect(page.getByRole("button", { name: "Día", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("share selected saved day synchronously, omit proposals, navigate and empty day", async ({ page }) => {
+  await stubSharing(page, "native");
+  await addDish("*Milanesas* _caseras_ ~ayer~");
+  await page.goto("/menus");
+  const share = page.getByRole("button", { name: "Compartir día", exact: true });
+  await expect(share).toBeEnabled(); await share.click();
+  const first = await page.evaluate(() => window.shareProbe);
+  expect(first.gestures).toEqual([true]);
+  expect(first.calls).toHaveLength(1);
+  expect(Object.keys(first.calls[0]).sort()).toEqual(["text", "title"]);
+  expect(first.calls[0].text).toContain("Almuerzo: *Milanesas* _caseras_ ~ayer~");
+  expect(first.calls[0].text).not.toMatch(/Alex|Pedro|Camí|Vicky/);
+  const next = addDays(getDayInTimeZone(), 1);
+  await page.getByLabel("Ir a una fecha").fill(next);
+  await expect(share).toBeEnabled(); await share.click();
+  await expect(page.getByRole("status").filter({ hasText: "No hay platos confirmados para este día" })).toBeVisible();
+  expect(await page.evaluate(() => window.shareProbe.calls.length)).toBe(1);
+  await page.getByRole("button", { name: "Semana", exact: true }).click();
+  await expect(share).toHaveCount(0);
+});
+
+test("all ambiguous or unconfirmed meals have no export; review warning stays on screen", async ({ page }) => {
+  await stubSharing(page, "native");
+  await page.route("**/api/meals/planner?*", async route => {
+    const response = await route.fetch(); const body = await response.json();
+    for (const meal of body.meals) {
+      meal.readOnly = true; meal.reason = "Revisar plan anterior";
+      meal.plan.menus = [{ number: 1, selection: { title: "No exportar", suggestionId: "old" } }];
+    }
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto("/menus");
+  const share = page.getByRole("button", { name: "Compartir día", exact: true });
+  await expect(share).toBeEnabled(); await share.click();
+  await expect(page.getByRole("status").filter({ hasText: "No hay platos confirmados para este día" })).toBeVisible();
+  expect(await page.evaluate(() => window.shareProbe.calls.length + window.shareProbe.copies.length)).toBe(0);
+  await page.getByRole("button", { name: "Almuerzo", exact: true }).click();
+  await expect(page.getByRole("article", { name: "Almuerzo", exact: true }).getByText(/Plan anterior · requiere revisión/)).toBeVisible();
+});
+
+test("share disabled while loading and saving, then exports acknowledged content", async ({ page }) => {
+  await stubSharing(page, "native");
+  let releaseLoad!: () => void;
+  const loading = new Promise<void>(resolve => { releaseLoad = resolve; });
+  await page.route("**/api/meals/planner?*", async route => { await loading; await route.continue(); });
+  await page.goto("/menus");
+  const share = page.getByRole("button", { name: "Compartir día", exact: true });
+  await expect(share).toBeDisabled();
+  releaseLoad(); await expect(share).toBeEnabled();
+  let releaseSave!: () => void;
+  const saving = new Promise<void>(resolve => { releaseSave = resolve; });
+  await page.route("**/api/meals/planner", async route => { await saving; await route.continue(); });
+  const lunch = page.getByRole("article", { name: "Almuerzo", exact: true });
+  await lunch.getByRole("button", { name: "Almuerzo", exact: true }).click();
+  await lunch.getByRole("button", { name: /Quiénes comen/ }).click();
+  await lunch.getByRole("group", { name: "Preparación para Alex" }).getByRole("button", { name: "Come en casa", exact: true }).click();
+  await expect(share).toBeDisabled();
+  releaseSave(); await expect(share).toBeEnabled();
+  expect(await page.evaluate(() => window.shareProbe.calls.length)).toBe(0);
+});
+
+test("manual menu message is selectable, keyboard accessible and returns focus", async ({ page }) => {
+  await stubSharing(page, "clipboard-error");
+  await addDish("Sopa de prueba");
+  await page.goto("/menus");
+  const share = page.getByRole("button", { name: "Compartir día", exact: true });
+  await expect(share).toBeEnabled(); await share.click();
+  const panel = page.getByRole("region", { name: "Copiar mensaje" });
+  await expect(panel).toBeVisible(); await expect(panel).toBeFocused();
+  await expect(page.getByLabel("Mensaje para compartir")).toHaveValue(/Almuerzo: Sopa de prueba/);
+  const text = page.getByLabel("Mensaje para compartir");
+  await text.focus();
+  const refreshed = page.waitForResponse(response => response.url().includes("/api/meals/planner?"));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await refreshed; await expect(share).toBeEnabled();
+  await expect(text).toBeFocused();
+  const close = page.getByRole("button", { name: "Cerrar mensaje" });
+  expect((await close.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  await close.focus(); await page.keyboard.press("Enter");
+  await expect(panel).toHaveCount(0); await expect(share).toBeFocused();
 });
