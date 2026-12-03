@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import { shareText, type ShareMessage } from "@/lib/sharing/text";
 import styles from "./sharing.module.css";
 
@@ -15,7 +15,7 @@ export default function ShareTextButton({ label, disabled, className, buildMessa
   const [manual, setManual] = useState<ShareMessage | null>(null);
   const locked = useRef(false);
   const button = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLElement>(null);
+  const focusPanel = useCallback((node: HTMLElement | null) => { node?.focus(); }, []);
   const id = useId();
 
   function share() {
@@ -36,7 +36,7 @@ export default function ShareTextButton({ label, disabled, className, buildMessa
   return <div className={styles.container}>
     <button ref={button} type="button" className={className} disabled={disabled || sharing} aria-busy={sharing} onClick={share}>{label}</button>
     {notice && <p role="status">{notice}</p>}
-    {manual && <section ref={node => { panel.current = node; node?.focus(); }} tabIndex={-1} className={styles.panel} aria-labelledby={`${id}-title`}>
+    {manual && <section ref={focusPanel} tabIndex={-1} className={styles.panel} aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`}>Copiar mensaje</h2>
       <p>No se pudo copiar automáticamente. Seleccioná el texto y copialo para compartirlo.</p>
       <label htmlFor={`${id}-text`}>Mensaje para compartir</label>

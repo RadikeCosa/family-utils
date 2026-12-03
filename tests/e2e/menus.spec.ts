@@ -375,6 +375,12 @@ test("manual menu message is selectable, keyboard accessible and returns focus",
   const panel = page.getByRole("region", { name: "Copiar mensaje" });
   await expect(panel).toBeVisible(); await expect(panel).toBeFocused();
   await expect(page.getByLabel("Mensaje para compartir")).toHaveValue(/Almuerzo: Sopa de prueba/);
+  const text = page.getByLabel("Mensaje para compartir");
+  await text.focus();
+  const refreshed = page.waitForResponse(response => response.url().includes("/api/meals/planner?"));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await refreshed; await expect(share).toBeEnabled();
+  await expect(text).toBeFocused();
   const close = page.getByRole("button", { name: "Cerrar mensaje" });
   expect((await close.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
