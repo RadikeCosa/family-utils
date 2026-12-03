@@ -269,11 +269,11 @@ test("gallery routes gate access, preserve family/authorship rules, and revoke g
     assert.equal(firstPage.body.drawings.length, 24);
     assert.ok(firstPage.body.nextCursor);
 
-    let page = firstPage.body, pageCursor = page.nextCursor, visitedDrawings = [...page.drawings], lastReadStartedAt = Date.now(), lastRevalidatedAt = Date.now();
+    let page = firstPage.body, pageCursor = page.nextCursor, visitedDrawings = [...page.drawings], lastReadCompletedAt = Date.now(), lastRevalidatedAt = Date.now();
     while (pageCursor) {
-      await delay(Math.max(0, lastReadStartedAt + 220 - Date.now()));
-      lastReadStartedAt = Date.now();
+      await delay(Math.max(0, lastReadCompletedAt + 220 - Date.now()));
       const nextPage = await request(paginatedGuest, `/api/gallery/public/shares/${paginatedShare.body.id}?cursor=${pageCursor}`);
+      lastReadCompletedAt = Date.now();
       assert.equal(nextPage.status, 200, "normal pagination over 200 drawings stays below public rate limits");
       page = nextPage.body;
       pageCursor = page.nextCursor;
@@ -281,9 +281,9 @@ test("gallery routes gate access, preserve family/authorship rules, and revoke g
     }
     assert.equal(visitedDrawings.length, 200);
     for (const [index, item] of visitedDrawings.entries()) {
-      await delay(Math.max(0, lastReadStartedAt + 220 - Date.now()));
+      await delay(Math.max(0, lastReadCompletedAt + 220 - Date.now()));
       const thumbnail = await request(paginatedGuest, item.thumbnailUrl);
-      lastReadStartedAt = Date.now();
+      lastReadCompletedAt = Date.now();
       assert.notEqual(thumbnail.status, 429, `normal lazy thumbnail ${index + 1}/200 must not be rate limited`);
       if (Date.now() - lastRevalidatedAt >= 30_000) {
         const sessionCheck = await request(paginatedGuest, `/api/gallery/public/session?shareId=${paginatedShare.body.id}`);
