@@ -10,7 +10,7 @@ export async function stubSharing(page: Page, mode: ShareMode) {
     const probe = window.shareProbe = { calls: [], copies: [], gestures: [] } as Window["shareProbe"];
     let inClick = false;
     document.addEventListener("click", () => { inClick = true; }, true);
-    document.addEventListener("click", () => { inClick = false; });
+    window.addEventListener("click", () => { inClick = false; });
     Object.defineProperty(navigator, "share", { configurable: true, value: mode === "absent" || mode.startsWith("clipboard-") ? undefined : (message: ShareData) => {
       probe.calls.push(message); probe.gestures.push(inClick);
       if (mode === "pending") return new Promise<void>((resolve, reject) => { probe.resolve = resolve; probe.reject = reject; });

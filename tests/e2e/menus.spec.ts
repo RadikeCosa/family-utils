@@ -342,7 +342,7 @@ test("all ambiguous or unconfirmed meals have no export; review warning stays on
   await expect(page.getByRole("status").filter({ hasText: "No hay platos confirmados para este día" })).toBeVisible();
   expect(await page.evaluate(() => window.shareProbe.calls.length + window.shareProbe.copies.length)).toBe(0);
   await page.getByRole("button", { name: "Almuerzo", exact: true }).click();
-  await expect(page.getByText(/Plan anterior · requiere revisión/)).toBeVisible();
+  await expect(page.getByRole("article", { name: "Almuerzo", exact: true }).getByText(/Plan anterior · requiere revisión/)).toBeVisible();
 });
 
 test("share disabled while loading and saving, then exports acknowledged content", async ({ page }) => {
