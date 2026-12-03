@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "documentationAllowlist": ["README.md", "AGENTS.md", "agent-skills.md", "sources/"],
+  "documentationAllowlist": ["README.md"],
   "sharedPrefixes": [
     ".github/", "scripts/", "src/components/", "src/db/", "src/lib/access/",
     "src/lib/auth/", "src/lib/calendar/", "src/lib/navigation/", "src/lib/sharing/", "drizzle/",

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { randomUUID } from "node:crypto";
+import { civilWeekStart } from "../../src/lib/calendar/civil";
 import { connectionString, diaryDatabase, diaryServer, diaryProfile, diaryCall } from "../training-diary-fixture.mjs";
 let db: Awaited<ReturnType<typeof diaryDatabase>>, server: Awaited<ReturnType<typeof diaryServer>>, profile: Awaited<ReturnType<typeof diaryProfile>>;
 test.skip(!connectionString, "requires explicit isolated PostgreSQL");
@@ -98,13 +99,25 @@ test("family-day rollover keeps open form dates; rollback reader works in the pr
   const date = new Date(`${today}T12:00:00Z`); date.setUTCDate(date.getUTCDate() + 1); const tomorrow = date.toISOString().slice(0, 10);
   await page.getByRole("button", { name: "Registrar lo realizado", exact: true }).click();
   await page.getByLabel("¿Qué hiciste?").fill("Borrador anterior a medianoche");
-  let rollover = false;
-  await page.route(/\/api\/training\/(summary|entries)\?/, async route => {
-    const response = await route.fetch(), body = await response.json();
-    if (rollover) { body.today = tomorrow; body.serverNow = `${tomorrow}T03:00:00Z`; body.nextDayAt = `${tomorrow}T23:00:00Z`; }
-    await route.fulfill({ response, json: body });
+  const paths = new Set([today, tomorrow].flatMap(day => [
+    `entries?date=${day}&archived=false`, `summary?weekStart=${civilWeekStart(day)}`,
+  ]));
+  const rolloverBodies = new Map(await Promise.all([...paths].map(async path => {
+    const response = await diaryCall(server, profile, path);
+    expect(response.status).toBe(200);
+    return [`/api/training/${path}`, {
+      ...response.body, today: tomorrow, serverNow: `${tomorrow}T03:00:00Z`, nextDayAt: `${tomorrow}T23:00:00Z`,
+    }] as const;
+  })));
+  // Capture real payloads before intercepting: each route can then be fulfilled
+  // once, without an in-flight upstream fetch racing navigation or unrouteAll.
+  await page.route(/\/api\/training\/(summary|entries)\?/, route => {
+    const url = new URL(route.request().url());
+    const body = rolloverBodies.get(`${url.pathname}${url.search}`);
+    expect(body, `rollover fixture for ${url.pathname}${url.search}`).toBeDefined();
+    return route.fulfill({ json: body });
   });
-  rollover = true; await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(page.getByLabel("Fecha", { exact: true })).toHaveValue(today);
   await expect(page.getByLabel("¿Qué hiciste?")).toHaveValue("Borrador anterior a medianoche");
   page.once("dialog", dialog => dialog.accept()); await page.getByRole("button", { name: "Cancelar", exact: true }).click();

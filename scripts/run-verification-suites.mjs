@@ -9,7 +9,39 @@ import pg from "pg";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const catalog = JSON.parse(await readFile(path.join(root, "scripts/verification-catalog.json"), "utf8"));
 const started = Date.now();
-const report = { schemaVersion: 1, startedAt: new Date(started).toISOString(), selection: null, suites: [], ok: true };
+const report = { schemaVersion: 1, startedAt: new Date(started).toISOString(), selection: null, suites: [], notRun: [], ok: true };
+
+export const shouldStopLocally = (githubActions, previousSuitesPassed) => githubActions !== "true" && !previousSuitesPassed;
+const stopLocally = (name) => {
+  if (!shouldStopLocally(process.env.GITHUB_ACTIONS, report.ok)) return false;
+  report.notRun.push({ name, reason: "Detenida tras el primer fallo local." });
+  return true;
+};
+
+const browserRunners = [
+  ["default", "Navegador seleccionado", "test:e2e"],
+  ["recipes", "Recetas", "test:recipes:e2e"],
+  ["sports-next", "Deportes", "test:sports-next"],
+  ["champions", "Champions", "test:champions"],
+  ["training-diary", "Diario de entrenamiento", "test:training:diary:e2e"],
+  ["block-timer", "Temporizador por bloques", "test:training:diary:e2e"],
+  ["a11y", "Accesibilidad", "test:a11y"],
+  ["unified", "Interfaz unificada", "test:unified"],
+];
+
+export function planBrowserSuites(suites) {
+  const byKind = new Map();
+  for (const suite of suites) {
+    if (!browserRunners.some(([kind]) => kind === suite.kind))
+      throw new Error(`Suite de navegador sin runner: ${suite.kind}`);
+    const files = byKind.get(suite.kind) ?? new Set();
+    for (const file of suite.files) files.add(file);
+    byKind.set(suite.kind, files);
+  }
+  return browserRunners.filter(([kind]) => byKind.has(kind)).map(([kind, label, script]) => ({
+    kind, label, args: ["--silent", "run", script, "--", "--reporter=json", ...[...byKind.get(kind)].sort()],
+  }));
+}
 
 function parseArgs(args) {
   const out = {};
@@ -29,6 +61,7 @@ function addSuite(name, result, counts = {}) {
   for (const failure of counts.failures?.slice(0, 15) ?? []) {
     console.error(`  ${failure.project ?? "TAP"}: ${failure.title} — ${failure.message}`);
   }
+  if (counts.skipped) console.error(`  Pruebas omitidas: ${counts.skipped} (ver reporte JSON).`);
   if ((counts.failures?.length ?? 0) > 15) console.error(`  … y ${counts.failures.length - 15} fallos más (ver JSON).`);
   if (result.status !== 0 && result.stderr) process.stderr.write(result.stderr);
 }
@@ -74,7 +107,7 @@ export function parseTap(output) {
 export function parsePlaywright(output) {
   let data;
   try { data = JSON.parse(output); } catch { return null; }
-  let passed = 0, failed = 0, skipped = 0;
+  let passed = 0, failed = 0, skipped = 0, unstable = 0;
   const failures = [];
   const visit = (suite) => {
     for (const spec of suite.specs ?? []) for (const test of spec.tests ?? []) {
@@ -82,6 +115,7 @@ export function parsePlaywright(output) {
       if (status === "skipped") skipped++;
       else if (status === "expected" || status === "passed") passed++;
       else {
+        if (status === "flaky") unstable++;
         failed++;
         const result = test.results?.at(-1);
         failures.push({
@@ -94,17 +128,22 @@ export function parsePlaywright(output) {
     for (const child of suite.suites ?? []) visit(child);
   };
   for (const suite of data.suites ?? []) visit(suite);
+  for (const error of data.errors ?? []) {
+    failed++;
+    failures.push({ title: "Error global de Playwright", project: "runner", message: (error.message ?? error.value ?? "Error global desconocido").split(/\r?\n/, 1)[0].slice(0, 300) });
+  }
   if (passed + failed + skipped === 0) return null;
-  return { executed: passed + failed + skipped, passed, failed, skipped, failures };
+  return { executed: passed + failed + skipped, passed, failed, skipped, unstable, failures };
 }
 function executeTap(name, files) {
-  if (!files.length) return;
+  if (stopLocally(name) || !files.length) return;
   const result = run(process.execPath, ["--experimental-strip-types", "--test", "--test-concurrency=1", "--test-reporter=tap", ...files]);
   const counts = parseTap(result.stdout ?? "");
   if (!counts) { result.status = result.status || 1; result.stderr += "\nSin resumen TAP válido o suite vacía.\n"; }
   addSuite(name, result, counts ?? { executed: 0, passed: 0, failed: 1, skipped: 0 });
 }
 function executePlaywright(name, command, args, env = process.env) {
+  if (stopLocally(name)) return;
   const result = run(command, args, env);
   const counts = parsePlaywright(result.stdout ?? "");
   if (!counts) { result.status = result.status || 1; result.stderr += "\nReporte Playwright vacío o inválido.\n"; }
@@ -140,42 +179,29 @@ async function main() {
   const selection = report.selection;
   const selected = new Set(selection.groups);
   const domains = Object.entries(catalog.domains).filter(([name]) => selected.has(name));
-  const nodeFiles = new Set(domains.flatMap(([, item]) => item.nodeTests));
-  const routeFiles = new Set(domains.flatMap(([, item]) => item.routeTests));
-  if (selection.mode === "full") {
+  const nodeFiles = new Set(selection.suiteFiles?.node ?? domains.flatMap(([, item]) => item.nodeTests));
+  const routeFiles = new Set(selection.suiteFiles?.route ?? domains.flatMap(([, item]) => item.routeTests));
+  if (!selection.suiteFiles && selection.mode === "full") {
     for (const file of catalog.sharedNodeTests) nodeFiles.add(file);
     for (const file of catalog.sharedRouteTests) routeFiles.add(file);
   }
+  const browserSuites = selection.suiteFiles?.browser ?? [...domains.flatMap(([, item]) => item.browser), ...(selection.sharedUi ? catalog.sharedBrowser : [])];
+  const browserPlan = planBrowserSuites(browserSuites);
   executeTap("Reglas e integración seleccionadas", [...nodeFiles].sort());
   executeTap("Handlers seleccionados", [...routeFiles].sort());
-
-  const browserSuites = [...domains.flatMap(([, item]) => item.browser), ...(selection.sharedUi ? catalog.sharedBrowser : [])];
-  const byKind = new Map();
-  for (const suite of browserSuites) {
-    const files = byKind.get(suite.kind) ?? new Set();
-    for (const file of suite.files) files.add(file);
-    byKind.set(suite.kind, files);
-  }
-  const defaultFiles = [...(byKind.get("default") ?? [])].sort();
-  if (defaultFiles.length) executePlaywright("Navegador seleccionado", "npm", ["--silent", "run", "test:e2e", "--", "--reporter=json", ...defaultFiles]);
-  const special = [
-    ["recipes", "Recetas", "test:recipes:e2e"],
-    ["sports-next", "Deportes", "test:sports-next"],
-    ["champions", "Champions", "test:champions"],
-    ["training-diary", "Diario de entrenamiento", "test:training:diary:e2e"],
-    ["a11y", "Accesibilidad", "test:a11y"],
-  ];
-  for (const [kind, label, script] of special) if (byKind.has(kind)) executePlaywright(label, "npm", ["--silent", "run", script, "--", "--reporter=json"]);
+  for (const suite of browserPlan) if (suite.kind !== "unified") executePlaywright(suite.label, "npm", suite.args);
+  const unifiedSuite = browserPlan.find((suite) => suite.kind === "unified");
 
   let unifiedDatabase;
-  if (byKind.has("unified")) {
+  if (unifiedSuite && !stopLocally("Preparar interfaz unificada")) {
     const baseUrl = process.env.FAMILY_UTILS_TEST_DATABASE_URL;
     try {
       unifiedDatabase = await makeUnifiedDatabase();
       const env = { ...process.env, DATABASE_URL: unifiedDatabase.url, DATABASE_URL_UNPOOLED: unifiedDatabase.url, FAMILY_UTILS_TEST_DATABASE_URL: unifiedDatabase.url };
       const migrate = run("npm", ["--silent", "run", "db:migrate"], env);
       addSuite("Migración de base auxiliar unificada", migrate);
-      if (migrate.status === 0) executePlaywright("Interfaz unificada", "npm", ["--silent", "run", "test:unified", "--", "--reporter=json"], env);
+      if (migrate.status === 0) executePlaywright(unifiedSuite.label, "npm", unifiedSuite.args, env);
+      else report.notRun.push({ name: "Interfaz unificada", reason: "Falló la migración indispensable de la base auxiliar." });
     } catch (error) {
       addSuite("Preparar interfaz unificada", { status: 1, durationMs: 0, stderr: `${error.message}\n` });
     } finally {
