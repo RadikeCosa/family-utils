@@ -56,8 +56,18 @@ completa; dependencia cruzada sin registrar o prueba sin grupo falla CI.
 Las rutas compartidas incluyen autenticación, navegación, calendario, componentes,
 base de datos, migraciones, dependencias y configuración. Una ruta desconocida
 también fuerza suite completa y se muestra como alerta. El modo documental se
-limita a `README.md`, `AGENTS.md`, `agent-skills.md` y Markdown bajo `sources/`;
-un PR con cualquier archivo adicional sigue las reglas de código.
+limita a `README.md`. Las guías operativas y de agentes requieren cobertura completa;
+mezclar README con código conserva el alcance de ese código. Los cambios de pantalla
+siguen agregando accesibilidad e interfaz unificada.
+
+Los cambios de entradas de dominio en el catálogo seleccionan consumidores de las
+versiones anterior y nueva y unen sus archivos de prueba. Cambiar reglas globales
+o retirar dominios fuerza cobertura completa. El runner consume ese inventario, pasa los archivos exactos a cada suite de navegador
+y rechaza tipos sin ejecutor. El temporizador por bloques tiene ejecución explícita
+con la configuración de entrenamiento, sin repetirlo dentro del grupo diario.
+`scripts/verification-policy.json` en la referencia de main permite suspender la
+selección con `forceFull: true`, un motivo `reason` y un incidente `incident`.
+Si la política no puede interpretarse, se elige cobertura completa.
 
 CI siempre inicia en PR y `main`; no usa filtros de rutas a nivel del workflow.
 Los PR seleccionan por impacto usando el ancestro común y checkout de historial
@@ -87,6 +97,10 @@ casos, Playwright vacío, omisiones, fallos y errores globales producen estado n
 aprobado. Un grupo fuera del alcance es una selección documentada; una prueba
 omitida dentro de un grupo seleccionado es un fallo de verificación. El resumen
 JSON registra base, candidato, archivos, razones, grupos, resultados y duración.
+En local se detiene después del primer grupo fallido y registra los grupos no
+ejecutados en `notRun`; CI continúa con los demás. Los errores globales de Playwright
+y los casos que pasan solo al reintentar se cuentan como fallos. Una ejecución
+interrumpida por fallos no acredita cobertura completa.
 La carpeta local `verification-results/` está excluida de Git.
 
 ## Reglas para preparar producción
