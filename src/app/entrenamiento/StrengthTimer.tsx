@@ -5,6 +5,8 @@ import { finishBlockRun, pauseBlockRun, resumeBlockRun, tickBlockRun, type Block
 import { createStrengthRun, generateStrengthPhases, INITIAL_STRENGTH_CONFIG, STRENGTH_FIELDS, strengthBreakdown, strengthDiaryText, strengthDurations, validateStrengthConfig, type StrengthConfig } from "@/lib/training/strength-timer";
 import { hiitCivilDate } from "@/lib/training/hiit";
 import { formatActivityDuration } from "@/lib/training/timing";
+import TimerFocus from "./TimerFocus";
+import { blockFocus } from "@/lib/training/focus-presentation";
 import DiaryEditor, { type DiaryEditorTarget } from "./DiaryEditor";
 import styles from "./training.module.css";
 
@@ -101,7 +103,7 @@ export default function StrengthTimer({ active, timeZone, today, writable, activ
     return () => { document.removeEventListener("visibilitychange", visibility); window.removeEventListener("popstate", back, true); window.removeEventListener("beforeunload", unload); };
   }, [active, inProgress, unsavedSummary, registered, onExit]);
   if (!active) return null;
-  const completed = display?.phase ? `${display.phase.kind === "change" ? "Cambio" : display.phase.name} · ${display.phase.round === 0 ? "Entrada en calor" : `vuelta ${display.phase.round} de ${config.rounds}`}` : "Sesión finalizada";
+
 
   return <div ref={screen} className={`${styles.blockTimer} ${styles.strengthTimer} ${view === "run" ? styles.hiit : ""}`} data-testid="strength-timer-screen" data-focus-mode={view === "run" ? "true" : undefined}>
     {editorError && <p role="alert" className={styles.error}>{editorError}</p>}
@@ -126,16 +128,16 @@ export default function StrengthTimer({ active, timeZone, today, writable, activ
       <label className={styles.nextDay}><input type="checkbox" checked={sound} onChange={event => setSound(event.target.checked)} /> Avisos sonoros</label>
       {sound && <button type="button" onClick={() => { const Audio = window.AudioContext; if (Audio) { audio.current ??= new Audio(); void audio.current.resume().then(() => tone(audio.current, "start")); } }}>Probar sonido</button>}
       <button type="submit" className={styles.primary} disabled={errors.length > 0}>Iniciar fuerza</button>
-    </form> : view === "run" && display ? <div className={`${styles.hiitRun} ${display.phase?.kind === "work" ? styles["hiit-work"] : display.phase?.kind === "rest" ? styles["hiit-rest"] : styles["hiit-preparation"]}`}>
-      <p className={styles.hiitStage}>{display.phase?.kind === "change" ? <>CAMBIO<br /><span>Preparate: {display.phase.nextName}</span></> : display.phase?.kind === "rest" ? "Descanso" : display.phase?.name ?? "Finalizado"}</p>
-      {display.phase?.kind !== "change" && <p className={styles.hiitClock} aria-live="off">{formatClock(display.remainingMs)}</p>}
-      <p className={styles.hiitRound}>{display.phase?.round === 0 ? "Entrada en calor" : display.phase?.kind === "rest" ? `Descanso · sigue vuelta ${display.phase.round + 1} de ${config.rounds}` : display.phase ? `Vuelta ${display.phase.round} de ${config.rounds}` : "Finalizado"}</p>
-      <p className={styles.hiitAnnouncement} role="status" aria-live="polite" aria-atomic="true">{display.paused ? "Pausado · " : ""}{completed}{display.phase?.kind === "change" ? ` · sigue ${display.phase.nextName}` : display.phase?.nextName ? ` · después: ${display.phase.nextName}` : " · fin de sesión"}</p>
-      <progress max={display.totalMs} value={display.elapsedMs} aria-label="Progreso del circuito" />
-      <p>Trabajo: {formatActivityDuration(Math.floor(display.workMs / 1000))} · descanso: {formatActivityDuration(Math.floor(display.restMs / 1000))}</p>
-      {capability && <p className={styles.muted}>{capability}</p>}
-      <div className={styles.hiitControls}>{display.paused ? <><button ref={control} type="button" className={styles.primary} onClick={() => void resume()}>Reanudar</button><button type="button" onClick={finishPartial}>Terminar y revisar</button></> : <><button ref={control} type="button" className={styles.primary} onClick={pause}>Pausar</button><button type="button" onClick={finishPartial}>Terminar y revisar</button></>}<button type="button" aria-pressed={sound} onClick={() => setSound(value => !value)}>{sound ? "Silenciar avisos" : "Activar avisos"}</button><button type="button" onClick={discard}>Descartar</button><button type="button" onClick={switchToHiit} disabled={uncertain.current}>Descartar y volver a temporizadores</button></div>
-    </div> : display ? <div className={styles.card}>
+    </form> : view === "run" && display ? <TimerFocus
+      model={blockFocus(display, run.current?.phases ?? [], config.rounds, true)}
+      readOnly={!writable} sound={sound} capability={capability} controlRef={control}
+      onPause={pause} onResume={() => void resume()} onSound={() => setSound(value => !value)}
+      actions={[
+        { label: "Terminar y revisar", onClick: finishPartial },
+        { label: "Descartar", onClick: discard, destructive: true },
+        { label: "Descartar y volver a temporizadores", onClick: switchToHiit, destructive: true, disabled: uncertain.current },
+      ]}
+    /> : display ? <div className={styles.card}>
       <h3 tabIndex={-1} ref={title}>{display.complete ? "Fuerza completa" : "Fuerza parcial"}</h3>
       <p>{display.complete ? `${config.rounds} de ${config.rounds} vueltas completadas.` : `${Math.max(0, (display.phase?.round ?? 1) - (display.phase?.kind === "rest" ? 0 : 1))} de ${config.rounds} vueltas completadas. ${display.phase?.kind === "change" ? "Cambio" : display.phase?.name ?? "Sesión finalizada"}.`}</p>
       <p>Tiempo para el diario: {formatActivityDuration(Math.floor((display.workMs + display.restMs) / 1000))}</p>

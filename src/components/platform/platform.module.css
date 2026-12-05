@@ -733,3 +733,8 @@
   max-width: 1040px;
   margin: 0 auto;
 }
+
+/* Timer execution owns its full surface; other focus consumers retain their layout. */
+.shell:has([data-timer-focus]) { background:var(--timer-focus-background,#101820); }
+.shell:has([data-timer-focus]) .body { padding:0; }
+.shell:has([data-timer-focus]) .content { max-width:none; margin:0; }
