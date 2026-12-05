@@ -70,10 +70,12 @@ precipitación. Consejos generales deterministas, sin IA ni preferencias persona
 Open-Meteo gratuito para uso familiar no comercial, atribución CC BY 4.0 visible.
 Consulta servidor con timeout de 5 s, tiempos UNIX y `timezone=auto`.
 Se guardan ocho días horarios para mantener siete visibles si cambia el día
-durante la vigencia de tres horas de la caché. Variables
+durante la vigencia de tres horas de la caché. Respuestas sin la hora actual o
+sin siete días visibles hasta el fin de esa vigencia se consideran fallidas. Variables
 horarias: temperatura, aparente, probabilidad, mm, velocidad y ráfagas. Validar
 unidades, intervalos, límites y faltantes; null jamás se convierte en cero.
-La respuesta real incluye probabilidad en las 168 horas. Ausente se opera con mm.
+La respuesta real incluye probabilidad en las 168 horas. Ausente, null o una serie vacía se opera con mm. Cantidades positivas menores
+a 0,1 mm por hora se describen como pequeñas, sin afirmar ausencia.
 
 Clave `open-meteo:v1:<id>` compartida entre familias, persistida en PostgreSQL.
 Vigencia 3 h. El primer pedido vencido espera actualización. Concesión atómica de

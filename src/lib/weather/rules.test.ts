@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { clothingLevel, clothingSummary, forecastDates, localTime, precipitationEpisodes, rainSummary, remainingHours, summarize, windLevel } from "./rules.ts";
-import { normalizeForecast } from "./provider.ts";
+import { fetchForecast, normalizeForecast } from "./provider.ts";
 import type { WeatherHour } from "./types.ts";
 const tz = "America/Argentina/Salta";
 const hour = (i: number, overrides: Partial<WeatherHour> = {}): WeatherHour => ({ time: Date.parse("2026-11-01T03:00:00Z") / 1000 + i * 3600, temperature: 20, apparent: 20, probability: 0, precipitation: 0, wind: 0, gusts: 0, ...overrides });
@@ -64,6 +64,8 @@ test("recorded real day has two precipitation episodes and wind fixture crosses 
 test("normalization rejects invalid units, null is never interpreted as zero; optional probability", () => {
   const sample = JSON.parse(readFileSync(new URL("../../../tests/fixtures/weather/neuquen-live-unix.json", import.meta.url), "utf8"));
   assert.equal(normalizeForecast(sample).hours.length, 168);
+  sample.hourly.precipitation_probability = [];
+  assert.equal(normalizeForecast(sample).hours[0].probability, null);
   sample.hourly.precipitation_probability = null;
   assert.equal(normalizeForecast(sample).hours[0].probability, null);
   sample.hourly.temperature_2m[0] = null;
@@ -87,4 +89,26 @@ test("multi-day episodes label their actual end date", () => {
   const hours = Array.from({ length: 60 }, (_, i) => hour(i, { probability: 80 }));
   const result = rainSummary(hours.slice(24, 48), tz, hours);
   assert.match(result.messages[0], /del 01\/11/); assert.match(result.messages[0], /del 03\/11/);
+});
+
+test("small positive millimeters without probability are never described as absent", () => {
+  const summary = rainSummary([hour(1, { probability: null, precipitation: 0.04 })], tz);
+  assert.match(summary.messages[0], /cantidades pequeñas/);
+  assert.equal(summary.messages.some(m => m.startsWith("Sin precipitación")), false);
+});
+test("provider rejects an otherwise valid archived response instead of overwriting current cache", async () => {
+  const saved = globalThis.fetch;
+  const archived = JSON.parse(readFileSync(new URL("../../../tests/fixtures/weather/neuquen-live-unix.json", import.meta.url), "utf8"));
+  archived.hourly.time = archived.hourly.time.map((_: unknown, i: number) => 946684800 + i * 3600);
+  let requested: URL | undefined;
+  globalThis.fetch = async (input) => { requested = new URL(String(input)); return new Response(JSON.stringify(archived), { headers: { "Content-Type": "application/json" } }); };
+  try {
+    await assert.rejects(fetchForecast({ id: 3843123, name: "Neuquén", province: "Neuquén", country: "Argentina", countryCode: "AR", latitude: -38.95, longitude: -68.05, timezone: tz }), /current hour/);
+    assert.equal(requested!.searchParams.get("forecast_days"), "8");
+    assert.equal(requested!.searchParams.get("wind_speed_unit"), "kmh");
+    for (const key of Object.keys(archived.hourly)) archived.hourly[key] = archived.hourly[key].slice(0, 24);
+    const current = Math.floor(Date.now() / 3600_000) * 3600;
+    archived.hourly.time = Array.from({ length: 24 }, (_, i) => current - (23 - i) * 3600);
+    await assert.rejects(fetchForecast({ id: 3843123, name: "Neuquén", province: "Neuquén", country: "Argentina", countryCode: "AR", latitude: -38.95, longitude: -68.05, timezone: tz }), /seven visible days/);
+  } finally { globalThis.fetch = saved; }
 });

@@ -39,7 +39,12 @@ export function rainSummary(hours: WeatherHour[], timezone: string, context = ho
     if (e.probability < 30) return `El modelo prevé precipitación ${when}, aunque la probabilidad informada es baja.`;
     return `${e.probability >= 60 && !e.intermittent ? "Precipitación probable" : base} ${when}.${e.probabilityMissing ? " Probabilidad parcialmente disponible." : ""}`;
   });
-  if (!messages.length) messages.push(probability === null ? amount === null ? "Sin datos suficientes." : "Sin precipitación prevista por el modelo; probabilidad no disponible." : "Baja probabilidad de precipitación.");
+  if (!messages.length) {
+    if (probability !== null) messages.push("Baja probabilidad de precipitación.");
+    else if (amount === null) messages.push("Sin datos suficientes.");
+    else if (amounts.some(value => value > 0)) messages.push("El modelo prevé cantidades pequeñas de precipitación, inferiores a 0,1 mm por hora; probabilidad no disponible.");
+    else messages.push("Sin precipitación prevista por el modelo en las horas disponibles; probabilidad no disponible.");
+  }
   return { probability, amount, incomplete, messages };
 }
 export function windLevel(hour: Pick<WeatherHour, "wind" | "gusts">) {
@@ -55,7 +60,7 @@ export function windSummary(hours: WeatherHour[], timezone: string) {
     const last = groups.at(-1);
     if (last?.end === h.time) last.end += 3600; else groups.push({ start: h.time, end: h.time + 3600 });
   });
-  return { level, wind: maximum(hours.map(h => h.wind)), gusts: maximum(hours.map(h => h.gusts)), incomplete: hours.some(h => h.wind === null || h.gusts === null), message: level === null ? "Sin datos suficientes de viento." : level === 0 ? "Sin viento que alcance los umbrales de aviso." : `${level === 2 ? "Viento fuerte: puede interferir con actividades al aire libre" : "Viento molesto para estar afuera"}: ${groups.map(g => period(g.start, g.end, timezone)).join("; ")}.` };
+  return { level, wind: maximum(hours.map(h => h.wind)), gusts: maximum(hours.map(h => h.gusts)), incomplete: hours.some(h => h.wind === null || h.gusts === null), message: level === null ? "Sin datos suficientes de viento." : level === 0 ? "No se prevé viento molesto para estar afuera." : `${level === 2 ? "Viento fuerte: puede interferir con actividades al aire libre" : "Viento molesto para estar afuera"}: ${groups.map(g => period(g.start, g.end, timezone)).join("; ")}.` };
 }
 export function clothingLevel(value: number) { return value >= 23 ? 0 : value >= 18 ? 1 : value >= 10 ? 2 : 3; }
 export const clothingLabels = ["Manga corta", "Capa liviana", "Abrigo", "Abrigo más pesado"];

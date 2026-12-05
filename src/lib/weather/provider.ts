@@ -1,3 +1,5 @@
+import { forecastDates } from "./rules.ts";
+import { FRESH_MS } from "./cache.ts";
 import type { Forecast, WeatherHour, WeatherPlace } from "./types.ts";
 const fields = { temperature: "temperature_2m", apparent: "apparent_temperature", probability: "precipitation_probability", precipitation: "precipitation", wind: "wind_speed_10m", gusts: "wind_gusts_10m" } as const;
 export const HOURLY_FIELDS = Object.values(fields).join(",");
@@ -14,7 +16,7 @@ export function normalizeForecast(raw: unknown): Forecast {
   for (const [key, field] of Object.entries(fields)) {
     const values = hourly[field];
     // Probability can be completely absent in models without this field.
-    if (key === "probability" && values == null) continue;
+    if (key === "probability" && (values == null || (Array.isArray(values) && values.length === 0))) continue;
     if (!Array.isArray(values) || values.length !== hourly.time.length || units[field] !== expected[key as keyof typeof expected]) throw new Error(`Invalid hourly field: ${field}`);
   }
   if (units.time !== "unixtime") throw new Error("Unix timestamp units required");
@@ -35,8 +37,12 @@ export function normalizeForecast(raw: unknown): Forecast {
 }
 export async function fetchForecast(place: WeatherPlace): Promise<Forecast> {
   const url = new URL("https://api.open-meteo.com/v1/forecast");
-  url.search = new URLSearchParams({ latitude: String(place.latitude), longitude: String(place.longitude), hourly: HOURLY_FIELDS, timezone: "auto", timeformat: "unixtime", forecast_days: "8" }).toString();
+  url.search = new URLSearchParams({ latitude: String(place.latitude), longitude: String(place.longitude), hourly: HOURLY_FIELDS, timezone: "auto", timeformat: "unixtime", forecast_days: "8", temperature_unit: "celsius", wind_speed_unit: "kmh", precipitation_unit: "mm" }).toString();
   const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(5000) });
   if (!response.ok) throw new Error("Weather provider unavailable");
-  return normalizeForecast(await response.json());
+  const forecast = normalizeForecast(await response.json());
+  const now = Date.now() / 1000;
+  if (!forecast.hours.some(h => h.time <= now && h.time + 3600 > now)) throw new Error("Forecast does not cover the current hour");
+  if (forecastDates(forecast.hours, now + FRESH_MS / 1000, forecast.timezone).length < 7) throw new Error("Forecast does not provide seven visible days");
+  return forecast;
 }
