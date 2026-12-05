@@ -32,6 +32,7 @@ export default defineConfig({
       GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET ?? "",
       BETTER_AUTH_URL: baseURL,
       WEATHER_ENABLED: "true",
+      WEATHER_GEOLOCATION_ENABLED: "true",
       LIBRARY_ENABLED: "true",
       GALLERY_ENABLED: "true",
       GALLERY_SHARES_ENABLED: "true",

@@ -7,7 +7,7 @@ import type { WeatherResult } from "@/lib/weather/types";
 import Places from "./Places";
 import styles from "./weather.module.css";
 const number = (value: number | null, unit = "") => value === null || !Number.isFinite(value) ? "Sin datos" : `${Math.round(value * 10) / 10}${unit}`;
-export default function WeatherApp() {
+export default function WeatherApp({ geolocation = false }: { geolocation?: boolean }) {
   const [data, setData] = useState<WeatherResult | null>(null), [error, setError] = useState(""), [busy, setBusy] = useState(false), [now, setNow] = useState(0);
   const query = useNavigationQuery();
   const sequence = useRef(0);
@@ -49,7 +49,7 @@ export default function WeatherApp() {
       <p>{data?.fetchedAt ? `Consultado ${new Intl.DateTimeFormat("es-AR", { timeZone: timezone, dateStyle: "short", timeStyle: "short", hourCycle: "h23" }).format(new Date(data.fetchedAt))} · hora local` : "Pronóstico por hora"}</p>
       <button type="button" disabled={busy} onClick={() => void refresh()}>{busy ? "Consultando…" : "Volver a consultar"}</button>
     </header>
-    <Places onChange={placeChanged} />
+    <Places onChange={placeChanged} geolocation={geolocation} />
     {error ? <p role="alert" className={styles.notice}>{error}</p> : null}
     {data?.stale && forecast ? <p role="status" className={styles.notice}>Datos desactualizados. No pudimos renovar el pronóstico; las recomendaciones pueden haber cambiado.</p> : null}
     {!forecast ? <p role="status">{busy ? "Cargando pronóstico…" : "Pronóstico no disponible. Podés reintentar en unos minutos."}</p> : <>

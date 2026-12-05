@@ -11,14 +11,17 @@ if (!["localhost", "127.0.0.1"].includes(dbURL.hostname) || dbURL.pathname !== "
 const delay = ms => new Promise(r => setTimeout(r, ms));
 test("weather real routes: flag, membership, persisted cache and stale fallback", { timeout: 120000 }, async () => {
   const pool = new pg.Pool({ connectionString }), users = [], families = [], servers = [], placeIds = [];
-  const start = async (port, enabled) => {
+  const start = async (port, enabled, geo = "true") => {
     const origin = `http://localhost:${port}`;
-    const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(port)], { env: { ...process.env, NODE_ENV: "production", DATABASE_URL: connectionString, BETTER_AUTH_URL: origin, BETTER_AUTH_SECRET: "weather-test-only-secret-at-least-32-characters", CODE_PEPPER: "weather-test-only-pepper-at-least-32-characters", WEATHER_ENABLED: enabled, GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: "ignore" }); servers.push(server);
+    const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(port)], { env: { ...process.env, NODE_ENV: "production", DATABASE_URL: connectionString, BETTER_AUTH_URL: origin, BETTER_AUTH_SECRET: "weather-test-only-secret-at-least-32-characters", CODE_PEPPER: "weather-test-only-pepper-at-least-32-characters", WEATHER_ENABLED: enabled, WEATHER_GEOLOCATION_ENABLED: geo, GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: "ignore" }); servers.push(server);
     for (let i = 0; i < 150; i++) { try { if ((await fetch(`${origin}/acceso`)).status === 200) return origin; } catch {} await delay(100); }
     throw new Error("Weather test server did not start");
   };
   try {
-    const origin = await start(3397, "true"), disabled = await start(3398, "false");
+    const port = Number(process.env.WEATHER_ROUTE_TEST_PORT ?? 3397);
+    const origin = await start(port, "true"), disabled = await start(port + 1, "false"), noGeo = await start(port + 2, "true", "false");
+    assert.equal((await fetch(`${noGeo}/api/weather/resolve`, { method: "POST" })).status, 404);
+    assert.equal((await fetch(`${origin}/api/weather/resolve`, { method: "POST" })).status, 401);
     assert.equal((await fetch(`${disabled}/api/weather`)).status, 404);
     assert.equal((await fetch(`${disabled}/clima`)).status, 404);
     assert.equal((await fetch(`${origin}/api/weather`)).status, 401);
@@ -81,6 +84,13 @@ test("weather real routes: flag, membership, persisted cache and stale fallback"
     const linkedId = list.places.find(p => p.id !== 3843123).id;
     assert.equal((await req(owner, "places", "POST", { placeId: linkedId })).status, 200, "duplicate allowed at maximum without increasing count");
     assert.equal((await req(owner, "selection", "PUT", { placeId: 3843123 })).value.selectedId, 3843123);
+    const page = await fetch(`${origin}/clima`, { headers: { Cookie: cookie } });
+    assert.match(page.headers.get("content-security-policy"), /connect-src 'self' https:\/\/api.bigdatacloud.net/);
+    const city = { id: linkedId, name: "Fixture city", province: "Fixture province", country: "Fixture country", countryCode: "AR", latitude: -38, longitude: -68, timezone: "America/Argentina/Salta" };
+    await pool.query("insert into weather_search_cache(key,places) values('AR:fixture city',$1) on conflict(key) do update set places=$1,fetched_at=now()", [JSON.stringify([city])]);
+    assert.equal((await req(owner, "resolve", "POST", { name: city.name, province: city.province, countryCode: "AR" })).value.matchId, linkedId);
+    assert.equal((await req(owner, "resolve", "POST", { name: city.name, province: "Different province", countryCode: "AR" })).value.matchId, null);
+    assert.equal((await req(owner, "resolve", "POST", { name: city.name, province: city.province, countryCode: "AR", latitude: -38 })).status, 400);
     assert.equal((await req(owner, "search?q=ab")).status, 400);
     await pool.query("insert into weather_search_limits(member_id,attempts) values($1,20) on conflict(member_id) do update set attempts=20,window_started_at=now()", [member.id]);
     assert.equal((await req(owner, "search?q=uncached-weather-limit-fixture")).status, 429);
@@ -89,13 +99,19 @@ test("weather real routes: flag, membership, persisted cache and stale fallback"
     await pool.query("update members set archived_at=now() where id=$1", [member.id]);
     assert.equal((await get()).status, 401);
   } finally {
-    for (const s of servers) { const done = new Promise(r => s.once("exit", r)); s.kill("SIGTERM"); await done; }
+    for (const s of servers) {
+      if (s.exitCode !== null || s.signalCode !== null) continue;
+      const done = new Promise(r => s.once("exit", r)); s.kill("SIGTERM");
+      await Promise.race([done, delay(3000)]);
+      if (s.exitCode === null && s.signalCode === null) { s.kill("SIGKILL"); await done; }
+    }
     await pool.query("delete from weather_cache where key='open-meteo:v1:3843123'");
     for (const id of families) await pool.query("delete from families where id=$1", [id]);
     for (const id of users) await pool.query('delete from "user" where id=$1', [id]);
     await pool.query("delete from weather_cache where place_id=ANY($1::int[])", [placeIds]);
     await pool.query("delete from weather_places where id=ANY($1::int[])", [placeIds]);
     await pool.query("delete from weather_search_cache where key='*:weather cached fixture'");
+    await pool.query("delete from weather_search_cache where key='AR:fixture city'");
     await pool.end();
   }
 });

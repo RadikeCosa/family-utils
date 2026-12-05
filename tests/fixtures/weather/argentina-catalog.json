@@ -1,0 +1,623 @@
+{
+  "retrievedOn": "2026-12-05",
+  "source": "Open-Meteo Geocoding / GeoNames",
+  "cases": [
+    {
+      "query": "Neuquén",
+      "url": "https://geocoding-api.open-meteo.com/v1/search?name=Neuqu%C3%A9n&count=100&language=es&countryCode=AR",
+      "response": {
+        "results": [
+          {
+            "id": 3843123,
+            "name": "Ciudad de Neuquén",
+            "latitude": -38.95078,
+            "longitude": -68.0592,
+            "elevation": 281.0,
+            "feature_code": "PPLA",
+            "country_code": "AR",
+            "admin1_id": 3843122,
+            "admin2_id": 3860360,
+            "timezone": "America/Argentina/Salta",
+            "population": 231198,
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia del Neuquén",
+            "admin2": "Departamento de Confluencia"
+          }
+        ],
+        "generationtime_ms": 0.13792515
+      }
+    },
+    {
+      "query": "Plottier",
+      "url": "https://geocoding-api.open-meteo.com/v1/search?name=Plottier&count=100&language=es&countryCode=AR",
+      "response": {
+        "results": [
+          {
+            "id": 3840885,
+            "name": "Plottier",
+            "latitude": -38.96667,
+            "longitude": -68.23333,
+            "elevation": 279.0,
+            "feature_code": "PPL",
+            "country_code": "AR",
+            "admin1_id": 3843122,
+            "admin2_id": 3860360,
+            "timezone": "America/Argentina/Salta",
+            "population": 52291,
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia del Neuquén",
+            "admin2": "Departamento de Confluencia"
+          }
+        ],
+        "generationtime_ms": 0.10597706
+      }
+    },
+    {
+      "query": "Centenario",
+      "url": "https://geocoding-api.open-meteo.com/v1/search?name=Centenario&count=100&language=es&countryCode=AR",
+      "response": {
+        "results": [
+          {
+            "id": 3862144,
+            "name": "Centenario",
+            "latitude": -38.82955,
+            "longitude": -68.1318,
+            "elevation": 292.0,
+            "feature_code": "PPL",
+            "country_code": "AR",
+            "admin1_id": 3843122,
+            "admin2_id": 3860360,
+            "timezone": "America/Argentina/Salta",
+            "population": 48101,
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia del Neuquén",
+            "admin2": "Departamento de Confluencia"
+          },
+          {
+            "id": 3862140,
+            "name": "Centenario",
+            "latitude": -42.47669,
+            "longitude": -63.89329,
+            "elevation": 31.0,
+            "feature_code": "PPL",
+            "country_code": "AR",
+            "admin1_id": 3861244,
+            "admin2_id": 3864255,
+            "timezone": "America/Argentina/Catamarca",
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia del Chubut",
+            "admin2": "Departamento de Biedma"
+          },
+          {
+            "id": 3862145,
+            "name": "Centenario",
+            "latitude": -35.83621,
+            "longitude": -61.43328,
+            "elevation": 81.0,
+            "feature_code": "PPL",
+            "country_code": "AR",
+            "admin1_id": 3435907,
+            "admin2_id": 3862606,
+            "timezone": "America/Argentina/Buenos_Aires",
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Buenos Aires",
+            "admin2": "Partido de Carlos Casares"
+          }
+        ],
+        "generationtime_ms": 0.14197826
+      }
+    },
+    {
+      "query": "Cipolletti",
+      "url": "https://geocoding-api.open-meteo.com/v1/search?name=Cipolletti&count=100&language=es&countryCode=AR",
+      "response": {
+        "results": [
+          {
+            "id": 3861056,
+            "name": "Cipolletti",
+            "latitude": -38.93392,
+            "longitude": -67.99032,
+            "elevation": 267.0,
+            "feature_code": "PPL",
+            "country_code": "AR",
+            "admin1_id": 3838830,
+            "admin2_id": 3855061,
+            "timezone": "America/Argentina/Salta",
+            "population": 95524,
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia de Río Negro",
+            "admin2": "Departamento de General Roca"
+          }
+        ],
+        "generationtime_ms": 0.3092289
+      }
+    },
+    {
+      "query": "General Roca",
+      "url": "https://geocoding-api.open-meteo.com/v1/search?name=General+Roca&count=100&language=es&countryCode=AR",
+      "response": {
+        "results": [
+          {
+            "id": 3855065,
+            "name": "Ciudad de General Roca",
+            "latitude": -39.03333,
+            "longitude": -67.58333,
+            "elevation": 237.0,
+            "feature_code": "PPL",
+            "country_code": "AR",
+            "admin1_id": 3838830,
+            "admin2_id": 3855061,
+            "timezone": "America/Argentina/Salta",
+            "population": 73212,
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia de Río Negro",
+            "admin2": "Departamento de General Roca"
+          },
+          {
+            "id": 3855066,
+            "name": "General Roca",
+            "latitude": -32.7309,
+            "longitude": -61.91583,
+            "elevation": 70.0,
+            "feature_code": "PPL",
+            "country_code": "AR",
+            "admin1_id": 3860255,
+            "admin2_id": 3844898,
+            "timezone": "America/Argentina/Cordoba",
+            "population": 2597,
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia de Córdoba",
+            "admin2": "Departamento de Marcos Juárez"
+          },
+          {
+            "id": 3832731,
+            "name": "Villa General Roca",
+            "latitude": -32.66589,
+            "longitude": -66.4508,
+            "elevation": 650.0,
+            "feature_code": "PPLA2",
+            "country_code": "AR",
+            "admin1_id": 3837029,
+            "admin2_id": 3864411,
+            "timezone": "America/Argentina/San_Luis",
+            "population": 196,
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia de San Luis",
+            "admin2": "Departamento de Belgrano"
+          },
+          {
+            "id": 12747605,
+            "name": "General Roca",
+            "latitude": -25.50911,
+            "longitude": -61.98143,
+            "elevation": 154.0,
+            "feature_code": "PPL",
+            "country_code": "AR",
+            "admin1_id": 3861887,
+            "admin2_id": 3866226,
+            "timezone": "America/Argentina/Cordoba",
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia del Chaco",
+            "admin2": "Departamento de Almirante Brown"
+          }
+        ],
+        "generationtime_ms": 0.12993813
+      }
+    },
+    {
+      "query": "San Martín de los Andes",
+      "url": "https://geocoding-api.open-meteo.com/v1/search?name=San+Mart%C3%ADn+de+los+Andes&count=100&language=es&countryCode=AR",
+      "response": {
+        "results": [
+          {
+            "id": 3836951,
+            "name": "San Martín de los Andes",
+            "latitude": -40.15789,
+            "longitude": -71.35337,
+            "elevation": 651.0,
+            "feature_code": "PPL",
+            "country_code": "AR",
+            "admin1_id": 3843122,
+            "admin2_id": 3852288,
+            "timezone": "America/Argentina/Salta",
+            "population": 23519,
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia del Neuquén",
+            "admin2": "Departamento de Lácar"
+          }
+        ],
+        "generationtime_ms": 0.23531914
+      }
+    },
+    {
+      "query": "Córdoba",
+      "url": "https://geocoding-api.open-meteo.com/v1/search?name=C%C3%B3rdoba&count=100&language=es&countryCode=AR",
+      "response": {
+        "results": [
+          {
+            "id": 3860259,
+            "name": "Córdoba",
+            "latitude": -31.40648,
+            "longitude": -64.18853,
+            "elevation": 378.0,
+            "feature_code": "PPLA",
+            "country_code": "AR",
+            "admin1_id": 3860255,
+            "admin2_id": 3862744,
+            "timezone": "America/Argentina/Cordoba",
+            "population": 2106734,
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia de Córdoba",
+            "admin2": "Departamento de Capital"
+          }
+        ],
+        "generationtime_ms": 0.17595291
+      }
+    },
+    {
+      "query": "Rosario",
+      "url": "https://geocoding-api.open-meteo.com/v1/search?name=Rosario&count=100&language=es&countryCode=AR",
+      "response": {
+        "results": [
+          {
+            "id": 3838583,
+            "name": "Rosario",
+            "latitude": -32.94682,
+            "longitude": -60.63932,
+            "elevation": 38.0,
+            "feature_code": "PPLA2",
+            "country_code": "AR",
+            "admin1_id": 3836276,
+            "admin2_id": 3838574,
+            "timezone": "America/Argentina/Cordoba",
+            "population": 948312,
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia de Santa Fe",
+            "admin2": "Departamento de Rosario"
+          },
+          {
+            "id": 3838582,
+            "name": "Rosario",
+            "latitude": -37.16667,
+            "longitude": -70.61667,
+            "elevation": 1255.0,
+            "feature_code": "PPL",
+            "country_code": "AR",
+            "admin1_id": 3843122,
+            "admin2_id": 3844208,
+            "timezone": "America/Argentina/Salta",
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia del Neuquén",
+            "admin2": "Departamento de Minas"
+          },
+          {
+            "id": 3838584,
+            "name": "Rosario",
+            "latitude": -32.11667,
+            "longitude": -65.25,
+            "elevation": 496.0,
+            "feature_code": "PPL",
+            "country_code": "AR",
+            "admin1_id": 3837029,
+            "admin2_id": 3853353,
+            "timezone": "America/Argentina/San_Luis",
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia de San Luis",
+            "admin2": "Departamento de Junín"
+          },
+          {
+            "id": 3838585,
+            "name": "Rosario",
+            "latitude": -31.05044,
+            "longitude": -64.1249,
+            "elevation": 551.0,
+            "feature_code": "PPL",
+            "country_code": "AR",
+            "admin1_id": 3860255,
+            "admin2_id": 3860825,
+            "timezone": "America/Argentina/Cordoba",
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia de Córdoba",
+            "admin2": "Departamento de Colón"
+          },
+          {
+            "id": 3838586,
+            "name": "Rosario",
+            "latitude": -25.93333,
+            "longitude": -63.73333,
+            "elevation": 262.0,
+            "feature_code": "PPL",
+            "country_code": "AR",
+            "admin1_id": 3835868,
+            "admin2_id": 3860289,
+            "timezone": "America/Argentina/Cordoba",
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia de Santiago del Estero",
+            "admin2": "Departamento de Copo"
+          },
+          {
+            "id": 3856757,
+            "name": "Rosario",
+            "latitude": -27.91921,
+            "longitude": -63.75298,
+            "elevation": 152.0,
+            "feature_code": "PPL",
+            "country_code": "AR",
+            "admin1_id": 3835868,
+            "admin2_id": 3838725,
+            "timezone": "America/Argentina/Cordoba",
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia de Santiago del Estero",
+            "admin2": "Departamento de Robles"
+          },
+          {
+            "id": 3434334,
+            "name": "El Rosario",
+            "latitude": -30.20118,
+            "longitude": -59.11881,
+            "elevation": 46.0,
+            "feature_code": "PPL",
+            "country_code": "AR",
+            "admin1_id": 3435214,
+            "admin2_id": 3434094,
+            "timezone": "America/Argentina/Cordoba",
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia de Corrientes",
+            "admin2": "Departamento de Esquina"
+          },
+          {
+            "id": 3838587,
+            "name": "Rosario de Coyaguayma",
+            "latitude": -22.84531,
+            "longitude": -66.71082,
+            "elevation": 4523.0,
+            "feature_code": "PPL",
+            "country_code": "AR",
+            "admin1_id": 3853404,
+            "admin2_id": 3839021,
+            "timezone": "America/Argentina/Jujuy",
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia de Jujuy",
+            "admin2": "Departamento de Rinconada"
+          },
+          {
+            "id": 3862950,
+            "name": "Cañada Martel",
+            "latitude": -30.90755,
+            "longitude": -64.31644,
+            "elevation": 1005.0,
+            "feature_code": "PPL",
+            "country_code": "AR",
+            "admin1_id": 3860255,
+            "admin2_id": 3834008,
+            "timezone": "America/Argentina/Cordoba",
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia de Córdoba",
+            "admin2": "Departamento de Totoral"
+          },
+          {
+            "id": 3429439,
+            "name": "Rosario del Tala",
+            "latitude": -32.30073,
+            "longitude": -59.13928,
+            "elevation": 41.0,
+            "feature_code": "PPLA2",
+            "country_code": "AR",
+            "admin1_id": 3434137,
+            "admin2_id": 3427856,
+            "timezone": "America/Argentina/Cordoba",
+            "population": 13807,
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia de Entre Ríos",
+            "admin2": "Departamento de Tala"
+          },
+          {
+            "id": 3838561,
+            "name": "Rosario de Lerma",
+            "latitude": -24.98583,
+            "longitude": -65.5784,
+            "elevation": 1421.0,
+            "feature_code": "PPLA2",
+            "country_code": "AR",
+            "admin1_id": 3838231,
+            "admin2_id": 3838560,
+            "timezone": "America/Argentina/Salta",
+            "population": 26086,
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia de Salta",
+            "admin2": "Departamento de Rosario de Lerma"
+          },
+          {
+            "id": 3834718,
+            "name": "Tama",
+            "latitude": -30.50726,
+            "longitude": -66.52954,
+            "elevation": 654.0,
+            "feature_code": "PPLA2",
+            "country_code": "AR",
+            "admin1_id": 3848949,
+            "admin2_id": 3833075,
+            "timezone": "America/Argentina/La_Rioja",
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia de La Rioja",
+            "admin2": "Departamento de General Angel Peñaloza"
+          },
+          {
+            "id": 3838564,
+            "name": "Rosario de la Frontera",
+            "latitude": -25.79856,
+            "longitude": -64.97386,
+            "elevation": 768.0,
+            "feature_code": "PPLA2",
+            "country_code": "AR",
+            "admin1_id": 3838231,
+            "admin2_id": 3838563,
+            "timezone": "America/Argentina/Salta",
+            "population": 29336,
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia de Salta",
+            "admin2": "Departamento de Rosario de la Frontera"
+          },
+          {
+            "id": 3838562,
+            "name": "Rosario del Dorado",
+            "latitude": -24.51667,
+            "longitude": -64.16667,
+            "elevation": 427.0,
+            "feature_code": "PPL",
+            "country_code": "AR",
+            "admin1_id": 3838231,
+            "admin2_id": 3865696,
+            "timezone": "America/Argentina/Salta",
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia de Salta",
+            "admin2": "Departamento de Anta"
+          },
+          {
+            "id": 3832633,
+            "name": "Rosario del Saladillo",
+            "latitude": -30.43139,
+            "longitude": -63.4738,
+            "elevation": 106.0,
+            "feature_code": "PPL",
+            "country_code": "AR",
+            "admin1_id": 3860255,
+            "admin2_id": 3833554,
+            "timezone": "America/Argentina/Cordoba",
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia de Córdoba",
+            "admin2": "Departamento de Tulumba"
+          },
+          {
+            "id": 3864615,
+            "name": "Rosario de Río Grande",
+            "latitude": -24.30843,
+            "longitude": -64.93152,
+            "elevation": 686.0,
+            "feature_code": "PPL",
+            "country_code": "AR",
+            "admin1_id": 3853404,
+            "admin2_id": 3836752,
+            "timezone": "America/Argentina/Jujuy",
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia de Jujuy",
+            "admin2": "Departamento de San Pedro"
+          },
+          {
+            "id": 3838559,
+            "name": "Aeropuerto Internacional Rosario",
+            "latitude": -32.90361,
+            "longitude": -60.785,
+            "elevation": 25.0,
+            "feature_code": "AIRP",
+            "country_code": "AR",
+            "admin1_id": 3836276,
+            "admin2_id": 3838574,
+            "timezone": "America/Argentina/Cordoba",
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia de Santa Fe",
+            "admin2": "Departamento de Rosario"
+          }
+        ],
+        "generationtime_ms": 0.16355515
+      }
+    },
+    {
+      "query": "Mendoza",
+      "url": "https://geocoding-api.open-meteo.com/v1/search?name=Mendoza&count=100&language=es&countryCode=AR",
+      "response": {
+        "results": [
+          {
+            "id": 3844421,
+            "name": "Mendoza",
+            "latitude": -32.88946,
+            "longitude": -68.84582,
+            "elevation": 853.0,
+            "feature_code": "PPLA",
+            "country_code": "AR",
+            "admin1_id": 3844419,
+            "admin2_id": 3854459,
+            "timezone": "America/Argentina/Mendoza",
+            "population": 114893,
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia de Mendoza",
+            "admin2": "Departamento de Guaymallén"
+          },
+          {
+            "id": 6300525,
+            "name": "Aeropuerto Internacional Gobernador Francisco Gabrielli",
+            "latitude": -32.83172,
+            "longitude": -68.79286,
+            "elevation": 704.0,
+            "feature_code": "AIRP",
+            "country_code": "AR",
+            "admin1_id": 3844419,
+            "admin2_id": 3848352,
+            "timezone": "America/Argentina/Mendoza",
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Provincia de Mendoza",
+            "admin2": "Departamento de Las Heras"
+          }
+        ],
+        "generationtime_ms": 0.10406971
+      }
+    },
+    {
+      "query": "Mar del Plata",
+      "url": "https://geocoding-api.open-meteo.com/v1/search?name=Mar+del+Plata&count=100&language=es&countryCode=AR",
+      "response": {
+        "results": [
+          {
+            "id": 3430863,
+            "name": "Mar del Plata",
+            "latitude": -38.00042,
+            "longitude": -57.5562,
+            "elevation": 14.0,
+            "feature_code": "PPLA2",
+            "country_code": "AR",
+            "admin1_id": 3435907,
+            "admin2_id": 3433782,
+            "timezone": "America/Argentina/Buenos_Aires",
+            "population": 593337,
+            "country_id": 3865483,
+            "country": "Argentina",
+            "admin1": "Buenos Aires",
+            "admin2": "Partido de General Pueyrredón"
+          }
+        ],
+        "generationtime_ms": 0.15115738
+      }
+    }
+  ]
+}

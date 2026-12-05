@@ -1,6 +1,6 @@
 # Clima: pronóstico para organizar el día
 
-Contrato de las entregas 1 y 2. Código preparado no equivale a publicación.
+Contrato de las tres entregas. Código preparado no equivale a publicación.
 Estado y evidencia fechada en [Entregas](clima-entregas.md).
 
 ## Acceso, presentación y navegación
@@ -106,3 +106,51 @@ externas por minuto e integrante, límite persistente atómico; resultados en ca
 24 h no cuentan. Respuestas con hasta 100 candidatos; si se alcanza ese límite no
 se presume unicidad. Catálogo y caché de búsqueda son públicos compartidos, nunca
 contienen pertenencias o preferencias. Lugares basados en GeoNames, atribuido.
+
+## Entrega 3: ubicación actual opcional
+
+`WEATHER_GEOLOCATION_ENABLED=true` requiere también WEATHER_ENABLED. Apagada por
+defecto en interfaz y POST `/api/weather/resolve`. Sin migración. Puede omitirse o
+revertirse sin afectar las dos entregas anteriores.
+
+Antes del permiso: «Para identificar tu localidad, compartiremos tu posición e IP
+con BigDataCloud». Solo Continuar solicita getCurrentPosition (máxima antigüedad 0,
+timeout 8 s), sin watch ni rastreo. Cancelar evita la consulta posterior.
+El navegador llama `https://api.bigdatacloud.net/data/reverse-geocode-client`
+con coordenadas actuales, idioma es, sin cookies ni referrer y timeout 5 s.
+Sin permiso o error conserva selección y ofrece búsqueda manual; no usa IP como
+fallback automático. El proveedor ve posición e IP pública, no identidad familiar.
+
+Extraer únicamente city (o locality si falta), principalSubdivision y countryCode.
+Al servidor solo viajan name, province y countryCode; no GPS ni payload completo.
+Resolver mediante catálogo Open-Meteo filtrado por país. Único candidato con nombre,
+provincia y país iguales tras quitar acentos, normalizar espacios/mayúsculas:
+automático. Sin provincia, varios candidatos o respuesta truncada: elección manual.
+El resultado usa la misma alta/selección familiar con permisos y máximo de 20.
+Solo se persisten coordenadas representativas del catálogo.
+
+Se descargaron los diez catálogos argentinos reales previstos. Sin archivo legítimo
+de BigDataCloud para esos casos ni credencial de servidor, no se acreditó la tasa
+de diferencias provinciales. Se conserva cotejo estricto, como permite el plan;
+no habilitar nombre+país sin completar la muestra y registrar ≥2/10 diferencias.
+Los fixtures sintéticos de BigDataCloud se interceptan en navegador, nunca se
+envían coordenadas ficticias al servicio real.
+
+### Proveedor y CSP, revisión 05/12/2026
+
+Fuentes: [uso gratuito](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api),
+[endpoint cliente](https://www.bigdatacloud.com/docs/free-api/free-reverse-geocode-to-city-api),
+[términos](https://www.bigdatacloud.com/terms-and-conditions),
+[privacidad](https://www.bigdatacloud.com/privacy-and-cookie-policy) y
+[uso de posición/IP](https://www.bigdatacloud.com/docs/article/why-is-reverse-geocoding-api-free).
+El flujo cumple modalidad gratuita cliente, ubicación actual consentida y sin
+registro ni plan pago. No se identificó obligación adicional de atribución en
+esas páginas; se incluye enlace visible BigDataCloud y privacidad igualmente.
+No se almacenan ni redistribuyen sus respuestas completas.
+
+El repo no tenía CSP global. `/clima` declara únicamente connect-src 'self' y el
+origen exacto https://api.bigdatacloud.net; sin comodines ni alteraciones de otras
+páginas. Referrer-Policy no-referrer y Cache-Control privado. Verificado en respuesta
+local y navegador con proveedor interceptado. Antes de publicación, contrastar la
+CSP efectiva del despliegue (incluido cualquier encabezado añadido por hosting) y
+actualizar revisión de términos. Esa comprobación remota no se presume realizada.
