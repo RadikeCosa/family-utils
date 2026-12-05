@@ -23,6 +23,7 @@ test.afterEach(async () => {
   await pool.query("delete from weather_cache where key='open-meteo:v1:3843123'"); await pool.end();
 });
 test("weather mobile: seven days, history, keyboard, stale state and accessible summary", async ({ page }, testInfo) => {
+  await page.clock.install({ time: new Date() });
   await page.goto("/clima");
   await expect(page.getByRole("heading", { name: "Lo que queda de hoy" })).toBeVisible();
   const days = page.getByRole("navigation", { name: "Elegir día del pronóstico" }).getByRole("button");
@@ -42,7 +43,6 @@ test("weather mobile: seven days, history, keyboard, stale state and accessible 
   await pool.query("update weather_cache set fetched_at=now()-interval '4 hours',retry_at=now()+interval '5 minutes' where key='open-meteo:v1:3843123'");
   await page.getByRole("button", { name: "Volver a consultar" }).click(); await expect(page.getByRole("status")).toContainText("Datos desactualizados");
   await page.route("**/api/weather", route => route.abort("internetdisconnected"));
-  await page.clock.install({ time: new Date() });
   await page.clock.fastForward(25 * 3600_000);
   await expect(page.getByRole("heading", { name: "Hora por hora", exact: true })).toHaveCount(0);
   await expect(page.getByText("Pronóstico no disponible. Podés reintentar en unos minutos.", { exact: true })).toBeVisible();
