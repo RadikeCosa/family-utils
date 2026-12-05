@@ -5,8 +5,8 @@ comprobación fechada. Contrato en [Clima](clima.md).
 
 | Entrega | Alcance | PR / SHA | Migraciones | Banderas | Verificación y estado |
 |---|---|---|---|---|---|
-| 1 | Neuquén, proveedor, caché, reglas y pantalla | [PR #116](https://github.com/RadikeCosa/family-utils/pull/116) | 0074_weather_forecast | WEATHER_ENABLED=false | En preparación; no publicado |
-| 2 | Lugares familiares y selección personal | En preparación | 0075_weather_family_places | WEATHER_ENABLED | Pendiente |
+| 1 | Neuquén, proveedor, caché, reglas y pantalla | [PR #116](https://github.com/RadikeCosa/family-utils/pull/116) | 0074_weather_forecast | WEATHER_ENABLED=false | Preparado; CI final en curso; no publicado |
+| 2 | Lugares familiares y selección personal | [PR #117](https://github.com/RadikeCosa/family-utils/pull/117) | 0075_weather_family_places | WEATHER_ENABLED | Preparado; CI final en curso; no publicado |
 | 3 | Ubicación actual opcional | Pendiente | Sin migración prevista | WEATHER_GEOLOCATION_ENABLED=false | Pendiente |
 
 ## Preparación: 5 de diciembre de 2026
@@ -46,6 +46,25 @@ móviles (Chromium iPhone/Android y WebKit iPhone) aprobados, sin omisiones.
 Axe detectó enlaces de atribución sin subrayar: corregido y verificado.
 WebKit se ensaya en imagen Playwright instalada porque al host le faltan libs.
 La evidencia completa de CI y el SHA se registran en el PR antes de producción.
+
+### Cierre de preparación de entrega 1
+
+Se añadieron casos de medianoche (ocho días almacenados, siete visibles),
+vencimiento local de 24 h sin conexión, episodios de varios días, probabilidad
+vacía y cantidades pequeñas sin probabilidad. La pantalla se reinicia por
+integrante y retira el pronóstico al perder acceso. Pruebas de reglas/caché y
+preflight: 25 aprobadas. Recorridos móviles finales de la entrega 1 aprobados.
+
+La suite completa local anterior a estos últimos ajustes aprobó todos los grupos
+sin omisiones; no sustituye la suite completa del SHA candidato actualizado.
+CI debe aprobar el candidato final y la ejecución manual previa a producción.
+
+Recuperación preparada: respaldo privado restaurado con PostgreSQL 18.7 aislado;
+no se usó producción como fixture. El código desplegado 9e8c42b funciona con el
+esquema ampliado usando datos ficticios. Ensayo desde 64 migraciones con filas
+ficticias existentes e históricas: ambas migraciones conservan datos y relaciones.
+El control previo también reconoce versiones empaquetadas de pg_dump; se corrigió
+su parser anterior y se cubrieron salidas upstream, Ubuntu y Debian.
 
 ## Preparación de entrega 2: 5 de diciembre de 2026
 
