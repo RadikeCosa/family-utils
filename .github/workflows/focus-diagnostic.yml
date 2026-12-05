@@ -1,6 +1,7 @@
 name: Temporary focus diagnostics
 on:
-  workflow_dispatch:
+  push:
+    branches: [codex/timer-focus-ui]
 permissions:
   contents: read
 jobs:
