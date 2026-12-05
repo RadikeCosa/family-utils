@@ -15,6 +15,7 @@ contradicen, explicitar la diferencia y acordar cualquier cambio de producto.
 | Menús | [Menús diarios](menus-diarios-simples.md) | [Evolución del planificador](meal-planner.md), antecedente de decisiones |
 | Recetas | [Catálogo y envío a Compras](recipes.md) | [Lista y etiquetas](recipes-tags.md) |
 | Cinemateca | [Cinemateca familiar](cinemateca-familiar.md) | [Datos](cinemateca-datos.md), [géneros](cinemateca-generos.md), [pares](cinemateca-pares.md), [ficha y vistas](cinemateca-ficha-vistas.md), [Cine con Cami](cinemateca-cami.md) |
+| Clima | [Pronóstico cotidiano](clima.md) | [Entregas y registro operativo](clima-entregas.md) |
 | Cocina | [Conversor](kitchen-converter.md) | Datos, precisión y verificación en el mismo documento |
 | Entrenamiento | [Diario, contrato 3](training-diary.md) | [Contrato anterior](training.md); conservar compatibilidad y transición explícita |
 | Navegación y presentación | [Experiencia unificada](unified-experience.md) | Activación, sistema visual y recorridos compartidos |

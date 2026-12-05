@@ -449,6 +449,13 @@
       "when": 1796070311091,
       "tag": "0073_shopping_variants",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1796483689425,
+      "tag": "0074_weather_forecast",
+      "breakpoints": true
     }
   ]
 }

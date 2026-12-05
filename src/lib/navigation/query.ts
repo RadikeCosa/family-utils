@@ -17,6 +17,7 @@ const keys: Record<string, string[]> = {
   ],
   sports: ["sport", "event", "round", "member"],
   training: ["fecha", "seccion", "archived", "detalle"],
+  weather: ["fecha"],
   kitchen: ["temperatura"],
   home: [],
   family: [],

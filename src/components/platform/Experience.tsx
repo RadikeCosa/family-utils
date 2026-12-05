@@ -1,6 +1,7 @@
 import { Suspense, cache, type ReactNode } from "react";
 import { headers } from "next/headers";
 import { getMemberContext } from "@/lib/auth/context";
+import { weatherEnabled } from "@/lib/weather/config";
 import { recipesEnabled } from "@/lib/recipes/config";
 import { libraryEnabled } from "@/lib/library/config";
 import { galleryEnabled } from "@/lib/gallery/config";
@@ -38,6 +39,7 @@ export default async function Experience({
       </>
     );
   const apps = appCatalog({
+    weather: weatherEnabled(),
     recipes: recipesEnabled(),
     library: libraryEnabled(),
     gallery: galleryEnabled(),

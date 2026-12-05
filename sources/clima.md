@@ -1,0 +1,86 @@
+# Clima: pronóstico para organizar el día
+
+Contrato de la entrega 1. Código preparado no equivale a publicación.
+Estado y evidencia fechada en [Entregas](clima-entregas.md).
+
+## Acceso, presentación y navegación
+
+`/clima` y `/api/weather` requieren integrante activo y `WEATHER_ENABLED=true`.
+La bandera se comprueba en servidor, apagada por defecto. Inicio, catálogo,
+ambas presentaciones y recientes incorporan Clima solo cuando está habilitada.
+Consulta privada, sin escritura de datos familiares en esta entrega.
+
+Neuquén está sembrado idempotentemente por migración: catálogo Open-Meteo
+3843123, Ciudad de Neuquén, AR, -38.95078/-68.0592. La zona devuelta por el
+catálogo y el pronóstico es `America/Argentina/Salta`; no se sustituye por el
+reloj del servidor ni por la zona familiar. Unidades °C, mm y km/h.
+
+Siete días, selección `fecha=AAAA-MM-DD`, navegación con historial y día actual
+móvil; fechas fuera de cobertura se normalizan a Hoy. La consulta visible se
+revisa cada minuto y al recuperar visibilidad; el proveedor solo se renueva si
+venció la caché. Cada resumen usa exclusivamente horas restantes (incluye la
+hora en curso hasta su fin). Otros días utilizan el día completo.
+
+## Precipitación
+
+Siempre se dice precipitación; no se distingue nieve o lluvia. Probabilidad
+horaria <30 % baja; [30,60) posibilidad; ≥60 % probable. Una hora candidata
+cumple ≥30 % o ≥0,1 mm. Un hueco seco de una hora se une y se describe como
+intermitente; dos horas secas separan episodios. Inicio/fin aproximados, fin al
+terminar la última hora candidata. Un episodio puede continuar al día siguiente;
+el porcentaje máximo y los mm del resumen corresponden solo al día seleccionado.
+
+Si solo los mm abren el episodio y la probabilidad es baja, se explicita la
+contradicción del modelo. Sin probabilidad se omiten porcentajes y se informa
+su ausencia. Sin ambas variables: sin datos suficientes. Sin mm previstos y
+sin probabilidad: sin precipitación prevista por el modelo. Nunca certeza de
+que no lloverá. Faltantes marcan cobertura incompleta y sumas parciales.
+
+## Viento
+
+Molesto: sostenido ≥25 o ráfagas ≥40, salvo fuerte. Fuerte: sostenido ≥40 o
+ráfagas ≥60; prevalece. Mostrar peor nivel, máximos y franjas, incluidas ráfagas
+fuertes aisladas. Ausencia de valores no significa ausencia de viento.
+
+La muestra real de Previous Runs del 21/11 al 04/12/2026 cubre 14 días completos
+con variables `_previous_day1` (~24 h antes de cada hora, no una sola emisión).
+En 06–23, dos horas consecutivas sobre 25/40 aparecen en 6/14 días (42,9 %).
+No supera 60 %: se conservan valores iniciales. Escalera prevista 30/45 y 35/50;
+fuerte permanece 40/60. Sin archivo completo se difiere calibración sin bloquear.
+La muestra es de primavera: pendiente revisión en otra estación. Frecuencia de
+avisos no demuestra precisión. Evidencia pública en fixtures meteorológicos.
+
+## Ropa
+
+Mediana horaria fija por franja; con cantidad par, promedio de los centrales.
+Rangos: ≥23 manga corta; [18,23) capa liviana; [10,18) abrigo; <10 abrigo pesado.
+Mostrar mínimo/máximo; si el mínimo requiere más abrigo, sumar una capa en horas
+frescas. La tarde real del 28/10 tiene mínima aparente 20,1 °C y mediana ≥23:
+la mínima ocultaba una tarde mayormente cálida y justifica la mediana.
+
+Franjas locales [0,6) Esta madrugada, [6,12) Mañana, [12,20) Tarde, [20,24) Noche.
+Madrugada solo aparece cuando quedan horas de esa franja; desaparece a las 06.
+Una franja sin datos no recomienda. Cambio de nivel entre franjas produce texto
+concreto de ropa y vuelta nocturna. Máxima aparente ≥32 agrega hidratación y
+sombra; en franjas diurnas, protección solar. Añadir protección por viento y
+precipitación. Consejos generales deterministas, sin IA ni preferencias personales.
+
+## Proveedor, caché y recuperación
+
+Open-Meteo gratuito para uso familiar no comercial, atribución CC BY 4.0 visible.
+Consulta servidor con timeout de 5 s, tiempos UNIX y `timezone=auto`. Variables
+horarias: temperatura, aparente, probabilidad, mm, velocidad y ráfagas. Validar
+unidades, intervalos, límites y faltantes; null jamás se convierte en cero.
+La respuesta real incluye probabilidad en las 168 horas. Ausente se opera con mm.
+
+Clave `open-meteo:v1:<id>` compartida entre familias, persistida en PostgreSQL.
+Vigencia 3 h. El primer pedido vencido espera actualización. Concesión atómica de
+15 s con token propietario, sin transacción durante la consulta; concurrentes
+esperan hasta 5 s. Timeout, 429, HTTP no exitoso o JSON inválido son fallos.
+Se conserva última respuesta hasta 24 h desde éxito, rotulada desactualizada;
+no se generan recomendaciones sin cobertura futura. Reintento mínimo 5 min.
+Limpieza al escribir: hasta 50 cachés no usadas durante 30 días; no hay cron.
+
+Reversión: apagar bandera y redesplegar código compatible. No retirar tablas ni
+restaurar toda la base por una incidencia visual. Publicar y migrar requieren
+autorización explícita y suite completa sobre SHA candidato con main vigente.
