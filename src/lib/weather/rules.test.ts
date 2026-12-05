@@ -106,5 +106,9 @@ test("provider rejects an otherwise valid archived response instead of overwriti
     await assert.rejects(fetchForecast({ id: 3843123, name: "Neuquén", province: "Neuquén", country: "Argentina", countryCode: "AR", latitude: -38.95, longitude: -68.05, timezone: tz }), /current hour/);
     assert.equal(requested!.searchParams.get("forecast_days"), "8");
     assert.equal(requested!.searchParams.get("wind_speed_unit"), "kmh");
+    for (const key of Object.keys(archived.hourly)) archived.hourly[key] = archived.hourly[key].slice(0, 24);
+    const current = Math.floor(Date.now() / 3600_000) * 3600;
+    archived.hourly.time = Array.from({ length: 24 }, (_, i) => current - (23 - i) * 3600);
+    await assert.rejects(fetchForecast({ id: 3843123, name: "Neuquén", province: "Neuquén", country: "Argentina", countryCode: "AR", latitude: -38.95, longitude: -68.05, timezone: tz }), /seven visible days/);
   } finally { globalThis.fetch = saved; }
 });

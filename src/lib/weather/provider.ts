@@ -1,3 +1,5 @@
+import { forecastDates } from "./rules.ts";
+import { FRESH_MS } from "./cache.ts";
 import type { Forecast, WeatherHour, WeatherPlace } from "./types.ts";
 const fields = { temperature: "temperature_2m", apparent: "apparent_temperature", probability: "precipitation_probability", precipitation: "precipitation", wind: "wind_speed_10m", gusts: "wind_gusts_10m" } as const;
 export const HOURLY_FIELDS = Object.values(fields).join(",");
@@ -41,5 +43,6 @@ export async function fetchForecast(place: WeatherPlace): Promise<Forecast> {
   const forecast = normalizeForecast(await response.json());
   const now = Date.now() / 1000;
   if (!forecast.hours.some(h => h.time <= now && h.time + 3600 > now)) throw new Error("Forecast does not cover the current hour");
+  if (forecastDates(forecast.hours, now + FRESH_MS / 1000, forecast.timezone).length < 7) throw new Error("Forecast does not provide seven visible days");
   return forecast;
 }
