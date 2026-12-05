@@ -68,7 +68,9 @@ precipitación. Consejos generales deterministas, sin IA ni preferencias persona
 ## Proveedor, caché y recuperación
 
 Open-Meteo gratuito para uso familiar no comercial, atribución CC BY 4.0 visible.
-Consulta servidor con timeout de 5 s, tiempos UNIX y `timezone=auto`. Variables
+Consulta servidor con timeout de 5 s, tiempos UNIX y `timezone=auto`.
+Se guardan ocho días horarios para mantener siete visibles si cambia el día
+durante la vigencia de tres horas de la caché. Variables
 horarias: temperatura, aparente, probabilidad, mm, velocidad y ráfagas. Validar
 unidades, intervalos, límites y faltantes; null jamás se convierte en cero.
 La respuesta real incluye probabilidad en las 168 horas. Ausente se opera con mm.
@@ -84,3 +86,7 @@ Limpieza al escribir: hasta 50 cachés no usadas durante 30 días; no hay cron.
 Reversión: apagar bandera y redesplegar código compatible. No retirar tablas ni
 restaurar toda la base por una incidencia visual. Publicar y migrar requieren
 autorización explícita y suite completa sobre SHA candidato con main vigente.
+
+La pantalla también limita a 24 h los datos ya cargados si se pierde conexión;
+401/403/404 retiran el contenido anterior. El componente se reinicia por integrante
+para no retener selección de otra identidad al cambiar de perfil.

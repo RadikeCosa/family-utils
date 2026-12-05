@@ -7,6 +7,7 @@ import WeatherApp from "./WeatherApp";
 export const dynamic = "force-dynamic";
 export default async function Page() {
   if (!weatherEnabled()) notFound();
-  if (!await getMemberContext(await headers())) redirect("/acceso");
-  return <Experience><WeatherApp /></Experience>;
+  const actor = await getMemberContext(await headers());
+  if (!actor) redirect("/acceso");
+  return <Experience><WeatherApp key={actor.memberId} /></Experience>;
 }

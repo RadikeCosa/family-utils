@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigationQuery, updateNavigation } from "@/components/platform/navigation";
-import { clothingLabels, localTime, maximum, remainingHours, summarize } from "@/lib/weather/rules";
+import { clothingLabels, forecastDates, localTime, maximum, remainingHours, summarize } from "@/lib/weather/rules";
+import { FALLBACK_MS, FRESH_MS } from "@/lib/weather/cache";
 import type { WeatherResult } from "@/lib/weather/types";
 import styles from "./weather.module.css";
 const number = (value: number | null, unit = "") => value === null || !Number.isFinite(value) ? "Sin datos" : `${Math.round(value * 10) / 10}${unit}`;
@@ -14,7 +15,10 @@ export default function WeatherApp() {
     setBusy(true);
     try {
       const response = await fetch("/api/weather", { cache: "no-store", signal });
-      if (!response.ok) throw new Error("No pudimos consultar el pronóstico. Reintentá en unos minutos.");
+      if (!response.ok) {
+        if ([401, 403, 404].includes(response.status) && !signal?.aborted) setData(null);
+        throw new Error("No pudimos consultar el pronóstico. Reintentá en unos minutos.");
+      }
       const result: WeatherResult = await response.json();
       if (!signal?.aborted) { setData(result); setError(""); setNow(Date.now() / 1000); }
     } catch (e) { if (!signal?.aborted) setError(e instanceof Error ? e.message : "No pudimos consultar el pronóstico."); }
@@ -28,10 +32,13 @@ export default function WeatherApp() {
     document.addEventListener("visibilitychange", tick);
     return () => { controller.abort(); clearInterval(timer); document.removeEventListener("visibilitychange", tick); };
   }, [refresh]);
-  const forecast = data?.forecast, timezone = forecast?.timezone ?? data?.place.timezone ?? "America/Argentina/Salta";
+  const age = data?.fetchedAt ? now * 1000 - Date.parse(data.fetchedAt) : Infinity;
+  const forecast = age >= 0 && age <= FALLBACK_MS ? data?.forecast : null;
+  const stale = data?.stale || age >= FRESH_MS;
+  const timezone = forecast?.timezone ?? data?.place.timezone ?? "America/Argentina/Salta";
   const today = localTime(now, timezone).date;
   const hours = forecast ? remainingHours(forecast.hours, now) : [];
-  const dates = [...new Set(hours.map(h => localTime(h.time, timezone).date))].slice(0, 7);
+  const dates = forecastDates(forecast?.hours ?? [], now, timezone);
   const requested = query.get("fecha"), day = requested && dates.includes(requested) ? requested : dates[0];
   useEffect(() => { if (requested && forecast && !dates.includes(requested)) updateNavigation({ fecha: null }); }, [requested, forecast, dates]);
   const selectedHours = hours.filter(h => localTime(h.time, timezone).date === day), summary = summarize(selectedHours, timezone, hours);
@@ -46,7 +53,7 @@ export default function WeatherApp() {
       <button type="button" disabled={busy} onClick={() => void refresh()}>{busy ? "Consultando…" : "Volver a consultar"}</button>
     </header>
     {error ? <p role="alert" className={styles.notice}>{error}</p> : null}
-    {data?.stale && forecast ? <p role="status" className={styles.notice}>Datos desactualizados. No pudimos renovar el pronóstico; las recomendaciones pueden haber cambiado.</p> : null}
+    {stale && forecast ? <p role="status" className={styles.notice}>Datos desactualizados. No pudimos renovar el pronóstico; las recomendaciones pueden haber cambiado.</p> : null}
     {!forecast ? <p role="status">{busy ? "Cargando pronóstico…" : "Pronóstico no disponible. Podés reintentar en unos minutos."}</p> : <>
       <nav className={styles.days} aria-label="Elegir día del pronóstico">{dates.map(date => {
         const values = hours.filter(h => localTime(h.time, timezone).date === date), s = summarize(values, timezone);
