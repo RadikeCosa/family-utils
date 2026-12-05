@@ -5,8 +5,8 @@ comprobación fechada. Contrato en [Clima](clima.md).
 
 | Entrega | Alcance | PR / SHA | Migraciones | Banderas | Verificación y estado |
 |---|---|---|---|---|---|
-| 1 | Neuquén, proveedor, caché, reglas y pantalla | Pendiente | 0074_weather_forecast | WEATHER_ENABLED=false | En preparación; no publicado |
-| 2 | Lugares familiares y selección personal | Pendiente | Aditiva pendiente | WEATHER_ENABLED | Pendiente |
+| 1 | Neuquén, proveedor, caché, reglas y pantalla | [PR #116](https://github.com/RadikeCosa/family-utils/pull/116) | 0074_weather_forecast | WEATHER_ENABLED=false | En preparación; no publicado |
+| 2 | Lugares familiares y selección personal | En preparación | 0075_weather_family_places | WEATHER_ENABLED | Pendiente |
 | 3 | Ubicación actual opcional | Pendiente | Sin migración prevista | WEATHER_GEOLOCATION_ENABLED=false | Pendiente |
 
 ## Preparación: 5 de diciembre de 2026
@@ -46,3 +46,16 @@ móviles (Chromium iPhone/Android y WebKit iPhone) aprobados, sin omisiones.
 Axe detectó enlaces de atribución sin subrayar: corregido y verificado.
 WebKit se ensaya en imagen Playwright instalada porque al host le faltan libs.
 La evidencia completa de CI y el SHA se registran en el PR antes de producción.
+
+## Preparación de entrega 2: 5 de diciembre de 2026
+
+Migración aditiva `0075_weather_family_places`: vínculos, preferencias aisladas,
+caché de búsqueda y límites persistentes. Neuquén se vincula idempotentemente a
+familias existentes; trigger para nuevas familias. No modifica migraciones previas.
+El PR se apila sobre la entrega 1; publicar después de ella y autorización propia.
+Reversión al código anterior compatible; conservar tablas y caché.
+
+Validación de entrega 2: migraciones y 66 hashes aprobados en PostgreSQL 18
+aislado exclusivo; rutas reales comprueban aislamiento, rol, eliminación,
+preferencias, límite de 20 bajo concurrencia y 429 del buscador. Seis recorridos
+Chromium/WebKit con axe aprobados, incluida cancelación de búsqueda.

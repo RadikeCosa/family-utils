@@ -1,25 +1,29 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigationQuery, updateNavigation } from "@/components/platform/navigation";
 import { clothingLabels, localTime, maximum, remainingHours, summarize } from "@/lib/weather/rules";
 import type { WeatherResult } from "@/lib/weather/types";
+import Places from "./Places";
 import styles from "./weather.module.css";
 const number = (value: number | null, unit = "") => value === null || !Number.isFinite(value) ? "Sin datos" : `${Math.round(value * 10) / 10}${unit}`;
 export default function WeatherApp() {
   const [data, setData] = useState<WeatherResult | null>(null), [error, setError] = useState(""), [busy, setBusy] = useState(false), [now, setNow] = useState(0);
   const query = useNavigationQuery();
+  const sequence = useRef(0);
   const refresh = useCallback(async (signal?: AbortSignal) => {
     if (signal?.aborted) return;
+    const requestId = ++sequence.current;
     setBusy(true);
     try {
       const response = await fetch("/api/weather", { cache: "no-store", signal });
       if (!response.ok) throw new Error("No pudimos consultar el pronóstico. Reintentá en unos minutos.");
       const result: WeatherResult = await response.json();
-      if (!signal?.aborted) { setData(result); setError(""); setNow(Date.now() / 1000); }
-    } catch (e) { if (!signal?.aborted) setError(e instanceof Error ? e.message : "No pudimos consultar el pronóstico."); }
-    finally { if (!signal?.aborted) setBusy(false); }
+      if (!signal?.aborted && requestId === sequence.current) { setData(result); setError(""); setNow(Date.now() / 1000); }
+    } catch (e) { if (!signal?.aborted && requestId === sequence.current) setError(e instanceof Error ? e.message : "No pudimos consultar el pronóstico."); }
+    finally { if (!signal?.aborted && requestId === sequence.current) setBusy(false); }
   }, []);
+  const placeChanged = useCallback(() => { updateNavigation({ fecha: null }); void refresh(); }, [refresh]);
   useEffect(() => {
     const controller = new AbortController();
     queueMicrotask(() => void refresh(controller.signal));
@@ -45,6 +49,7 @@ export default function WeatherApp() {
       <p>{data?.fetchedAt ? `Consultado ${new Intl.DateTimeFormat("es-AR", { timeZone: timezone, dateStyle: "short", timeStyle: "short", hourCycle: "h23" }).format(new Date(data.fetchedAt))} · hora local` : "Pronóstico por hora"}</p>
       <button type="button" disabled={busy} onClick={() => void refresh()}>{busy ? "Consultando…" : "Volver a consultar"}</button>
     </header>
+    <Places onChange={placeChanged} />
     {error ? <p role="alert" className={styles.notice}>{error}</p> : null}
     {data?.stale && forecast ? <p role="status" className={styles.notice}>Datos desactualizados. No pudimos renovar el pronóstico; las recomendaciones pueden haber cambiado.</p> : null}
     {!forecast ? <p role="status">{busy ? "Cargando pronóstico…" : "Pronóstico no disponible. Podés reintentar en unos minutos."}</p> : <>
@@ -69,6 +74,6 @@ export default function WeatherApp() {
       </div>
       <section className={styles.card} aria-labelledby="hourly-title"><h2 id="hourly-title">Hora por hora</h2><div className={styles.tableWrap} role="region" aria-label="Detalle horario desplazable" tabIndex={0}><table><caption>Horarios locales · estimaciones por hora</caption><thead><tr><th scope="col">Hora</th><th scope="col">Temperatura</th><th scope="col">Sensación</th><th scope="col">Probabilidad</th><th scope="col">Precipitación</th><th scope="col">Viento</th><th scope="col">Ráfagas</th></tr></thead><tbody>{selectedHours.map(h => <tr key={h.time}><th scope="row">{localTime(h.time, timezone).clock}</th><td>{number(h.temperature, " °C")}</td><td>{number(h.apparent, " °C")}</td><td>{number(h.probability, " %")}</td><td>{number(h.precipitation, " mm")}</td><td>{number(h.wind, " km/h")}</td><td>{number(h.gusts, " km/h")}</td></tr>)}</tbody></table></div></section>
     </>}
-    <footer className={styles.footer}>Pronóstico: <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Horarios aproximados. Recomendaciones generales calculadas por Family Utils.</footer>
+    <footer className={styles.footer}>Pronóstico: <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Lugares: <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a>. Horarios aproximados. Recomendaciones generales calculadas por Family Utils.</footer>
   </main>;
 }

@@ -1,6 +1,6 @@
 # Clima: pronóstico para organizar el día
 
-Contrato de la entrega 1. Código preparado no equivale a publicación.
+Contrato de las entregas 1 y 2. Código preparado no equivale a publicación.
 Estado y evidencia fechada en [Entregas](clima-entregas.md).
 
 ## Acceso, presentación y navegación
@@ -84,3 +84,25 @@ Limpieza al escribir: hasta 50 cachés no usadas durante 30 días; no hay cron.
 Reversión: apagar bandera y redesplegar código compatible. No retirar tablas ni
 restaurar toda la base por una incidencia visual. Publicar y migrar requieren
 autorización explícita y suite completa sobre SHA candidato con main vigente.
+
+## Entrega 2: lugares familiares
+
+Hasta 20 lugares incluidos Neuquén. Todos agregan y eligen; solo administradores
+quitan. Selección persistida por integrante y sincronizada al consultar, cada
+minuto y al recuperar visibilidad. Cambiarla no modifica la de otra persona.
+Quitar vínculo elimina preferencias afectadas y retorna a Neuquén; conserva caché
+pública compartida. Familias nuevas reciben Neuquén mediante trigger, no al abrir.
+
+Lista/alta/baja: GET/POST/DELETE `/api/weather/places`; selección: PUT
+`/api/weather/selection`, cuerpo `{placeId:number}`. Identidad siempre del actor,
+no de parámetros. Transacción con bloqueo familiar para altas, bajas y selección;
+se revalida integrante activo y rol. FK compuestas impiden cruce familiar.
+No se aceptan nombres o coordenadas aportados por cliente para guardar lugares:
+solo IDs obtenidos del catálogo por servidor.
+
+Buscador: GET `/api/weather/search?q=...`, 3–80 caracteres, 400 ms de espera y
+cancelación/respuestas antiguas ignoradas. Lista con provincia/país. 20 consultas
+externas por minuto e integrante, límite persistente atómico; resultados en caché
+24 h no cuentan. Respuestas con hasta 100 candidatos; si se alcanza ese límite no
+se presume unicidad. Catálogo y caché de búsqueda son públicos compartidos, nunca
+contienen pertenencias o preferencias. Lugares basados en GeoNames, atribuido.
