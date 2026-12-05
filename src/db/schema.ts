@@ -1245,3 +1245,26 @@ export const weatherCache = pgTable("weather_cache", {
   retryAt: timestamp("retry_at", { withTimezone: true }),
   lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const weatherFamilyPlaces = pgTable("weather_family_places", {
+  familyId: uuid("family_id").notNull().references(() => families.id, { onDelete: "cascade" }),
+  placeId: integer("place_id").notNull().references(() => weatherPlaces.id),
+}, table => [uniqueIndex("weather_family_place_unique").on(table.familyId, table.placeId)]);
+export const weatherPreferences = pgTable("weather_preferences", {
+  memberId: uuid("member_id").primaryKey(),
+  familyId: uuid("family_id").notNull(),
+  placeId: integer("place_id").notNull(),
+}, table => [
+  foreignKey({ columns: [table.memberId, table.familyId], foreignColumns: [members.id, members.familyId], name: "weather_preference_member_family_fk" }).onDelete("cascade"),
+  foreignKey({ columns: [table.familyId, table.placeId], foreignColumns: [weatherFamilyPlaces.familyId, weatherFamilyPlaces.placeId], name: "weather_preference_family_place_fk" }).onDelete("cascade"),
+]);
+export const weatherSearchCache = pgTable("weather_search_cache", {
+  key: text("key").primaryKey(),
+  places: jsonb("places").$type<import("@/lib/weather/types").WeatherPlace[]>().notNull(),
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+});
+export const weatherSearchLimits = pgTable("weather_search_limits", {
+  memberId: uuid("member_id").primaryKey().references(() => members.id, { onDelete: "cascade" }),
+  windowStartedAt: timestamp("window_started_at", { withTimezone: true }).notNull().defaultNow(),
+  attempts: integer("attempts").notNull().default(0),
+});

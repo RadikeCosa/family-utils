@@ -26,3 +26,12 @@
 .footer { margin-top: 24px; line-height: 1.7; font-size: .85rem; }
 .footer a { color: #254f3c; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 600px) { .summary { grid-template-columns: 1fr; } .page { padding-inline: 16px; } .card { padding: 16px; } }
+.places { margin-block: 20px; background: #eef3ec; padding: 18px; border-radius: 16px; }
+.places label { display: block; font-weight: 600; margin: 14px 0 8px; }
+.places select, .places input { width: 100%; max-width: 520px; }
+.places p { line-height: 1.6; }
+.places ul { padding: 0; list-style: none; }
+.places li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #ccd6ce; }
+.places li span { overflow-wrap: anywhere; }
+.places summary { min-height: 44px; padding-block: 12px; cursor: pointer; }
+.places button { margin: 6px; flex-shrink: 0; }

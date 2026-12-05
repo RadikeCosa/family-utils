@@ -40,4 +40,43 @@ test("weather mobile: seven days, history, keyboard, stale state and accessible 
   await page.clock.fastForward(25 * 3600_000);
   await expect(page.getByRole("heading", { name: "Hora por hora", exact: true })).toHaveCount(0);
   await expect(page.getByText("Pronóstico no disponible. Podés reintentar en unos minutos.", { exact: true })).toBeVisible();
+  await page.route("**/api/weather/places", route => route.fulfill({ status: 401, json: { error: "Fixture de acceso revocado" } }));
+  await page.clock.fastForward(60_000);
+  await expect(page.getByLabel("Lugar que querés mirar")).toHaveCount(0);
+});
+
+test("family places: search cancellation, add, personal selection and admin removal", async ({ page }) => {
+  const id = 1900000100;
+  const place = { id, name: "Ciudad de prueba", province: "Provincia de prueba", country: "País de prueba", countryCode: "AR", latitude: -38, longitude: -68, timezone: "America/Argentina/Salta" };
+  try {
+    await pool.query("insert into weather_places(id,name,province,country,country_code,latitude,longitude,timezone) values($1,$2,$3,$4,$5,$6,$7,$8)", [id, place.name, place.province, place.country, place.countryCode, place.latitude, place.longitude, place.timezone]);
+    await pool.query("insert into weather_cache(key,place_id,payload,fetched_at) select $1,$2,payload,now() from weather_cache where key='open-meteo:v1:3843123'", [`open-meteo:v1:${id}`, id]);
+    await page.route("**/api/weather/search?*", async route => {
+      const q = new URL(route.request().url()).searchParams.get("q");
+      if (q === "Anterior") await new Promise(r => setTimeout(r, 900));
+      await route.fulfill({ json: { places: q === "Anterior" ? [{ ...place, name: "Respuesta anterior" }] : [place], truncated: false } }).catch(() => {});
+    });
+    await page.goto("/clima"); await page.getByText("Cambiar o agregar lugar", { exact: true }).click();
+    const search = page.getByLabel("Buscar una ciudad para agregar");
+    await search.fill("Anterior"); await page.waitForRequest("**/api/weather/search?q=Anterior");
+    await search.fill("Nueva");
+    await expect(page.getByRole("button", { name: /Agregar Ciudad de prueba/ })).toBeVisible();
+    await expect(page.getByText("Respuesta anterior", { exact: false })).toHaveCount(0);
+    await page.getByRole("button", { name: /Agregar Ciudad de prueba/ }).click();
+    await expect(page.getByRole("heading", { name: "Ciudad de prueba", exact: true })).toBeVisible();
+    await expect(page.getByLabel("Lugar que querés mirar")).toHaveValue(String(id));
+    await page.reload(); await page.getByText("Cambiar o agregar lugar", { exact: true }).click();
+    await expect(page.getByLabel("Lugar que querés mirar")).toHaveValue(String(id));
+    await page.getByRole("button", { name: "Volver a Neuquén" }).click();
+    await expect(page.getByRole("heading", { name: "Ciudad de Neuquén", exact: true })).toBeVisible();
+    await page.getByText("Administrar lugares", { exact: true }).click();
+    await page.getByRole("button", { name: "Quitar Ciudad de prueba de la familia" }).click();
+    await expect(page.getByLabel("Lugar que querés mirar").getByRole("option")).toHaveCount(1);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  } finally {
+    await pool.query("delete from weather_preferences where place_id=$1", [id]);
+    await pool.query("delete from weather_family_places where place_id=$1", [id]);
+    await pool.query("delete from weather_cache where place_id=$1", [id]);
+    await pool.query("delete from weather_places where id=$1", [id]);
+  }
 });

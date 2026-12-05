@@ -6,7 +6,7 @@ comprobación fechada. Contrato en [Clima](clima.md).
 | Entrega | Alcance | PR / SHA | Migraciones | Banderas | Verificación y estado |
 |---|---|---|---|---|---|
 | 1 | Neuquén, proveedor, caché, reglas y pantalla | [PR #116](https://github.com/RadikeCosa/family-utils/pull/116) | 0074_weather_forecast | WEATHER_ENABLED=false | Preparado; CI final en curso; no publicado |
-| 2 | Lugares familiares y selección personal | Pendiente | Aditiva pendiente | WEATHER_ENABLED | Pendiente |
+| 2 | Lugares familiares y selección personal | [PR #117](https://github.com/RadikeCosa/family-utils/pull/117) | 0075_weather_family_places | WEATHER_ENABLED | Preparado; CI final en curso; no publicado |
 | 3 | Ubicación actual opcional | Pendiente | Sin migración prevista | WEATHER_GEOLOCATION_ENABLED=false | Pendiente |
 
 ## Preparación: 5 de diciembre de 2026
@@ -65,3 +65,16 @@ esquema ampliado usando datos ficticios. Ensayo desde 64 migraciones con filas
 ficticias existentes e históricas: ambas migraciones conservan datos y relaciones.
 El control previo también reconoce versiones empaquetadas de pg_dump; se corrigió
 su parser anterior y se cubrieron salidas upstream, Ubuntu y Debian.
+
+## Preparación de entrega 2: 5 de diciembre de 2026
+
+Migración aditiva `0075_weather_family_places`: vínculos, preferencias aisladas,
+caché de búsqueda y límites persistentes. Neuquén se vincula idempotentemente a
+familias existentes; trigger para nuevas familias. No modifica migraciones previas.
+El PR se apila sobre la entrega 1; publicar después de ella y autorización propia.
+Reversión al código anterior compatible; conservar tablas y caché.
+
+Validación de entrega 2: migraciones y 66 hashes aprobados en PostgreSQL 18
+aislado exclusivo; rutas reales comprueban aislamiento, rol, eliminación,
+preferencias, límite de 20 bajo concurrencia y 429 del buscador. Seis recorridos
+Chromium/WebKit con axe aprobados, incluida cancelación de búsqueda.

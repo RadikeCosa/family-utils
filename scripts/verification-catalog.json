@@ -77,7 +77,8 @@
           "dependsOn": [],
           "nodeTests": [
                 "src/lib/weather/rules.test.ts",
-                "src/lib/weather/cache.test.ts"
+                "src/lib/weather/cache.test.ts",
+              "src/lib/weather/places.test.ts"
           ],
           "routeTests": [
                 "tests/weather-routes.integration.mjs"
