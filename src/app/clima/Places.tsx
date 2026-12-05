@@ -2,9 +2,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { WeatherPlace } from "@/lib/weather/types";
 import { NEUQUEN_ID } from "@/lib/weather/config";
+import UseLocation from "./UseLocation";
 import styles from "./weather.module.css";
 export type PlacesState = { places: WeatherPlace[]; selectedId: number; canRemove: boolean; maximum: number };
-export default function Places({ onChange }: { onChange: () => void }) {
+export default function Places({ onChange, geolocation = false }: { onChange: () => void; geolocation?: boolean }) {
   const [state, setState] = useState<PlacesState | null>(null), [query, setQuery] = useState(""), [results, setResults] = useState<WeatherPlace[]>([]), [error, setError] = useState(""), [busy, setBusy] = useState(false), [searching, setSearching] = useState(false), [searched, setSearched] = useState(false);
   const selected = useRef<number | null>(null), searchSequence = useRef(0), mounted = useRef(true), changeVersion = useRef(0), mutating = useRef(false), reads = useRef(0);
   const accept = useCallback((value: PlacesState) => {
@@ -47,17 +48,18 @@ export default function Places({ onChange }: { onChange: () => void }) {
     return () => { controller.abort(); clearTimeout(timer); };
   }, [query]);
   async function mutate(path: string, method: string, id: number) {
-    if (mutating.current) return;
+    if (mutating.current) return false;
     mutating.current = true; ++changeVersion.current;
     setBusy(true); setError("");
     try {
       const response = await fetch(`/api/weather/${path}`, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ placeId: id }) });
       const value = await response.json(); if (!response.ok) throw Error(value.error ?? "No pudimos actualizar los lugares.");
-      if (!mounted.current) return;
+      if (!mounted.current) return false;
       const previous = selected.current; accept(value);
       if (method === "POST" && previous === value.selectedId) onChange();
       if (method === "POST") { setQuery(""); setResults([]); }
-    } catch (e) { if (mounted.current) setError(e instanceof Error ? e.message : "No pudimos actualizar los lugares."); }
+      return true;
+    } catch (e) { if (mounted.current) setError(e instanceof Error ? e.message : "No pudimos actualizar los lugares."); return false; }
     finally { mutating.current = false; if (mounted.current) setBusy(false); }
   }
   return <section className={styles.places} aria-labelledby="places-title"><details><summary id="places-title">Cambiar o agregar lugar</summary>
@@ -66,6 +68,7 @@ export default function Places({ onChange }: { onChange: () => void }) {
       {state.selectedId !== NEUQUEN_ID ? <button type="button" disabled={busy} onClick={() => void mutate("selection", "PUT", NEUQUEN_ID)}>Volver a Neuquén</button> : null}
       <p>Tu selección es personal. Los lugares agregados quedan disponibles para toda la familia. {state.places.length}/{state.maximum} lugares.</p>
       {state.canRemove ? <details><summary>Administrar lugares</summary><ul>{state.places.filter(p => p.id !== NEUQUEN_ID).map(p => <li key={p.id}><span>{p.name}, {p.province}, {p.country}</span><button type="button" disabled={busy} aria-label={`Quitar ${p.name} de la familia`} onClick={() => void mutate("places", "DELETE", p.id)}>Quitar</button></li>)}</ul></details> : null}
+      {geolocation && state.places.length < state.maximum ? <UseLocation disabled={busy} onChoose={id => mutate("places", "POST", id)} /> : null}
       {state.places.length < state.maximum ? <div><label htmlFor="weather-search">Buscar una ciudad para agregar</label><input id="weather-search" value={query} maxLength={80} onChange={e => { ++searchSequence.current; setQuery(e.target.value); setResults([]); setSearched(false); }} placeholder="Ciudad, provincia o país" autoComplete="off"/><p>Escribí al menos 3 caracteres. Podés precisar con «Ciudad, país».</p>
         {searching ? <p role="status">Buscando ciudades…</p> : null}
         {results.length ? <ul aria-label="Resultados de ciudades">{results.map(p => <li key={p.id}><span>{p.name}, {p.province}, {p.country}</span><button type="button" disabled={busy} aria-label={`Agregar ${p.name}, ${p.province}, ${p.country}`} onClick={() => void mutate("places", "POST", p.id)}>Agregar y mirar</button></li>)}</ul> : searched && !searching ? <p>No encontramos ciudades. Probá agregando provincia o país.</p> : null}

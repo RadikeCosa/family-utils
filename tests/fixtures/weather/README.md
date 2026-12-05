@@ -26,3 +26,14 @@ Los tests de rutas/navegador alinean el reloj de estos valores públicos con la
 hora del ensayo: esa alineación es sintética, no una respuesta real nueva.
 
 Datos: [Open-Meteo](https://open-meteo.com/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+## Catálogo argentino para ubicación actual (entrega 3)
+
+`argentina-catalog.json`: diez respuestas reales del buscador, fecha y URL completas
+en cada caso. Incluye las diez localidades acordadas y filtro `countryCode=AR`.
+No hay respuestas reales archivadas de BigDataCloud para esos diez casos ni clave
+para su endpoint de servidor: no se simuló GPS contra el endpoint gratuito real.
+Los tests cotejan etiquetas sintéticas con candidatos reales; no acreditan la
+frecuencia empírica de discrepancias provinciales. Por eso se mantiene cotejo
+estricto (nombre/provincia/país) y confirmación manual ante dudas; no se habilita
+la alternativa por nombre y país. La comparación real queda registrada pendiente.

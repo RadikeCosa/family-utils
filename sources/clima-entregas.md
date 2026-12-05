@@ -7,7 +7,7 @@ comprobación fechada. Contrato en [Clima](clima.md).
 |---|---|---|---|---|---|
 | 1 | Neuquén, proveedor, caché, reglas y pantalla | [PR #116](https://github.com/RadikeCosa/family-utils/pull/116) | 0074_weather_forecast | WEATHER_ENABLED=false | Preparado; CI final en curso; no publicado |
 | 2 | Lugares familiares y selección personal | [PR #117](https://github.com/RadikeCosa/family-utils/pull/117) | 0075_weather_family_places | WEATHER_ENABLED | Preparado; CI final en curso; no publicado |
-| 3 | Ubicación actual opcional | Pendiente | Sin migración prevista | WEATHER_GEOLOCATION_ENABLED=false | Pendiente |
+| 3 | Ubicación actual opcional | [PR #118](https://github.com/RadikeCosa/family-utils/pull/118) | Sin migración | WEATHER_GEOLOCATION_ENABLED=false | Preparado; CI final en curso; no publicado |
 
 ## Preparación: 5 de diciembre de 2026
 
@@ -78,3 +78,28 @@ Validación de entrega 2: migraciones y 66 hashes aprobados en PostgreSQL 18
 aislado exclusivo; rutas reales comprueban aislamiento, rol, eliminación,
 preferencias, límite de 20 bajo concurrencia y 429 del buscador. Seis recorridos
 Chromium/WebKit con axe aprobados, incluida cancelación de búsqueda.
+
+## Preparación de entrega 3: 5 de diciembre de 2026
+
+Sin migración. GPS detrás de WEATHER_GEOLOCATION_ENABLED=false, independiente.
+Cotejo estricto y elección manual; no se habilita nombre+país porque no se dispone
+de diez respuestas legítimas del proveedor inverso. Catálogos reales de Open-Meteo
+sí registrados; pendiente comparación empírica según contrato.
+Revisión de términos y uso gratuito documentada en contrato. CSP local acotada al
+origen oficial; comprobar encabezados efectivos del despliegue antes de publicar.
+Reversión: apagar bandera GPS y redesplegar; Clima/lugares permanecen operativos.
+
+Verificación de entrega 3: 20 pruebas de reglas/caché/lugares/GPS aprobadas;
+rutas reales y nueve recorridos de navegador aprobados en la presentación
+unificada, con axe y capturas en 360, 390, 768, 1024 y 1440 px. Recorridos GPS
+también aprobados en presentación anterior. Timeout tardío de WebKit corregido
+y verificado: una respuesta posterior a cinco segundos se descarta.
+
+### Estado de los candidatos finales
+
+Los tres PR están preparados y sin cambios pendientes en sus copias aisladas.
+Las banderas permanecen apagadas por defecto. Publicación, migraciones y
+activaciones siguen pendientes de autorización explícita; no se considera cierre
+productivo. Antes de integrar cada PR apilado, actualizar su base a main vigente
+y acreditar la suite completa sobre ese candidato. El paso final autorizado y el
+humo se registran en una entrada fechada posterior, conservando esta preparación.

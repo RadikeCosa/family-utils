@@ -24,6 +24,7 @@
 .tableWrap th, .tableWrap td { padding: 12px; border-bottom: 1px solid #deded1; }
 .tableWrap caption { text-align: left; margin-bottom: 12px; }
 .footer { margin-top: 24px; line-height: 1.7; font-size: .85rem; }
+.places a { text-decoration: underline; text-underline-offset: 3px; }
 .footer a { color: #254f3c; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 600px) { .summary { grid-template-columns: 1fr; } .page { padding-inline: 16px; } .card { padding: 16px; } }
 .places { margin-block: 20px; background: #eef3ec; padding: 18px; border-radius: 16px; }

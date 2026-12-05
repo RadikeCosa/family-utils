@@ -34,6 +34,12 @@ test("weather mobile: seven days, history, keyboard, stale state and accessible 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.screenshot({ path: testInfo.outputPath("clima.png"), fullPage: true });
+  for (const width of [360, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.screenshot({ path: testInfo.outputPath(`clima-${width}.png`), fullPage: true });
+  }
   await pool.query("update weather_cache set fetched_at=now()-interval '4 hours',retry_at=now()+interval '5 minutes' where key='open-meteo:v1:3843123'");
   await page.getByRole("button", { name: "Volver a consultar" }).click(); await expect(page.getByRole("status")).toContainText("Datos desactualizados");
   await page.route("**/api/weather", route => route.abort("internetdisconnected"));
@@ -79,4 +85,58 @@ test("family places: search cancellation, add, personal selection and admin remo
     await pool.query("delete from weather_cache where place_id=$1", [id]);
     await pool.query("delete from weather_places where id=$1", [id]);
   }
+});
+
+test("GPS: consent, client-only coordinates, strict ambiguity and failures preserve selection", async ({ page, baseURL }) => {
+  test.setTimeout(60000);
+  const place = { id: 3843123, name: "Ciudad de Neuquén", province: "Provincia del Neuquén", country: "Argentina", countryCode: "AR", latitude: -38.95078, longitude: -68.0592, timezone: "America/Argentina/Salta" };
+  const bodies: Record<string, unknown>[] = [], providerCalls: string[] = [];
+  let mode = "ok", adds = 0;
+  page.on("request", request => {
+    if (request.url().startsWith(`${baseURL}/api/weather/resolve`) && request.method() === "POST") bodies.push(request.postDataJSON());
+    if (request.url().startsWith(`${baseURL}/api/weather/places`) && request.method() === "POST") adds++;
+  });
+  await pool.query("insert into weather_search_cache(key,places) values('AR:ciudad de neuquen',$1) on conflict(key) do update set places=$1,fetched_at=now()", [JSON.stringify([place])]);
+  await page.context().grantPermissions(["geolocation"], { origin: baseURL });
+  await page.context().setGeolocation({ latitude: -38.95, longitude: -68.05 });
+  // Synthetic GPS is intercepted here and never sent to the real provider.
+  await page.route("https://api.bigdatacloud.net/**", async route => {
+    providerCalls.push(route.request().url());
+    expect(route.request().headers()["cookie"]).toBeUndefined();
+    expect(route.request().headers()["referer"]).toBeUndefined();
+    if (mode === "error") return route.fulfill({ status: 500, headers: { "access-control-allow-origin": "*" }, json: { error: "fixture" } });
+    if (mode === "slow") { await new Promise(r => setTimeout(r, 5500)); }
+    await route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { city: place.name, principalSubdivision: mode === "ambiguous" ? "Otra provincia" : place.province, countryCode: "AR", latitude: -38.95, longitude: -68.05, localityInfo: {} } }).catch(() => {});
+  });
+  try {
+    const response = await page.goto("/clima"); expect(response!.headers()["content-security-policy"]).toContain("connect-src 'self' https://api.bigdatacloud.net");
+    await page.getByText("Cambiar o agregar lugar", { exact: true }).click();
+    await page.getByText("Usar mi ubicación", { exact: true }).click();
+    await expect(page.getByText("Para identificar tu localidad, compartiremos tu posición e IP con BigDataCloud.", { exact: true })).toBeVisible();
+    expect(providerCalls).toHaveLength(0);
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Localidad agregada" })).toBeVisible();
+    expect(providerCalls).toHaveLength(1); expect(bodies).toHaveLength(1);
+    expect(Object.keys(bodies[0]).sort()).toEqual(["countryCode", "name", "province"]);
+    expect(bodies[0]).toEqual({ name: place.name, province: place.province, countryCode: "AR" });
+    expect(adds).toBe(1);
+    mode = "ambiguous";
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
+    await expect(page.getByRole("list", { name: "Localidades para confirmar" })).toBeVisible(); expect(adds).toBe(1);
+    await page.getByRole("button", { name: /^Elegir Ciudad de Neuquén,/ }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Localidad agregada" })).toBeVisible(); expect(adds).toBe(2);
+    mode = "error";
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Conservamos el lugar anterior" })).toContainText("Conservamos el lugar anterior");
+    await expect(page.getByLabel("Lugar que querés mirar")).toHaveValue("3843123");
+    mode = "slow";
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Conservamos el lugar anterior" })).toContainText("Conservamos el lugar anterior", { timeout: 10000 });
+    const beforeDenied = providerCalls.length;
+    await page.evaluate(() => Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition: (_success: unknown, error: (value: unknown) => void) => error({ code: 1, message: "fixture denied" }) } }));
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Conservamos el lugar anterior" })).toContainText("Conservamos el lugar anterior"); expect(providerCalls).toHaveLength(beforeDenied);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(await pool.query("select column_name from information_schema.columns where table_name='weather_preferences' and column_name in ('latitude','longitude')").then(r => r.rowCount)).toBe(0);
+  } finally { await pool.query("delete from weather_search_cache where key='AR:ciudad de neuquen'"); }
 });
