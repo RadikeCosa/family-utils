@@ -1,0 +1,43 @@
+import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import pg from "pg";
+import { readFileSync } from "node:fs";
+import { normalizeForecast } from "../../src/lib/weather/provider";
+const connectionString = process.env.FAMILY_UTILS_TEST_DATABASE_URL;
+if (!connectionString) throw new Error("Weather browser tests require isolated PostgreSQL");
+let pool: pg.Pool, familyId: string, userId: string;
+test.beforeEach(async ({ page, baseURL }) => {
+  pool = new pg.Pool({ connectionString });
+  const prep = await page.request.post("/api/access/prepare", { headers: { Origin: baseURL!, "x-forwarded-for": `192.0.2.${Math.floor(Math.random() * 180) + 1}` } }); expect(prep.status()).toBe(200);
+  userId = (await page.request.get("/api/auth/get-session").then(r => r.json())).user.id;
+  const { rows: [family] } = await pool.query("insert into families(name) values('Weather browser fixture') returning id"); familyId = family.id;
+  const { rows: [member] } = await pool.query("insert into members(family_id,name,role) values($1,'Alex','administrator') returning id", [familyId]);
+  await pool.query("insert into member_devices(member_id,auth_user_id) values($1,$2)", [member.id, userId]);
+  const forecast = normalizeForecast(JSON.parse(readFileSync(new URL("../fixtures/weather/neuquen-live-unix.json", import.meta.url), "utf8")));
+  const delta = Math.floor(Date.now() / 3600000) * 3600 - forecast.hours[0].time; forecast.hours.forEach(h => h.time += delta);
+  await pool.query("insert into weather_cache(key,place_id,payload,fetched_at) values('open-meteo:v1:3843123',3843123,$1::jsonb,now()) on conflict(key) do update set payload=$1::jsonb,fetched_at=now(),lease_token=NULL,lease_until=NULL,retry_at=NULL", [JSON.stringify(forecast)]);
+});
+test.afterEach(async () => {
+  if (!pool) return;
+  await pool.query("delete from families where id=$1", [familyId]); await pool.query('delete from "user" where id=$1', [userId]);
+  await pool.query("delete from weather_cache where key='open-meteo:v1:3843123'"); await pool.end();
+});
+test("weather mobile: seven days, history, keyboard, stale state and accessible summary", async ({ page }, testInfo) => {
+  await page.clock.install({ time: new Date() });
+  await page.goto("/clima");
+  await expect(page.getByRole("heading", { name: "Lo que queda de hoy" })).toBeVisible();
+  const days = page.getByRole("navigation", { name: "Elegir día del pronóstico" }).getByRole("button");
+  await expect(days).toHaveCount(7);
+  await days.nth(1).click(); await expect(page).toHaveURL(/fecha=/);
+  await page.goBack(); await expect(page.getByRole("heading", { name: "Lo que queda de hoy" })).toBeVisible();
+  await days.nth(2).focus(); await page.keyboard.press("Enter"); await expect(days.nth(2)).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.screenshot({ path: testInfo.outputPath("clima.png"), fullPage: true });
+  await pool.query("update weather_cache set fetched_at=now()-interval '4 hours',retry_at=now()+interval '5 minutes' where key='open-meteo:v1:3843123'");
+  await page.getByRole("button", { name: "Volver a consultar" }).click(); await expect(page.getByRole("status")).toContainText("Datos desactualizados");
+  await page.route("**/api/weather", route => route.abort("internetdisconnected"));
+  await page.clock.fastForward(25 * 3600_000);
+  await expect(page.getByRole("heading", { name: "Hora por hora", exact: true })).toHaveCount(0);
+  await expect(page.getByText("Pronóstico no disponible. Podés reintentar en unos minutos.", { exact: true })).toBeVisible();
+});

@@ -18,7 +18,7 @@ export function validDestination(
     if (url.origin !== "https://family.invalid" || !findApp(url.pathname, apps))
       return null;
     if (
-      !/^\/(?:tareas|menus|recetas(?:\/[a-zA-Z0-9-]+)?|compras(?:\/[a-zA-Z0-9-]+)?|cinemateca(?:\/[a-zA-Z0-9-]+)?|deportes(?:\/river\/campeonato|\/ufc-dashboard|\/champions\/tabla)?|entrenamiento|cocina|familia|acceso)?$/.test(
+      !/^\/(?:tareas|menus|recetas(?:\/[a-zA-Z0-9-]+)?|compras(?:\/[a-zA-Z0-9-]+)?|cinemateca(?:\/[a-zA-Z0-9-]+)?|deportes(?:\/river\/campeonato|\/ufc-dashboard|\/champions\/tabla)?|entrenamiento|clima|cocina|familia|acceso)?$/.test(
         url.pathname,
       )
     )

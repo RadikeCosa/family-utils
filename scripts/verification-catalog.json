@@ -67,9 +67,33 @@
       "routeTests": ["tests/access-routes.integration.mjs"],
       "browser": [{"kind":"default","files":["tests/e2e/access.spec.ts","tests/e2e/family-access.spec.ts"]}]
     },
+    "clima": {
+          "paths": [
+                "src/app/clima/",
+                "src/app/api/weather/",
+                "src/lib/weather/",
+                "tests/fixtures/weather/"
+          ],
+          "dependsOn": [],
+          "nodeTests": [
+                "src/lib/weather/rules.test.ts",
+                "src/lib/weather/cache.test.ts"
+          ],
+          "routeTests": [
+                "tests/weather-routes.integration.mjs"
+          ],
+          "browser": [
+                {
+                      "kind": "default",
+                      "files": [
+                            "tests/e2e/weather.spec.ts"
+                      ]
+                }
+          ]
+    },
     "plataforma": {
       "paths": ["src/app/page.tsx", "src/app/familia/", "src/app/api/families/"],
-      "dependsOn": ["cinemateca", "comidas", "deportes", "entrenamiento", "galeria"],
+      "dependsOn": ["cinemateca", "comidas", "deportes", "entrenamiento", "galeria", "clima"],
       "nodeTests": [],
       "routeTests": [],
       "browser": []
