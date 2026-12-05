@@ -6,7 +6,7 @@ import styles from "./weather.module.css";
 export type PlacesState = { places: WeatherPlace[]; selectedId: number; canRemove: boolean; maximum: number };
 export default function Places({ onChange }: { onChange: () => void }) {
   const [state, setState] = useState<PlacesState | null>(null), [query, setQuery] = useState(""), [results, setResults] = useState<WeatherPlace[]>([]), [error, setError] = useState(""), [busy, setBusy] = useState(false), [searching, setSearching] = useState(false), [searched, setSearched] = useState(false);
-  const selected = useRef<number | null>(null), searchSequence = useRef(0), mounted = useRef(true), changeVersion = useRef(0), mutating = useRef(false);
+  const selected = useRef<number | null>(null), searchSequence = useRef(0), mounted = useRef(true), changeVersion = useRef(0), mutating = useRef(false), reads = useRef(0);
   const accept = useCallback((value: PlacesState) => {
     setState(value);
     if (selected.current !== null && selected.current !== value.selectedId) onChange();
@@ -14,9 +14,16 @@ export default function Places({ onChange }: { onChange: () => void }) {
   }, [onChange]);
   const load = useCallback(async (signal: AbortSignal) => {
     if (mutating.current || signal.aborted) return;
-    const version = changeVersion.current;
-    try { const r = await fetch("/api/weather/places", { cache: "no-store", signal }); if (!r.ok) throw Error("No pudimos cargar los lugares familiares."); const value = await r.json(); if (!signal.aborted && version === changeVersion.current) accept(value); }
-    catch (e) { if (!signal.aborted) setError(e instanceof Error ? e.message : "No pudimos cargar los lugares."); }
+    const version = changeVersion.current, readId = ++reads.current;
+    const current = () => !signal.aborted && version === changeVersion.current && readId === reads.current;
+    try {
+      const r = await fetch("/api/weather/places", { cache: "no-store", signal });
+      if (!r.ok) {
+        if (current() && [401, 403, 404].includes(r.status)) { setState(null); selected.current = null; setResults([]); setQuery(""); }
+        throw Error("No pudimos cargar los lugares familiares.");
+      }
+      const value = await r.json(); if (current()) accept(value);
+    } catch (e) { if (current()) setError(e instanceof Error ? e.message : "No pudimos cargar los lugares."); }
   }, [accept]);
   useEffect(() => {
     mounted.current = true;

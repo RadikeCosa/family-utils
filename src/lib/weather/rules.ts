@@ -5,6 +5,7 @@ export function localTime(epoch: number, timezone: string) {
   return { date: `${get("year")}-${get("month")}-${get("day")}`, hour: Number(get("hour")), clock: `${get("hour")}:${get("minute")}` };
 }
 export const remainingHours = (hours: WeatherHour[], now: number) => hours.filter(h => h.time + 3600 > now);
+export function forecastDates(hours: WeatherHour[], now: number, timezone: string) { return [...new Set(remainingHours(hours, now).map(h => localTime(h.time, timezone).date))].slice(0, 7); }
 export const finiteValues = (values: (number | null)[]) => values.filter((v): v is number => v !== null);
 export const maximum = (values: (number | null)[]) => { const valid = finiteValues(values); return valid.length ? Math.max(...valid) : null; };
 export function precipitationEpisodes(hours: WeatherHour[]) {
@@ -22,7 +23,9 @@ export function precipitationEpisodes(hours: WeatherHour[]) {
 }
 function period(start: number, end: number, timezone: string) {
   const a = localTime(start, timezone), b = localTime(end, timezone);
-  return `entre aproximadamente las ${a.clock} y las ${b.clock}${a.date !== b.date ? " del día siguiente" : ""}`;
+  const day = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+  const difference = (Date.parse(b.date) - Date.parse(a.date)) / 86400000;
+  return a.date === b.date ? `entre aproximadamente las ${a.clock} y las ${b.clock}` : `entre aproximadamente las ${a.clock} del ${day(a.date)} y las ${b.clock}${difference === 1 ? " del día siguiente" : ` del ${day(b.date)}`}`;
 }
 export function rainSummary(hours: WeatherHour[], timezone: string, context = hours) {
   const probability = maximum(hours.map(h => h.probability)), amounts = finiteValues(hours.map(h => h.precipitation));

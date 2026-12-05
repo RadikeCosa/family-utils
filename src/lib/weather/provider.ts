@@ -17,8 +17,9 @@ export function normalizeForecast(raw: unknown): Forecast {
     if (key === "probability" && values == null) continue;
     if (!Array.isArray(values) || values.length !== hourly.time.length || units[field] !== expected[key as keyof typeof expected]) throw new Error(`Invalid hourly field: ${field}`);
   }
+  if (units.time !== "unixtime") throw new Error("Unix timestamp units required");
   const hours = hourly.time.map((time: unknown, i: number): WeatherHour => {
-    if (typeof time !== "number" || !Number.isSafeInteger(time)) throw new Error("Unix timestamps required");
+    if (typeof time !== "number" || !Number.isSafeInteger(time) || !Number.isFinite(new Date(time * 1000).getTime())) throw new Error("Unix timestamps required");
     const hour = { time } as WeatherHour;
     for (const [key, field] of Object.entries(fields)) {
       const value = (hourly[field] as unknown[] | undefined)?.[i] ?? null;
@@ -34,7 +35,7 @@ export function normalizeForecast(raw: unknown): Forecast {
 }
 export async function fetchForecast(place: WeatherPlace): Promise<Forecast> {
   const url = new URL("https://api.open-meteo.com/v1/forecast");
-  url.search = new URLSearchParams({ latitude: String(place.latitude), longitude: String(place.longitude), hourly: HOURLY_FIELDS, timezone: "auto", timeformat: "unixtime", forecast_days: "7" }).toString();
+  url.search = new URLSearchParams({ latitude: String(place.latitude), longitude: String(place.longitude), hourly: HOURLY_FIELDS, timezone: "auto", timeformat: "unixtime", forecast_days: "8" }).toString();
   const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(5000) });
   if (!response.ok) throw new Error("Weather provider unavailable");
   return normalizeForecast(await response.json());
