@@ -9,6 +9,11 @@ const migrationSql = /^drizzle\/\d+_.+\.sql$/;
 const schemaPaths = ["drizzle/", "drizzle-deferred/", "src/db/schema.ts"];
 const now = () => new Date().toISOString();
 
+export function postgresDumpMajor(output) {
+  const match = output?.match(/^pg_dump \(PostgreSQL\) (\d+)(?:\.\d+)?(?:\s|$)/);
+  return match ? Number(match[1]) : 0;
+}
+
 export function evaluatePreflight(input) {
   const errors = [];
   const checked = [];
@@ -116,8 +121,7 @@ async function main() {
   if (["schema", "transition"].includes(mode) && process.env.DATABASE_URL_UNPOOLED && tools.psql) {
     const result = run("psql", [process.env.DATABASE_URL_UNPOOLED, "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-c", "SHOW server_version"], { env: process.env });
     if (result.status === 0) serverMajor = Number.parseInt(result.stdout.trim(), 10) || 0;
-    const parsed = version("pg_dump")?.match(/([0-9]+)(?:\.[0-9]+)?$/);
-    if (parsed) dumpMajor = Number(parsed[1]);
+    dumpMajor = postgresDumpMajor(version("pg_dump"));
   }
   const report = evaluatePreflight({ mode, candidateSha, deployedSha, mainSha, destination, evidence, ancestor, containsMain, historyComplete: diffKnown, changes, databaseUrlPresent: Boolean(process.env.DATABASE_URL_UNPOOLED), tools, serverMajor, dumpMajor });
   report.evaluatedAt = now();
