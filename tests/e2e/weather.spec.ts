@@ -41,6 +41,14 @@ test("weather mobile: seven days, history, keyboard, stale state and accessible 
   }
   await pool.query("update weather_cache set fetched_at=now()-interval '4 hours',retry_at=now()+interval '5 minutes' where key='open-meteo:v1:3843123'");
   await page.getByRole("button", { name: "Volver a consultar" }).click(); await expect(page.getByRole("status")).toContainText("Datos desactualizados");
+  await page.route("**/api/weather", route => route.abort("internetdisconnected"));
+  await page.clock.install({ time: new Date() });
+  await page.clock.fastForward(25 * 3600_000);
+  await expect(page.getByRole("heading", { name: "Hora por hora", exact: true })).toHaveCount(0);
+  await expect(page.getByText("Pronóstico no disponible. Podés reintentar en unos minutos.", { exact: true })).toBeVisible();
+  await page.route("**/api/weather/places", route => route.fulfill({ status: 401, json: { error: "Fixture de acceso revocado" } }));
+  await page.clock.fastForward(60_000);
+  await expect(page.getByLabel("Lugar que querés mirar")).toHaveCount(0);
 });
 
 test("family places: search cancellation, add, personal selection and admin removal", async ({ page }) => {

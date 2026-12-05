@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { clothingLevel, clothingSummary, localTime, precipitationEpisodes, rainSummary, remainingHours, summarize, windLevel } from "./rules.ts";
+import { clothingLevel, clothingSummary, forecastDates, localTime, precipitationEpisodes, rainSummary, remainingHours, summarize, windLevel } from "./rules.ts";
 import { normalizeForecast } from "./provider.ts";
 import type { WeatherHour } from "./types.ts";
 const tz = "America/Argentina/Salta";
@@ -75,4 +75,16 @@ test("local day follows chosen timezone including DST, not host timezone", () =>
   const t = Date.parse("2026-11-01T04:30:00Z") / 1000;
   assert.equal(localTime(t, "America/Los_Angeles").date, "2026-10-31");
   assert.equal(localTime(t, tz).hour, 1);
+});
+
+test("eight cached days preserve seven visible days across midnight without a new provider call", () => {
+  const hours = Array.from({ length: 192 }, (_, i) => hour(i));
+  assert.equal(forecastDates(hours, hour(23).time + 1800, tz).length, 7);
+  const after = forecastDates(hours, hour(24).time, tz);
+  assert.equal(after.length, 7); assert.equal(after[0], "2026-11-02"); assert.equal(after.at(-1), "2026-11-08");
+});
+test("multi-day episodes label their actual end date", () => {
+  const hours = Array.from({ length: 60 }, (_, i) => hour(i, { probability: 80 }));
+  const result = rainSummary(hours.slice(24, 48), tz, hours);
+  assert.match(result.messages[0], /del 01\/11/); assert.match(result.messages[0], /del 03\/11/);
 });
