@@ -1,0 +1,85 @@
+"use client";
+import { useEffect, useLayoutEffect, useImperativeHandle, useId, useRef, useState, type CSSProperties, type Ref } from "react";
+import { FOCUS_COLORS, STAGE_LABELS, focusAnnouncement, focusClock, focusContext, focusEventKey, type FocusPresentation } from "@/lib/training/focus-presentation";
+import styles from "./timer-focus.module.css";
+
+type Action = { label: string; onClick: () => void; disabled?: boolean; destructive?: boolean };
+type Props = {
+  model: FocusPresentation; readOnly?: boolean; focused?: boolean; sound: boolean; capability?: string; controlRef?: Ref<HTMLButtonElement>;
+  onPause: () => void; onResume: () => void; onSound: () => void; actions: Action[];
+};
+export default function TimerFocus({ model, readOnly = false, focused = true, sound, capability, controlRef, onPause, onResume, onSound, actions }: Props) {
+  const [options, setOptions] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null), localControl = useRef<HTMLButtonElement>(null), panelId = useId();
+  useEffect(() => { localControl.current?.focus({ preventScroll: true }); }, [model.paused]);
+  useImperativeHandle(controlRef, () => localControl.current!, []);
+  const previousEvent = useRef<{ key: string; model: FocusPresentation } | null>(null);
+  const status = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const key = focusEventKey(model);
+    if (previousEvent.current?.key === key) return;
+    // Populate an already-mounted live region, once per semantic event, including initial entry.
+    if (status.current) status.current.textContent = focusAnnouncement(model, previousEvent.current?.model);
+    previousEvent.current = { key, model };
+  }, [model]);
+  const background = FOCUS_COLORS[model.paused ? "paused" : model.stage];
+  useLayoutEffect(() => {
+    if (!focused) return;
+    const root = document.documentElement;
+    const previous = root.style.getPropertyValue("--timer-focus-background");
+    root.style.setProperty("--timer-focus-background", background);
+    return () => { if (previous) root.style.setProperty("--timer-focus-background", previous); else root.style.removeProperty("--timer-focus-background"); };
+  }, [background, focused]);
+  const tokens = {
+    "--focus-background": background, "--focus-ink": FOCUS_COLORS.ink, "--focus-paper": FOCUS_COLORS.paper,
+    "--focus-hover": FOCUS_COLORS.hover, "--focus-pressed": FOCUS_COLORS.pressed, "--focus-disabled": FOCUS_COLORS.disabled,
+  } as CSSProperties;
+  const label = STAGE_LABELS[model.stage];
+  return <section className={styles.focus} style={tokens} data-timer-focus={focused ? model.paused ? "paused" : model.stage : undefined} data-testid="timer-focus" data-stage={model.stage} data-paused={model.paused} aria-label="Sesión del temporizador" onKeyDown={event => {
+    if (event.key === "Escape" && options) { event.preventDefault(); setOptions(false); trigger.current?.focus({ preventScroll: true }); }
+  }}>
+    <div className={styles.scroll}>
+      <header className={styles.context}>
+        <p className={styles.hiitStage}>{model.paused ? `PAUSADO · ${label.toUpperCase()}` : label.toUpperCase()}</p>
+        <p>{focusContext(model)}</p>
+      </header>
+      <div className={`${styles.content} ${model.stage === "change" ? styles.changing : ""}`}>
+        <div className={styles.activity} data-testid="focus-activity">
+          <span className={styles.caption}>{model.stage === "change" ? "Preparate para" : "Ahora"}</span>
+          {model.current.group && <p className={styles.group}>{model.current.group}</p>}
+          <h1 className={styles.exercise}>{model.current.name}</h1>
+          {model.current.side && <p className={styles.side}>{model.current.side.toUpperCase()}</p>}
+          {model.stage === "change" ? <div className={styles.changeProgress}><label htmlFor={`${panelId}-change`}>Progreso del cambio</label><progress id={`${panelId}-change`} max={model.phaseDurationMs || 1} value={model.phaseElapsedMs} /></div> : <p className={styles.hiitClock} aria-live="off">{focusClock(model.remainingMs)}</p>}
+        </div>
+        {model.stage !== "change" && <aside className={styles.next} aria-label="Siguiente">
+          <span className={styles.caption}>{model.next ? "Siguiente" : "Última etapa"}</span>
+          {model.next?.group && <p>{model.next.group}</p>}
+          {model.next && <p className={styles.nextName}>{model.next.name}</p>}
+          {model.next?.side && <p className={styles.nextSide}>{model.next.side.toUpperCase()}</p>}
+        </aside>}
+      </div>
+      {capability && <p className={styles.capability}>{capability}</p>}
+      {readOnly && <p className={styles.capability}>Modo de consulta. Tus anotaciones se conservan y se pueden consultar.</p>}
+    </div>
+    <div className={styles.dock}>
+      <label className={styles.progressLabel} htmlFor={`${panelId}-total`}>Progreso total</label>
+      <progress id={`${panelId}-total`} aria-label="Progreso total del entrenamiento" max={model.totalMs || 1} value={model.elapsedMs} />
+      <div className={styles.controls}>
+        <button ref={localControl} type="button" className={styles.mainControl} onClick={model.paused ? onResume : onPause}>{model.paused ? "Reanudar" : "Pausar"}</button>
+        <button type="button" aria-pressed={sound} aria-label={sound ? "Silenciar avisos · Sonido activo" : "Activar avisos · Sonido silenciado"} onClick={onSound}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4 6 8H3v8h3l5 4V4Z" />{sound ? <path d="M15 8c3 2 3 6 0 8m3-11c5 4 5 10 0 14" /> : <path d="m16 9 6 6m0-6-6 6" />}</svg><span>{sound ? "Sonido activo" : "Sonido silenciado"}</span></button>
+        <button ref={trigger} type="button" aria-expanded={options} aria-controls={panelId} onClick={() => setOptions(value => !value)}>Más opciones</button>
+      </div>
+      <div id={panelId} hidden={!options} className={styles.options} onFocus={event => {
+        const target = event.target;
+        if (target.matches(":focus-visible")) queueMicrotask(() => target.scrollIntoView({ block: "center", inline: "nearest" }));
+      }}>
+        <p>Opciones de la sesión</p>
+        {actions.map((action, index) => <div key={action.label} className={action.destructive && !actions[index - 1]?.destructive ? styles.dangerGroup : undefined}>
+          {action.destructive && !actions[index - 1]?.destructive && <p>Cerrar o descartar</p>}
+          <button type="button" disabled={action.disabled} onClick={action.onClick}>{action.label}</button>
+        </div>)}
+      </div>
+    </div>
+    <p ref={status} className={styles.srOnly} role="status" aria-live="polite" aria-atomic="true" />
+  </section>;
+}

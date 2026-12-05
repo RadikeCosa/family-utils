@@ -72,7 +72,9 @@ test("Fuerza completes, saves a split diary summary once, and repeats original c
   await expect(page.getByLabel("Segundos por articulación", { exact: true })).toBeHidden();
   await page.screenshot({ path: info.outputPath("strength-warmup.png"), fullPage: true });
   await page.clock.runFor(8000);
-  await expect(screen.getByText("Hombros · Flexión · Izquierdo", { exact: true })).toBeVisible();
+  await expect(screen.getByTestId("focus-activity").getByText("Flexión", { exact: true })).toBeVisible();
+  await expect(screen.getByTestId("focus-activity").getByText("IZQUIERDO", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Más opciones", exact: true }).click();
   const back = screen.getByRole("button", { name: "Descartar y volver a temporizadores", exact: true });
   expect(await back.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
   await back.hover();
@@ -89,6 +91,7 @@ test("Fuerza completes, saves a split diary summary once, and repeats original c
   });
   expect(contrast).toBeGreaterThanOrEqual(4.5);
   await page.mouse.move(0, 0);
+  await page.keyboard.press("Escape");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath("strength-exercise.png"), fullPage: true });
   await page.clock.runFor(30000);
@@ -138,7 +141,7 @@ test("Fuerza pauses hidden at change boundary, resumes change and rest without c
   await page.clock.runFor(1000);
   await expect(screen.getByText("Codos", { exact: true })).toBeVisible();
   await page.clock.runFor(71000);
-  await expect(screen.getByText("Descanso", { exact: true })).toBeVisible();
+  await expect(screen.locator("p[class*=hiitStage]")).toHaveText("DESCANSO");
   await page.getByRole("button", { name: "Pausar", exact: true }).click();
   await page.screenshot({ path: info.outputPath("strength-rest-paused.png"), fullPage: true });
   const clock = await screen.locator('p[class*="hiitClock"]').textContent();
@@ -147,6 +150,7 @@ test("Fuerza pauses hidden at change boundary, resumes change and rest without c
   await page.getByRole("button", { name: "Reanudar" }).click();
   await page.clock.runFor(5000);
   await expect(screen.getByText("Vuelta 2 de 2", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Más opciones", exact: true }).click();
   await page.getByRole("button", { name: "Terminar y revisar" }).click();
   await expect(page.getByRole("heading", { name: "Fuerza parcial" })).toBeVisible();
 });
@@ -158,6 +162,9 @@ test("Fuerza permits partial warmup review but not saving in read-only mode", as
     await freezeClock(page);
     await page.getByRole("button", { name: "Iniciar fuerza" }).click();
     await page.clock.runFor(1200);
+    await expect(page.getByRole("button", { name: "Más opciones", exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("progressbar", { name: "Progreso total del entrenamiento" })).toBeInViewport({ ratio: 1 });
+    await page.getByRole("button", { name: "Más opciones", exact: true }).click();
     await page.getByRole("button", { name: "Terminar y revisar" }).click();
     await expect(page.getByRole("heading", { name: "Fuerza parcial" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Registrar en mi diario" })).toBeDisabled();

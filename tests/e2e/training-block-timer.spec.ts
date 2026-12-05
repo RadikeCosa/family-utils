@@ -62,10 +62,11 @@ test("Por bloques permite ordenar, pausar, reanudar y revisar una sesión parcia
   await page.waitForTimeout(1100);
   await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" }); document.dispatchEvent(new Event("visibilitychange")); });
   await expect(page.getByRole("button", { name: "Reanudar" })).toBeVisible();
-  await expect(page.getByRole("status")).toContainText("Pausado");
+  await expect(page.getByRole("status")).toContainText("Sesión pausada");
   await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" }); document.dispatchEvent(new Event("visibilitychange")); });
   await page.getByRole("button", { name: "Reanudar" }).click();
   await page.waitForTimeout(1100);
+  await page.getByRole("button", { name: "Más opciones", exact: true }).click();
   await page.getByRole("button", { name: "Terminar y revisar" }).click();
   await expect(page.getByRole("heading", { name: "Circuito parcial" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Registrar en mi diario" })).toBeEnabled();
@@ -88,12 +89,13 @@ test("Por bloques permite pausar durante Cambio y retoma el tiempo restante", as
   await expect(page.getByText("CAMBIO", { exact: true })).toBeVisible({ timeout: 5000 });
   await expect(page.locator("p[class*=hiitClock]")).toHaveCount(0);
   await page.getByRole("button", { name: "Pausar" }).click();
-  await expect(page.getByRole("status")).toContainText("Pausado · Cambio");
+  await expect(page.getByRole("status")).toContainText("Sesión pausada. Cambio.");
   await page.waitForTimeout(1100);
-  await expect(page.getByText("CAMBIO", { exact: true })).toBeVisible();
+  await expect(page.locator("p[class*=hiitStage]")).toHaveText("PAUSADO · CAMBIO");
   await expect(page.locator("p[class*=hiitClock]")).toHaveCount(0);
   await page.getByRole("button", { name: "Reanudar" }).click();
   await expect(page.getByRole("status")).toContainText("Descanso", { timeout: 5000 });
+  await page.getByRole("button", { name: "Más opciones", exact: true }).click();
   await page.getByRole("button", { name: "Terminar y revisar" }).click();
 });
 
@@ -109,6 +111,7 @@ test("Por bloques resume el circuito largo sin truncar los tiempos ejecutados", 
   await page.getByLabel("Vueltas").fill("1");
   await page.getByRole("button", { name: "Iniciar circuito" }).click();
   await page.waitForTimeout(1100);
+  await page.getByRole("button", { name: "Más opciones", exact: true }).click();
   await page.getByRole("button", { name: "Terminar y revisar" }).click();
   await page.getByRole("button", { name: "Registrar en mi diario" }).click();
   const diaryText = page.getByLabel("¿Qué hiciste?");
@@ -124,6 +127,7 @@ test("Por bloques permite revisar el resumen pero bloquea el registro en modo de
     await page.getByLabel("Vueltas").fill("1");
     await page.getByRole("button", { name: "Iniciar circuito" }).click();
     await page.waitForTimeout(1100);
+    await page.getByRole("button", { name: "Más opciones", exact: true }).click();
     await page.getByRole("button", { name: "Terminar y revisar" }).click();
     await expect(page.getByRole("button", { name: "Registrar en mi diario" })).toBeDisabled();
     await expect(page.getByText("Modo de consulta: podés revisar el resumen, pero no registrar en el diario.")).toBeVisible();

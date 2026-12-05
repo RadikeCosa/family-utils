@@ -378,3 +378,76 @@ diferencia. Requiere un segundo activo (también calentamiento), usa fecha civil
 familiar de la primera actividad y conserva la clave de operación en reintentos.
 El modo de consulta ejecuta y revisa sin registrar. Audio, Wake Lock y suficiencia
 de los cambios de 3 s quedan sujetos a prueba manual en dispositivo real.
+
+
+## Presentación del modo foco
+
+HIIT, Fuerza y Por bloques comparten presentación solo en ejecución y pausa.
+No cambia configuración, resumen, API, persistencia, permisos, audio, tiempos,
+secuencias ni cómputo del diario. HIIT conserva su vista al salir del foco.
+Preparación y calentamiento usan ámbar `#FFC857`, trabajo verde `#38D986`,
+descanso azul `#4DA6FF`, Cambio violeta `#B39AFF` y pausa gris `#D9E1E8`.
+Las etiquetas distinguen siempre los estados; preparación y calentamiento no
+se identifican exclusivamente por color. Texto oscuro `#101820`, panel Siguiente
+y controles oscuros con texto blanco. Los pares de color se verifican automáticamente.
+
+Fuerza separa grupo, movimiento y lado estructurados; omite campos ausentes sin
+interpretar ausencia de lado como ambos lados. Los nombres libres de bloques
+se conservan completos, sin deducir lateralidad ni truncarlos. Siguiente muestra
+la próxima fase no Cambio. Durante Cambio ese destino ocupa el área principal:
+no hay panel duplicado ni reloj visible. Una barra no numérica muestra el avance
+de Cambio usando el snapshot existente. Su final se reconoce por la nueva etapa
+y el tono entrante existente, si el sonido está activo y disponible; no se añade
+cuenta sonora durante Cambio.
+
+Pausar conserva actividad, contexto, Siguiente y progreso. El reloj de trabajo,
+descanso o preparación queda congelado; en Cambio sigue oculto y su barra se
+congela. Reanudar restaura el fondo de etapa. No se agregan cuentas iniciales,
+transiciones ni pantallas de finalización. Al terminar aparece el resumen existente.
+
+La vista ocupa `100dvh`, con contenido desplazable y una zona inferior persistente
+para progreso total, Pausar/Reanudar, sonido con icono y texto, y Más opciones.
+El disclosure usa botón con `aria-expanded`/`aria-controls`, Enter/Espacio y Tab
+normales, Escape para cerrar y devolver foco; no usa roles de menú ni altera
+el reloj. HIIT ofrece salir del foco y descartar; terminar y revisar solo pausado.
+Fuerza y Por bloques conservan terminar y revisar, descartar y cambiar de modo.
+Las confirmaciones de descarte/cambio siguen iguales; terminar no añade confirmación.
+
+Textos fluidos en rem, reloj con numerales tabulares, nombres multilínea, zonas
+seguras y reflow permiten ampliar al 200 %. La navegación oculta no deja columnas,
+márgenes ni límites de ancho; el fondo cubre documento y overscroll solo durante
+foco. Se conserva orden DOM/visual, foco doble visible, objetivos de 44 px, movimiento
+reducido y colores del sistema en `forced-colors`.
+
+Una única región `status` anuncia cambios de fase/vuelta, pausa y reanudación.
+En Cambio incluye destino y lado; omite campos ausentes. No se actualiza por tick,
+progreso, sonido ni opciones. Al terminar se conserva el foco del resumen existente.
+
+La verificación aislada de presentación no requiere base: cubre adaptadores,
+contraste, matriz visual, teclado, reflow y casos sin lado/nombres largos.
+Los recorridos autenticados usan PostgreSQL 18 local con datos ficticios.
+NVDA/Firefox y VoiceOver/Safari reales, audio/Wake Lock y lectura a distancia
+requieren revisión manual. No se consideran aprobados por emulación de viewport.
+Protocolo a distancia: pantalla de al menos 13 pulgadas, 2 metros, zoom 100 %,
+brillo e iluminación habituales; 10 muestras entre modos, etapas y lados, con
+identificación correcta en hasta 3 segundos de etapa/ejercicio/lado y final de
+Cambio. Registrar dispositivo, resolución, distancia y cada resultado; repetir
+los casos fallidos tras ajustar. Esta documentación no acredita esa prueba ni publicación.
+
+Criterios de aceptación de presentación: WCAG 2.2 1.4.1, 1.4.3, 1.4.4,
+1.4.10, 1.4.11, 2.3.1, 2.4.7, 2.5.8 y 4.1.3. Contraste de texto de al menos
+4,5:1 y controles/indicadores de al menos 3:1; foco visible en cada fondo.
+El reloj usa al menos 96 px en vertical y escritorio, 80 px en horizontal bajo;
+ejercicio al menos 32 px (48 px desde 1024 px), lado 28 px (32 px en escritorio)
+y auxiliares 16 px. Los tamaños crecen con texto ampliado; se permite reflow y
+desplazamiento sin truncar. El área principal ocupa al menos 60 % de su grilla
+en escritorio y 50 % en móvil a tamaño normal. La zona de controles no se
+mueve más de 1 px entre etapas o al abrir opciones a igual viewport y zoom.
+La regresión visual incluye los estilos reales de shell y entrenamiento para
+impedir que sus reglas genéricas reduzcan el reloj o las etiquetas. En horizontal
+bajo, actividad y reloj comparten columnas en orden de lectura; se compactan
+espacios de controles y opciones para conservarlos accesibles con texto ampliado.
+
+Durante el foco, el aviso de modo de consulta se conserva dentro del área
+desplazable, sin sumar altura por fuera del temporizador. El ajuste de scroll
+del disclosure solo acompaña el foco de teclado; no mueve acciones bajo un toque.

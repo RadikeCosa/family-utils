@@ -88,6 +88,13 @@ test("HIIT timer previews a preset, records a completed short session and protec
     await page.screenshot({ path: `${visualDir}/run-667x375-${testInfo.project.name}.png` });
     await page.setViewportSize({ width: 390, height: 844 });
   }
+  await page.getByRole("button", { name: "Más opciones", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Terminar y revisar" })).toHaveCount(0);
+  const liveText = await page.getByRole("status").textContent();
+  const progressBeforeOptions = Number(await page.getByRole("progressbar", { name: "Progreso total del entrenamiento" }).getAttribute("value"));
+  await page.clock.runFor(100);
+  expect(Number(await page.getByRole("progressbar", { name: "Progreso total del entrenamiento" }).getAttribute("value"))).toBeGreaterThan(progressBeforeOptions);
+  await expect(page.getByRole("status")).toHaveText(liveText!);
   await page.getByRole("button", { name: "Salir del modo foco" }).click();
   await expect(page.getByRole("button", { name: "Volver al modo foco" })).toBeVisible();
   if (isMobile) await expect(page.getByRole("navigation", { name: "Navegación de la página" })).toBeVisible();

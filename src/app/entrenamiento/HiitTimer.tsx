@@ -3,6 +3,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import type { EntryResponse } from "@/lib/training/diary-client";
 import { createHiitRun, finishHiit, HIIT_PRESETS, hiitCanRegister, hiitCivilDate, hiitTotalMs, pauseHiit, resumeHiit, tickHiit, validateHiitConfig, type HiitConfig, type HiitRun, type HiitSnapshot } from "@/lib/training/hiit";
 import { formatActivityDuration } from "@/lib/training/timing";
+import TimerFocus from "./TimerFocus";
+import { hiitFocus } from "@/lib/training/focus-presentation";
 import DiaryEditor, { type DiaryEditorTarget } from "./DiaryEditor";
 import styles from "./training.module.css";
 
@@ -134,7 +136,15 @@ export default function HiitTimer({ active, timeZone, today, writable, activityF
           {sound && <button type="button" onClick={() => { const Audio = window.AudioContext; if (Audio) { audio.current ??= new Audio(); void audio.current.resume().then(() => tone(audio.current, "start")); } }}>Probar sonido</button>}
         </details>
       </div>
-    </> : view === "run" && display ? <div className={`${styles.hiitRun} ${styles[`hiit-${display.stage}`]}`}>
+    </> : view === "run" && display && focusMode ? <TimerFocus model={hiitFocus(display, config.rounds, duration)}
+      readOnly={!writable} sound={sound} capability={capability} controlRef={pauseControl}
+      onPause={pause} onResume={() => void resume()} onSound={() => setSound(value => !value)}
+      actions={[
+        { label: "Salir del modo foco", onClick: leaveFocusMode },
+        ...(display.paused ? [{ label: "Terminar y revisar", onClick: finishPartial, destructive: true }] : []),
+        { label: "Descartar sesión", onClick: discard, destructive: true },
+      ]}
+    /> : view === "run" && display ? <div className={`${styles.hiitRun} ${styles[`hiit-${display.stage}`]}`}>
       {!focusMode && <div className={styles.hiitSessionBar}><span role="status">{display.paused ? "Sesión pausada" : "Sesión en curso"} · {stage}{display.stage !== "preparation" ? ` · ronda ${display.round} de ${config.rounds}` : ""}</span><button ref={focusControl} type="button" onClick={enterFocusMode}>Volver al modo foco</button></div>}
       <p className={styles.hiitStage}>{stage}</p><p className={styles.hiitClock} aria-live="off">{formatClock(display.remainingMs)}</p><p className={styles.hiitRound}>{display.stage === "preparation" ? "Preparáte" : `Ronda ${display.round} de ${config.rounds}`}</p>
       <p className={styles.hiitAnnouncement} role="status" aria-live="polite" aria-atomic="true">{display.paused ? "Pausado · " : ""}{stage}{display.stage !== "preparation" ? ` · ronda ${display.round} de ${config.rounds}` : ""}{display.nextStage ? ` · después: ${nextLabel}` : " · última etapa"}</p>

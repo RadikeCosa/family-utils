@@ -149,3 +149,12 @@
 .strengthTimer.hiit .hiitControls button:last-child { flex-basis:100%; }
 .strengthTimer button:hover:not(:disabled) { background:#2b3b2e; color:var(--timer-ink); }
 .strengthTimer button.primary:hover:not(:disabled) { background:#c6efc2; color:#111b13; }
+
+/* Only the running focus surface takes over the available viewport. */
+.page:has([data-timer-focus]) { max-width:none; margin:0; padding:0; }
+.page :is(.hiit,.blockTimer):has([data-timer-focus]) { margin:0; padding:0; border:0; border-radius:0; min-height:0; background:transparent; box-shadow:none; }
+.page .hiit:has([data-timer-focus]) > h2,
+.page:has([data-timer-focus]) [data-testid="block-timer-screen"] > h2 { display:none; }
+.page:has([data-timer-focus]) div:has(> [data-testid="block-timer-screen"]) > h2 { display:none; }
+
+.page:has([data-timer-focus]) > [data-timer-readonly-notice] { display:none; }
