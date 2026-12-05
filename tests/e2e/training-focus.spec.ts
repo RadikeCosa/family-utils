@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { build } from "esbuild";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FOCUS_COLORS, type FocusPresentation } from "../../src/lib/training/focus-presentation";
@@ -13,6 +13,15 @@ test.beforeAll(async () => {
   script = await readFile(join(directory,"fixture.js"),"utf8"); css = await readFile(join(directory,"fixture.css"),"utf8");
 });
 test.afterAll(async () => { if (directory) await rm(directory,{recursive:true,force:true}); });
+// Keep isolated focus evidence outside runners that clear their output directory.
+test.afterEach(async ({page}, info) => {
+  if (info.status === info.expectedStatus) return;
+  const destination = `verification-results/focus-diagnostics/${info.project.name}-${info.title.replace(/[^a-zA-Z0-9-]/g, "-")}`;
+  await mkdir(destination, {recursive:true});
+  await page.screenshot({path:`${destination}/failure.png`});
+  const layout = await page.evaluate(() => ({viewport:{width:innerWidth,height:innerHeight,visual:visualViewport ? {width:visualViewport.width,height:visualViewport.height,offsetTop:visualViewport.offsetTop,scale:visualViewport.scale}:null}, elements:[...document.querySelectorAll('[data-testid="timer-focus"], [data-testid="timer-focus"] *')].map(e => ({tag:e.tagName,text:e.textContent?.slice(0,60),className:e.className,rect:e.getBoundingClientRect().toJSON(),font:getComputedStyle(e).font,overflow:getComputedStyle(e).overflow,scrollTop:e.scrollTop}))}));
+  await writeFile(`${destination}/layout.json`,JSON.stringify({errors:info.errors,layout},null,2));
+});
 const viewports = [{width:1366,height:768},{width:1024,height:768},{width:390,height:844},{width:360,height:640},{width:667,height:375}];
 function model(mode: string, stage: FocusPresentation["stage"], paused = false): FocusPresentation {
   const strength = mode === "strength";
