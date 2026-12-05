@@ -13,6 +13,7 @@ export default function TimerFocus({ model, readOnly = false, focused = true, so
   const trigger = useRef<HTMLButtonElement>(null), localControl = useRef<HTMLButtonElement>(null), panelId = useId();
   useEffect(() => { localControl.current?.focus({ preventScroll: true }); }, [model.paused]);
   useImperativeHandle(controlRef, () => localControl.current!, []);
+  const keyboardNavigation = useRef(false);
   const previousEvent = useRef<{ key: string; model: FocusPresentation } | null>(null);
   const status = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -35,7 +36,8 @@ export default function TimerFocus({ model, readOnly = false, focused = true, so
     "--focus-hover": FOCUS_COLORS.hover, "--focus-pressed": FOCUS_COLORS.pressed, "--focus-disabled": FOCUS_COLORS.disabled,
   } as CSSProperties;
   const label = STAGE_LABELS[model.stage];
-  return <section className={styles.focus} style={tokens} data-timer-focus={focused ? model.paused ? "paused" : model.stage : undefined} data-testid="timer-focus" data-stage={model.stage} data-paused={model.paused} aria-label="Sesión del temporizador" onKeyDown={event => {
+  return <section className={styles.focus} style={tokens} data-timer-focus={focused ? model.paused ? "paused" : model.stage : undefined} data-testid="timer-focus" data-stage={model.stage} data-paused={model.paused} aria-label="Sesión del temporizador" onPointerDown={() => { keyboardNavigation.current = false; }} onKeyDown={event => {
+    if (event.key === "Tab") keyboardNavigation.current = true;
     if (event.key === "Escape" && options) { event.preventDefault(); setOptions(false); trigger.current?.focus({ preventScroll: true }); }
   }}>
     <div className={styles.scroll}>
@@ -70,8 +72,14 @@ export default function TimerFocus({ model, readOnly = false, focused = true, so
         <button ref={trigger} type="button" aria-expanded={options} aria-controls={panelId} onClick={() => setOptions(value => !value)}>Más opciones</button>
       </div>
       <div id={panelId} hidden={!options} className={styles.options} onFocus={event => {
-        const target = event.target;
-        if (target.matches(":focus-visible")) queueMicrotask(() => target.scrollIntoView({ block: "center", inline: "nearest" }));
+        const target = event.target, panel = event.currentTarget;
+        // WebKit can resolve :focus-visible after focus. Scroll only this panel,
+        // after layout, and never move an action during a pointer press.
+        requestAnimationFrame(() => {
+          if (!keyboardNavigation.current && !target.matches(":focus-visible")) return;
+          const bounds = target.getBoundingClientRect(), viewport = panel.getBoundingClientRect();
+          panel.scrollTop += bounds.top - viewport.top - (panel.clientHeight - bounds.height) / 2;
+        });
       }}>
         <p>Opciones de la sesión</p>
         {actions.map((action, index) => <div key={action.label} className={action.destructive && !actions[index - 1]?.destructive ? styles.dangerGroup : undefined}>

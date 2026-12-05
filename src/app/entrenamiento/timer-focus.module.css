@@ -54,9 +54,9 @@
 }
 /* Read the activity column first, then its clock: same sequence as the DOM. */
 @media(min-width:640px) and (max-height:430px) {
-  .content:not(.changing) .activity { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr); align-content:center; gap:.25rem .5rem; }
+  .content:not(.changing) .activity { display:grid; grid-template-columns:minmax(0,1fr) max-content; align-content:center; gap:.25rem .5rem; }
   .activity > .caption, .activity > .group, .activity > .exercise, .activity > .side { grid-column:1; }
-  .focus.focus .hiitClock { grid-column:2; grid-row:1/span 4; align-self:center; font-size:clamp(5rem,calc(1rem + 8vw),6rem); }
+  .focus.focus .hiitClock { grid-column:2; grid-row:1/span 4; align-self:center; white-space:nowrap; font-size:clamp(5rem,calc(1rem + 8vw),6rem); }
 }
 @media(max-height:430px) {
   .focus.focus button { padding:8px; }
