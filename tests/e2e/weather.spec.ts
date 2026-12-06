@@ -73,17 +73,18 @@ test("family places: search cancellation, add, personal selection and admin remo
       await route.fulfill({ json: { places: q === "Anterior" ? [{ ...place, name: "Respuesta anterior" }] : [place], truncated: false } }).catch(() => {});
     });
     await page.goto("/clima");
-    const shortcuts = page.getByRole("navigation",{name:"Lugares frecuentes"});
-    await expect(shortcuts.getByRole("button")).toHaveCount(3);
-    await shortcuts.getByRole("button",{name:"Canals",exact:true}).click();
+    const selector = page.getByLabel("Lugar que querés mirar");
+    await expect(selector).toBeVisible();
+    await expect(selector.getByRole("option")).toHaveText(["Neuquén","Canals (Córdoba)","Córdoba capital"]);
+    await selector.selectOption("3862883");
     await expect(page.getByRole("heading",{name:"Canals",exact:true})).toBeVisible();
-    await shortcuts.getByRole("button",{name:"Córdoba capital",exact:true}).click();
+    await selector.selectOption("3860259");
     await expect(page.getByRole("heading",{name:"Córdoba capital",exact:true})).toBeVisible();
     await page.reload();
     await expect(page.getByRole("heading",{name:"Córdoba capital",exact:true})).toBeVisible();
-    await shortcuts.getByRole("button",{name:"Neuquén",exact:true}).focus(); await page.keyboard.press("Enter");
+    await selector.selectOption("3843123");
     await expect(page.getByRole("heading",{name:"Neuquén",exact:true})).toBeVisible();
-    await page.getByText("Cambiar o agregar lugar", { exact: true }).click();
+    await page.getByText("Agregar o administrar lugares", { exact: true }).click();
     const search = page.getByLabel("Buscar una ciudad para agregar");
     await search.fill("Anterior"); await page.waitForRequest("**/api/weather/search?q=Anterior");
     await search.fill("Nueva");
@@ -92,7 +93,7 @@ test("family places: search cancellation, add, personal selection and admin remo
     await page.getByRole("button", { name: /Agregar Ciudad de prueba/ }).click();
     await expect(page.getByRole("heading", { name: "Ciudad de prueba", exact: true })).toBeVisible();
     await expect(page.getByLabel("Lugar que querés mirar")).toHaveValue(String(id));
-    await page.reload(); await page.getByText("Cambiar o agregar lugar", { exact: true }).click();
+    await page.reload(); await page.getByText("Agregar o administrar lugares", { exact: true }).click();
     await expect(page.getByLabel("Lugar que querés mirar")).toHaveValue(String(id));
     await page.getByRole("button", { name: "Volver a Neuquén" }).click();
     await expect(page.getByRole("heading", { name: "Neuquén", exact: true })).toBeVisible();
@@ -135,7 +136,7 @@ test("GPS: consent, client-only coordinates, strict ambiguity and failures prese
   });
   try {
     const response = await page.goto("/clima"); expect(response!.headers()["content-security-policy"]).toContain("connect-src 'self' https://api.bigdatacloud.net");
-    await page.getByText("Cambiar o agregar lugar", { exact: true }).click();
+    await page.getByText("Agregar o administrar lugares", { exact: true }).click();
     await page.getByText("Usar mi ubicación", { exact: true }).click();
     await expect(page.getByText("Para identificar tu localidad, compartiremos tu posición e IP con BigDataCloud.", { exact: true })).toBeVisible();
     expect(providerCalls).toHaveLength(0);

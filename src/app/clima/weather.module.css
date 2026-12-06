@@ -41,9 +41,7 @@
 .places summary { min-height: 44px; padding-block: 12px; cursor: pointer; }
 .places button { margin: 6px; flex-shrink: 0; }
 .sectionTitle { font-size: 1rem; margin: 0; }
-.quickPlaces { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.quickPlaces button { margin: 0; flex: 1 1 auto; font-weight: 600; padding: 10px 8px; font-size: .9rem; }
-.quickPlaces button[aria-pressed="true"] { background: #254f3c; border-color: #254f3c; color: white; }
+.places .placeSelect { margin-top: 12px; min-height: 48px; max-width: 520px; font-weight: 600; }
 .sectionHeading, .updated { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
 .updated { font-size: .85rem; }
 .updated p, .locationContext { margin-block: 6px; }
