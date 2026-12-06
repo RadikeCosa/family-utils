@@ -1,11 +1,8 @@
-import { NextResponse } from "next/server";
-import { getMemberContext } from "@/lib/auth/context";
-import { weatherEnabled } from "@/lib/weather/config";
+import { weatherActor, weatherError, weatherResponse } from "@/lib/weather/http";
+import { selectedPlace } from "@/lib/weather/places-server";
 import { getWeather } from "@/lib/weather/server";
 export const runtime = "nodejs";
 export async function GET(request: Request) {
-  if (!weatherEnabled()) return NextResponse.json({ error: "No disponible." }, { status: 404 });
-  if (!await getMemberContext(request.headers)) return NextResponse.json({ error: "Ingresá a tu familia." }, { status: 401 });
-  try { return NextResponse.json(await getWeather(), { headers: { "Cache-Control": "private, no-store" } }); }
-  catch { return NextResponse.json({ error: "No pudimos consultar el pronóstico. Reintentá en unos minutos." }, { status: 503 }); }
+  try { const actor = await weatherActor(request); return weatherResponse(await getWeather(await selectedPlace(actor))); }
+  catch (error) { return weatherError(error); }
 }

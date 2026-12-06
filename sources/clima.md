@@ -1,6 +1,6 @@
 # Clima: pronóstico para organizar el día
 
-Contrato de la entrega 1. Código preparado no equivale a publicación.
+Contrato de las entregas 1 y 2. Código preparado no equivale a publicación.
 Estado y evidencia fechada en [Entregas](clima-entregas.md).
 
 ## Acceso, presentación y navegación
@@ -92,3 +92,52 @@ autorización explícita y suite completa sobre SHA candidato con main vigente.
 La pantalla también limita a 24 h los datos ya cargados si se pierde conexión;
 401/403/404 retiran el contenido anterior. El componente se reinicia por integrante
 para no retener selección de otra identidad al cambiar de perfil.
+
+## Entrega 2: lugares familiares
+
+### Lugares iniciales y revisión de lectura, 06/12/2026
+
+Por pedido explícito, la entrega 2 incorpora Neuquén, Canals (Córdoba) y Córdoba
+capital para familias existentes y nuevas. Catálogo verificado: 3843123, 3862883
+y 3860259 respectivamente. Los dos últimos usan `America/Argentina/Cordoba`.
+Neuquén continúa seleccionado inicialmente; Canals y Córdoba capital pueden
+retirarse como cualquier lugar familiar por un administrador. No se reponen al
+abrir la pantalla. La migración 0075 aún no publicada siembra catálogo y vínculos
+idempotentes; el trigger incorpora los tres a familias nuevas. No se modifica
+la migración 0074 ya aplicada en producción.
+El sembrado y la instalación del trigger bloquean brevemente escrituras sobre
+familias dentro de la transacción de migración para evitar una familia creada
+entre ambos pasos sin sus lugares iniciales.
+
+La revisión UX conserva el sistema visual y las reglas meteorológicas. Añade
+accesos directos visibles a los tres lugares, resumen rápido con enlaces a
+Lluvia/Viento/Ropa y salto al detalle horario. Explicita mínima/máxima y unidades;
+agrupa temperatura/sensación, probabilidad/mm y sostenido/ráfagas en cuatro
+columnas para lectura móvil. Los cambios de ropa preceden al detalle por franja.
+Explica máxima probabilidad horaria y ráfagas; distingue la consulta anterior
+mientras se actualiza. Quitar un lugar requiere confirmación y permite cancelar.
+
+Revisión basada en jerarquía semántica, foco visible, contraste, controles de
+44 px y lectura sin depender del color. La búsqueda local de patrones de
+divulgación progresiva no dio un resultado específico aplicable; esa decisión
+se basa en la revisión de la pantalla, no en un patrón atribuido a esa búsqueda.
+
+Hasta 20 lugares, incluidos los tres iniciales. Todos agregan y eligen; solo administradores
+quitan. Selección persistida por integrante y sincronizada al consultar, cada
+minuto y al recuperar visibilidad. Cambiarla no modifica la de otra persona.
+Quitar vínculo elimina preferencias afectadas y retorna a Neuquén; conserva caché
+pública compartida. Familias nuevas reciben Neuquén mediante trigger, no al abrir.
+
+Lista/alta/baja: GET/POST/DELETE `/api/weather/places`; selección: PUT
+`/api/weather/selection`, cuerpo `{placeId:number}`. Identidad siempre del actor,
+no de parámetros. Transacción con bloqueo familiar para altas, bajas y selección;
+se revalida integrante activo y rol. FK compuestas impiden cruce familiar.
+No se aceptan nombres o coordenadas aportados por cliente para guardar lugares:
+solo IDs obtenidos del catálogo por servidor.
+
+Buscador: GET `/api/weather/search?q=...`, 3–80 caracteres, 400 ms de espera y
+cancelación/respuestas antiguas ignoradas. Lista con provincia/país. 20 consultas
+externas por minuto e integrante, límite persistente atómico; resultados en caché
+24 h no cuentan. Respuestas con hasta 100 candidatos; si se alcanza ese límite no
+se presume unicidad. Catálogo y caché de búsqueda son públicos compartidos, nunca
+contienen pertenencias o preferencias. Lugares basados en GeoNames, atribuido.
