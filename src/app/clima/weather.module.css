@@ -1,0 +1,28 @@
+.page { max-width: 1180px; margin: auto; padding: 24px 20px max(32px, env(safe-area-inset-bottom)); color: #243b32; }
+.header { margin-bottom: 24px; }
+.header h1 { font-family: var(--font-manrope), sans-serif; font-size: clamp(2rem, 6vw, 3rem); margin: 8px 0; }
+.header h2 { margin-bottom: 4px; }
+.header p { line-height: 1.6; }
+.eyebrow { font-size: .75rem; letter-spacing: .12em; font-weight: 700; }
+.page button, .page select, .page input { min-height: 44px; font: inherit; border: 1px solid #8a9a91; border-radius: 12px; padding: 10px 14px; background: #fffdf8; color: #243b32; }
+.page button { cursor: pointer; }
+.page button:disabled { opacity: .65; cursor: wait; }
+.page button:focus-visible, .page a:focus-visible, .page select:focus-visible, .page input:focus-visible, .tableWrap:focus-visible { outline: 3px solid #315f48; outline-offset: 3px; }
+.days { display: flex; gap: 10px; margin: 24px 0; padding: 4px; overflow-x: auto; }
+.days button { flex: 0 0 142px; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.days button[aria-pressed="true"] { color: #fff; background: #254f3c; border-color: #254f3c; }
+.days span { font-size: .8rem; }
+.summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+.summary section:last-child { grid-column: 1 / -1; }
+.card { background: #fffdf8; border: 1px solid #deded1; border-radius: 20px; padding: 22px; min-width: 0; }
+.card h3 { font-size: 1.25rem; margin-top: 0; }
+.card h4 { margin: 16px 0 6px; }
+.card p { line-height: 1.65; margin: 8px 0; }
+.notice { padding: 16px; border: 1px solid #a47726; border-radius: 12px; background: #fff2d9; line-height: 1.6; }
+.tableWrap { overflow-x: auto; max-width: 100%; }
+.tableWrap table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
+.tableWrap th, .tableWrap td { padding: 12px; border-bottom: 1px solid #deded1; }
+.tableWrap caption { text-align: left; margin-bottom: 12px; }
+.footer { margin-top: 24px; line-height: 1.7; font-size: .85rem; }
+.footer a { color: #254f3c; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 600px) { .summary { grid-template-columns: 1fr; } .page { padding-inline: 16px; } .card { padding: 16px; } }

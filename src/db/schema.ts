@@ -1223,3 +1223,25 @@ export const galleryShareSessions = pgTable("gallery_share_sessions", {
   index("gallery_share_sessions_share_idx").on(t.shareId, t.expiresAt),
   check("gallery_share_sessions_hash", sql`${t.sessionHash} ~ '^[0-9a-f]{64}$'`),
 ]);
+
+// Public forecast data; membership and personal preferences live separately.
+export const weatherPlaces = pgTable("weather_places", {
+  id: integer("id").primaryKey(),
+  name: text("name").notNull(),
+  province: text("province").notNull(),
+  country: text("country").notNull(),
+  countryCode: text("country_code").notNull(),
+  latitude: numeric("latitude").notNull(),
+  longitude: numeric("longitude").notNull(),
+  timezone: text("timezone").notNull(),
+});
+export const weatherCache = pgTable("weather_cache", {
+  key: text("key").primaryKey(),
+  placeId: integer("place_id").notNull().references(() => weatherPlaces.id),
+  payload: jsonb("payload").$type<import("@/lib/weather/types").Forecast>(),
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }),
+  leaseUntil: timestamp("lease_until", { withTimezone: true }),
+  leaseToken: uuid("lease_token"),
+  retryAt: timestamp("retry_at", { withTimezone: true }),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
+});

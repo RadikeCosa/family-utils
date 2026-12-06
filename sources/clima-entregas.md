@@ -1,0 +1,67 @@
+# Clima: entregas y registro operativo
+
+Este documento registra preparación y evidencia, no certifica producción sin
+comprobación fechada. Contrato en [Clima](clima.md).
+
+| Entrega | Alcance | PR / SHA | Migraciones | Banderas | Verificación y estado |
+|---|---|---|---|---|---|
+| 1 | Neuquén, proveedor, caché, reglas y pantalla | [PR #116](https://github.com/RadikeCosa/family-utils/pull/116) | 0074_weather_forecast | WEATHER_ENABLED=false | Preparado; CI final en curso; no publicado |
+| 2 | Lugares familiares y selección personal | Pendiente | Aditiva pendiente | WEATHER_ENABLED | Pendiente |
+| 3 | Ubicación actual opcional | Pendiente | Sin migración prevista | WEATHER_GEOLOCATION_ENABLED=false | Pendiente |
+
+## Preparación: 5 de diciembre de 2026
+
+Trabajo aislado de la rama de temporizadores; no modifica sus archivos pendientes.
+Datos de proveedor públicos, ensayos familiares exclusivamente ficticios.
+Neuquén confirmado por catálogo 3843123. Probabilidades válidas 168/168.
+Calibración real disponible 21/11–04/12: 6/14 días sobre 25/40; se conserva.
+Ropa: mediana fija, justificada por tarde cálida del 28/10. JSON y procedencia
+en `tests/fixtures/weather/README.md`.
+
+### Pendientes
+
+- Revisión estacional del viento: otra estación, 14 días completos, mismo criterio.
+- Producción: antes de pedir autorización, registrar candidato, main vigente,
+  suite completa, destino, migraciones, recuperación y evidencia privada sin secretos.
+- Tras autorización: aplicar migración aditiva, publicar, humo con bandera autorizada,
+  registrar fecha/hora de Argentina, PR/SHA, CI, despliegue y resultado.
+- Si se autoriza solo despliegue, registrar «desplegado, bandera apagada» y mantener
+  aquí el paso final de activación pendiente de autorización.
+
+## Criterio de cierre por entrega
+
+PR integrado, migración aplicada si corresponde, humo productivo con banderas en
+estado autorizado, contrato/variables/proveedores actualizados, ramas propias
+locales/remotas eliminadas y árbol limpio sin tocar trabajo ajeno. Sin permiso
+productivo: preparado, pendiente de autorización; no terminado. La entrega 3 puede
+ser descartada expresamente sin afectar las anteriores. Conservar publicaciones
+anteriores como entradas fechadas, no reemplazarlas por afirmaciones actuales.
+
+### Verificación local de entrega 1
+
+PostgreSQL 18 exclusivo en loopback, base `champions_test`; migración aplicada y
+65 hashes verificados. Tipos, lint y build aprobados durante preparación.
+26 pruebas de reglas/caché/navegación, una integración de rutas y tres recorridos
+móviles (Chromium iPhone/Android y WebKit iPhone) aprobados, sin omisiones.
+Axe detectó enlaces de atribución sin subrayar: corregido y verificado.
+WebKit se ensaya en imagen Playwright instalada porque al host le faltan libs.
+La evidencia completa de CI y el SHA se registran en el PR antes de producción.
+
+### Cierre de preparación de entrega 1
+
+Se añadieron casos de medianoche (ocho días almacenados, siete visibles),
+vencimiento local de 24 h sin conexión, episodios de varios días, probabilidad
+vacía y cantidades pequeñas sin probabilidad. La pantalla se reinicia por
+integrante y retira el pronóstico al perder acceso. Pruebas de reglas/caché y
+preflight: 25 aprobadas. Recorridos móviles finales de la entrega 1 aprobados.
+
+La suite completa local anterior a estos últimos ajustes aprobó todos los grupos
+sin omisiones; no sustituye la suite completa del SHA candidato actualizado.
+CI debe aprobar el candidato final y la ejecución manual previa a producción.
+
+Recuperación preparada: respaldo privado restaurado con PostgreSQL 18.7 aislado;
+no se usó producción como fixture. El código desplegado 9e8c42b funciona con el
+esquema ampliado usando datos ficticios. Ensayo desde 64 migraciones con filas
+ficticias existentes e históricas: ambas migraciones conservan datos y relaciones.
+El control previo también reconoce versiones empaquetadas de pg_dump; se corrigió
+su parser anterior y se cubrieron salidas upstream, Ubuntu y Debian.
