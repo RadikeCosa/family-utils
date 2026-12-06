@@ -56,7 +56,14 @@ test("weather real routes: flag, membership, persisted cache and stale fallback"
       return { status: r.status, value: await r.json() };
     }
     const owner = { cookie, id: member.id };
-    assert.deepEqual((await req(owner, "places")).value.places.map(p => p.id), [3843123], "new-family trigger seeds Neuquén");
+    assert.deepEqual((await req(owner, "places")).value.places.map(p => p.id), [3843123,3862883,3860259], "new-family trigger seeds all three defaults");
+    assert.equal((await req(owner, "selection", "PUT", { placeId: 3862883 })).value.selectedId, 3862883);
+    assert.equal((await req(peer, "places")).value.selectedId, 3843123, "default place selections remain personal");
+    assert.equal((await req(peer, "selection", "PUT", { placeId: 3862883 })).value.selectedId, 3862883);
+    assert.equal((await req(owner, "places", "DELETE", { placeId: 3862883 })).status, 200);
+    assert.equal((await req(peer, "places")).value.selectedId, 3843123, "removing a default place restores Neuquén");
+    assert.equal((await req(owner, "places", "POST", { placeId: 3862883 })).status, 200);
+    assert.equal((await req(owner, "selection", "PUT", { placeId: 3843123 })).value.selectedId, 3843123);
     for (let n = 0; n < 21; n++) {
       const id = 1900000000 + n; placeIds.push(id);
       await pool.query("insert into weather_places(id,name,province,country,country_code,latitude,longitude,timezone) values($1,$2,'Fixture province','Fixture country','AR',-38,-68,'America/Argentina/Salta')", [id, `Fixture city ${n}`]);
@@ -76,7 +83,7 @@ test("weather real routes: flag, membership, persisted cache and stale fallback"
     assert.equal((await req(peer, "places")).value.selectedId, 3843123);
     assert.equal((await pool.query("select key from weather_cache where place_id=$1", [id])).rowCount, 1, "removing family link retains shared cache");
     const adds = await Promise.all(placeIds.map(placeId => req(owner, "places", "POST", { placeId })));
-    assert.equal(adds.filter(r => r.status === 200).length, 19); assert.equal(adds.filter(r => r.status === 409).length, 2);
+    assert.equal(adds.filter(r => r.status === 200).length, 17); assert.equal(adds.filter(r => r.status === 409).length, 4);
     const list = (await req(owner, "places")).value; assert.equal(list.places.length, 20);
     const linkedId = list.places.find(p => p.id !== 3843123).id;
     assert.equal((await req(owner, "places", "POST", { placeId: linkedId })).status, 200, "duplicate allowed at maximum without increasing count");

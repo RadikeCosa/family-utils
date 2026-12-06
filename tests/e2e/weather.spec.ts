@@ -15,24 +15,34 @@ test.beforeEach(async ({ page, baseURL }) => {
   await pool.query("insert into member_devices(member_id,auth_user_id) values($1,$2)", [member.id, userId]);
   const forecast = normalizeForecast(JSON.parse(readFileSync(new URL("../fixtures/weather/neuquen-live-unix.json", import.meta.url), "utf8")));
   const delta = Math.floor(Date.now() / 3600000) * 3600 - forecast.hours[0].time; forecast.hours.forEach(h => h.time += delta);
-  await pool.query("insert into weather_cache(key,place_id,payload,fetched_at) values('open-meteo:v1:3843123',3843123,$1::jsonb,now()) on conflict(key) do update set payload=$1::jsonb,fetched_at=now(),lease_token=NULL,lease_until=NULL,retry_at=NULL", [JSON.stringify(forecast)]);
+  for (const id of [3843123,3862883,3860259]) await pool.query("insert into weather_cache(key,place_id,payload,fetched_at) values($1,$2,$3::jsonb,now()) on conflict(key) do update set payload=$3::jsonb,fetched_at=now(),lease_token=NULL,lease_until=NULL,retry_at=NULL", [`open-meteo:v1:${id}`,id,JSON.stringify(forecast)]);
 });
 test.afterEach(async () => {
   if (!pool) return;
   await pool.query("delete from families where id=$1", [familyId]); await pool.query('delete from "user" where id=$1', [userId]);
-  await pool.query("delete from weather_cache where key='open-meteo:v1:3843123'"); await pool.end();
+  await pool.query("delete from weather_cache where place_id=ANY($1::int[])",[[3843123,3862883,3860259]]); await pool.end();
 });
 test("weather mobile: seven days, history, keyboard, stale state and accessible summary", async ({ page }, testInfo) => {
   await page.clock.install({ time: new Date() });
   await page.goto("/clima");
   await expect(page.getByRole("heading", { name: "Lo que queda de hoy" })).toBeVisible();
+  await page.screenshot({path:testInfo.outputPath("clima-hoy.png"),fullPage:false});
   const days = page.getByRole("navigation", { name: "Elegir día del pronóstico" }).getByRole("button");
   await expect(days).toHaveCount(7);
   await days.nth(1).click(); await expect(page).toHaveURL(/fecha=/);
   await page.goBack(); await expect(page.getByRole("heading", { name: "Lo que queda de hoy" })).toBeVisible();
   await days.nth(2).focus(); await page.keyboard.press("Enter"); await expect(days.nth(2)).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("navigation",{name:"Resumen rápido del día"}).getByRole("link").nth(2).click();
+  await expect(page).toHaveURL(/#clothes-title$/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  const originalViewport = page.viewportSize()!;
+  for (const width of [360,390,768,1024,1440]) {
+    await page.setViewportSize({width,height:900});
+    expect(await page.getByRole("region",{name:"Detalle horario desplazable"}).evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+    await page.screenshot({path:testInfo.outputPath(`clima-${width}.png`),fullPage:true});
+  }
+  await page.setViewportSize(originalViewport);
   await page.screenshot({ path: testInfo.outputPath("clima.png"), fullPage: true });
   await pool.query("update weather_cache set fetched_at=now()-interval '4 hours',retry_at=now()+interval '5 minutes' where key='open-meteo:v1:3843123'");
   await page.getByRole("button", { name: "Volver a consultar" }).click(); await expect(page.getByRole("status")).toContainText("Datos desactualizados");
@@ -56,7 +66,18 @@ test("family places: search cancellation, add, personal selection and admin remo
       if (q === "Anterior") await new Promise(r => setTimeout(r, 900));
       await route.fulfill({ json: { places: q === "Anterior" ? [{ ...place, name: "Respuesta anterior" }] : [place], truncated: false } }).catch(() => {});
     });
-    await page.goto("/clima"); await page.getByText("Cambiar o agregar lugar", { exact: true }).click();
+    await page.goto("/clima");
+    const shortcuts = page.getByRole("navigation",{name:"Lugares frecuentes"});
+    await expect(shortcuts.getByRole("button")).toHaveCount(3);
+    await shortcuts.getByRole("button",{name:"Canals",exact:true}).click();
+    await expect(page.getByRole("heading",{name:"Canals",exact:true})).toBeVisible();
+    await shortcuts.getByRole("button",{name:"Córdoba capital",exact:true}).click();
+    await expect(page.getByRole("heading",{name:"Córdoba capital",exact:true})).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("heading",{name:"Córdoba capital",exact:true})).toBeVisible();
+    await shortcuts.getByRole("button",{name:"Neuquén",exact:true}).focus(); await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading",{name:"Neuquén",exact:true})).toBeVisible();
+    await page.getByText("Cambiar o agregar lugar", { exact: true }).click();
     const search = page.getByLabel("Buscar una ciudad para agregar");
     await search.fill("Anterior"); await page.waitForRequest("**/api/weather/search?q=Anterior");
     await search.fill("Nueva");
@@ -68,10 +89,14 @@ test("family places: search cancellation, add, personal selection and admin remo
     await page.reload(); await page.getByText("Cambiar o agregar lugar", { exact: true }).click();
     await expect(page.getByLabel("Lugar que querés mirar")).toHaveValue(String(id));
     await page.getByRole("button", { name: "Volver a Neuquén" }).click();
-    await expect(page.getByRole("heading", { name: "Ciudad de Neuquén", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Neuquén", exact: true })).toBeVisible();
     await page.getByText("Administrar lugares", { exact: true }).click();
+    page.once("dialog",dialog=>dialog.dismiss());
     await page.getByRole("button", { name: "Quitar Ciudad de prueba de la familia" }).click();
-    await expect(page.getByLabel("Lugar que querés mirar").getByRole("option")).toHaveCount(1);
+    await expect(page.getByLabel("Lugar que querés mirar").getByRole("option")).toHaveCount(4);
+    page.once("dialog",dialog=>dialog.accept());
+    await page.getByRole("button", { name: "Quitar Ciudad de prueba de la familia" }).click();
+    await expect(page.getByLabel("Lugar que querés mirar").getByRole("option")).toHaveCount(3);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   } finally {
     await pool.query("delete from weather_preferences where place_id=$1", [id]);

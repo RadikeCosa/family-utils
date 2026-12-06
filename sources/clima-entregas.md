@@ -88,6 +88,14 @@ Rama propia `codex/clima-1` eliminada local y remotamente; copia aislada limpia.
 El trabajo pendiente de temporizadores permanece intacto. Esta entrada resuelve
 el pendiente de humo de la entrada de publicación anterior.
 
+### Segundo control de entrega 1: 6 de diciembre de 2026, 18:01 Argentina
+
+La suite completa de `main` posterior al merge terminó correctamente:
+[CI 47698375687](https://github.com/RadikeCosa/family-utils/actions/runs/47698375687),
+SHA `f9828e5401dce5e698ce09d0850f717766745968`. Resuelve el pendiente de
+comprobación automática registrado a las 17:35. La primera entrega permanece
+publicada y habilitada; las revisiones de las siguientes aún no están publicadas.
+
 ### Cierre de preparación de entrega 1
 
 Se añadieron casos de medianoche (ocho días almacenados, siete visibles),
@@ -119,3 +127,28 @@ Validación de entrega 2: migraciones y 66 hashes aprobados en PostgreSQL 18
 aislado exclusivo; rutas reales comprueban aislamiento, rol, eliminación,
 preferencias, límite de 20 bajo concurrencia y 429 del buscador. Seis recorridos
 Chromium/WebKit con axe aprobados, incluida cancelación de búsqueda.
+
+### Ampliación solicitada: 6 de diciembre de 2026
+
+Se agregan Canals (Córdoba) y Córdoba capital como lugares iniciales junto a
+Neuquén. IDs, coordenadas y zonas verificadas contra respuestas reales del
+catálogo guardadas sin editar. La migración 0075 todavía no aplicada en producción
+se amplía para sembrar los tres lugares en familias existentes y nuevas. La
+migración 0074 publicada permanece intacta; selección inicial y retorno: Neuquén.
+
+Revisión UX/UI: accesos directos a los tres lugares, resumen rápido y enlaces
+a cada recomendación, cambios de ropa antes de sus detalles, explicación de
+porcentajes/ráfagas y tabla horaria agrupada legible en teléfono. Confirmación
+al quitar un lugar. Sin dependencias nuevas ni cambios en umbrales o proveedor.
+Esta revisión invalida como candidato final la suite de `2c9a10c`; debe acreditar
+su propio SHA actualizado antes de pedir autorización de publicación.
+
+Verificación de esta ampliación: tipos, lint, build y 66 hashes de migración
+aprobados. 23 pruebas de reglas/catálogo/rutas y seis recorridos móviles
+Chromium/WebKit aprobados sin omisiones, con axe, teclado y capturas en 360,
+390, 768, 1024 y 1440 px. La tabla horaria no requiere desplazamiento horizontal
+en esas anchuras. Se verificó elegir Canals/Córdoba capital, persistir selección,
+cancelar una eliminación y volver a Neuquén. Ensayo desde esquema 65 con familias
+y tareas ficticias existentes e históricas: tres lugares por familia, trigger
+para nuevas familias, idempotencia y aislamiento aprobados. Sin escrituras
+productivas para esta ampliación.
