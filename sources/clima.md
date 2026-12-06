@@ -105,6 +105,9 @@ retirarse como cualquier lugar familiar por un administrador. No se reponen al
 abrir la pantalla. La migración 0075 aún no publicada siembra catálogo y vínculos
 idempotentes; el trigger incorpora los tres a familias nuevas. No se modifica
 la migración 0074 ya aplicada en producción.
+El sembrado y la instalación del trigger bloquean brevemente escrituras sobre
+familias dentro de la transacción de migración para evitar una familia creada
+entre ambos pasos sin sus lugares iniciales.
 
 La revisión UX conserva el sistema visual y las reglas meteorológicas. Añade
 accesos directos visibles a los tres lugares, resumen rápido con enlaces a
