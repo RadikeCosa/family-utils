@@ -5,7 +5,7 @@ comprobación fechada. Contrato en [Clima](clima.md).
 
 | Entrega | Alcance | PR / SHA | Migraciones | Banderas | Verificación y estado |
 |---|---|---|---|---|---|
-| 1 | Neuquén, proveedor, caché, reglas y pantalla | [PR #116](https://github.com/RadikeCosa/family-utils/pull/116), producción `f9828e5401dce5e698ce09d0850f717766745968` | 0074_weather_forecast aplicada | WEATHER_ENABLED=true | Desplegado y habilitado; humo autenticado pendiente |
+| 1 | Neuquén, proveedor, caché, reglas y pantalla | [PR #116](https://github.com/RadikeCosa/family-utils/pull/116), producción `f9828e5401dce5e698ce09d0850f717766745968` | 0074_weather_forecast aplicada | WEATHER_ENABLED=true | Desplegado y habilitado; humo autenticado aprobado |
 | 2 | Lugares familiares y selección personal | [PR #117](https://github.com/RadikeCosa/family-utils/pull/117) | 0075_weather_family_places | WEATHER_ENABLED | Preparado; CI final en curso; no publicado |
 | 3 | Ubicación actual opcional | Pendiente | Sin migración prevista | WEATHER_GEOLOCATION_ENABLED=false | Pendiente |
 
@@ -75,6 +75,18 @@ Recuperación: rollback de Vercel al despliegue previo
 `WEATHER_ENABLED` y redesplegar. No borrar tablas ni restaurar toda la base por
 una incidencia de presentación. Las entregas 2 y 3 no están publicadas ni
 autorizadas para producción.
+
+### Prueba autenticada: 6 de diciembre de 2026, 17:38 Argentina
+
+Sesión iniciada por la persona usuaria en el navegador integrado. Pronóstico
+real de Neuquén cargado, siete días disponibles, consulta de hoy limitada a las
+horas restantes y detalle del día siguiente comprobados. Se verificaron resumen
+de precipitación en el séptimo día, episodios entre fechas, viento, ropa por
+franjas y regreso a Hoy. Consulta exitosa conservada en caché a las 17:36.
+No se agregaron familias ficticias ni se modificaron datos personales para el humo.
+Rama propia `codex/clima-1` eliminada local y remotamente; copia aislada limpia.
+El trabajo pendiente de temporizadores permanece intacto. Esta entrada resuelve
+el pendiente de humo de la entrada de publicación anterior.
 
 ### Cierre de preparación de entrega 1
 
