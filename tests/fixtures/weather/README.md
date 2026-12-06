@@ -27,6 +27,20 @@ hora del ensayo: esa alineación es sintética, no una respuesta real nueva.
 
 Datos: [Open-Meteo](https://open-meteo.com/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
+## Lugares iniciales, 06/12/2026
+
+Respuestas íntegras del catálogo, `countryCode=AR&count=100&language=es`:
+
+- `canals-geocoding.json`: búsqueda `name=Canals`, id 3862883, Canals,
+  Provincia de Córdoba, -33.56224/-62.88509, `America/Argentina/Cordoba`.
+- `cordoba-geocoding.json`: búsqueda `name=C%C3%B3rdoba`, id 3860259,
+  Córdoba, Departamento de Capital, -31.40648/-64.18853,
+  `America/Argentina/Cordoba`. En pantalla se rotula «Córdoba capital».
+
+Endpoint: `https://geocoding-api.open-meteo.com/v1/search`. No se editaron datos
+ni se utilizaron coordenadas privadas. Los tres lugares cuentan dentro del máximo
+de 20; Neuquén sigue siendo la selección inicial y el retorno predeterminado.
+
 ## Catálogo argentino para ubicación actual (entrega 3)
 
 `argentina-catalog.json`: diez respuestas reales del buscador, fecha y URL completas

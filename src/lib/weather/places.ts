@@ -26,3 +26,6 @@ export function parsePlace(value: unknown): WeatherPlace {
   const countryCode = text("country_code"); if (!/^[A-Z]{2}$/.test(countryCode)) throw new Error("Invalid country");
   return { id: placeId(p.id), name: text("name"), province: text("admin1", true), country: text("country"), countryCode, latitude: p.latitude, longitude: p.longitude, timezone };
 }
+export function placeLabel(place: { id: number; name: string }) {
+  return place.id === 3843123 ? "Neuquén" : place.id === 3860259 ? "Córdoba capital" : place.name;
+}
