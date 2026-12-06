@@ -6,7 +6,7 @@ comprobación fechada. Contrato en [Clima](clima.md).
 | Entrega | Alcance | PR / SHA | Migraciones | Banderas | Verificación y estado |
 |---|---|---|---|---|---|
 | 1 | Neuquén, proveedor, caché, reglas y pantalla | [PR #116](https://github.com/RadikeCosa/family-utils/pull/116), producción `f9828e5401dce5e698ce09d0850f717766745968` | 0074_weather_forecast aplicada | WEATHER_ENABLED=true | Desplegado y habilitado; humo autenticado aprobado |
-| 2 | Lugares familiares y selección personal | [PR #117](https://github.com/RadikeCosa/family-utils/pull/117), producción `a476738ddc6e5ee558cde641e48e8cf49243964d` | 0075_weather_family_places aplicada | WEATHER_ENABLED=true | Desplegado y habilitado; humo autenticado aprobado |
+| 2 | Lugares familiares y selección personal | [PR #117](https://github.com/RadikeCosa/family-utils/pull/117), seguimiento [#119](https://github.com/RadikeCosa/family-utils/pull/119), producción `70e299ff8a350e8262a261f3b7300f091e0fdd88` | 0075_weather_family_places aplicada | WEATHER_ENABLED=true | Desplegado y habilitado; humo autenticado aprobado |
 | 3 | Ubicación actual opcional | [PR #118](https://github.com/RadikeCosa/family-utils/pull/118) | Sin migración | WEATHER_GEOLOCATION_ENABLED=false | Preparado; CI final en curso; no publicado |
 
 ## Preparación: 5 de diciembre de 2026
@@ -213,3 +213,38 @@ La persona usuaria pidió un modo de elección más común: desplegable en lugar
 de accesos directos. El seguimiento de la misma revisión UX cambia el control
 por un select nativo visible. Conserva los tres lugares, preferencias y permisos;
 «Agregar o administrar lugares» queda separado. Sin migración ni nuevas banderas.
+
+## Segundo control de entrega 2: 6 de diciembre de 2026, 19:34 Argentina
+
+[CI completo de main 47708468180](https://github.com/RadikeCosa/family-utils/actions/runs/47708468180)
+aprobado para `a476738ddc6e5ee558cde641e48e8cf49243964d`. Resuelve el
+pendiente del registro de publicación de las 19:12; se conserva esa evidencia.
+
+## Seguimiento del selector: 6 de diciembre de 2026, 19:50 Argentina
+
+[PR #119](https://github.com/RadikeCosa/family-utils/pull/119) integrado tras la
+autorización explícita del chat para publicarlo. El intento anterior fue rechazado
+por revisión automática por requerir autorización separada; no se usaron otras
+vías. La nueva autorización precedió al merge.
+
+Candidato `03ab6c05e83452c601174c82f47d37b1ae37766c`, main previo
+`a476738ddc6e5ee558cde641e48e8cf49243964d`.
+[Suite completa previa](https://github.com/RadikeCosa/family-utils/actions/runs/47709406664):
+1.014 pruebas aprobadas sin fallos ni omisiones.
+[CI requerido del PR](https://github.com/RadikeCosa/family-utils/actions/runs/47709403621)
+aprobado; preflight code revalidado antes del merge. Sin migración ni cambios de
+banderas: WEATHER_ENABLED=true, ubicación actual no publicada.
+
+SHA productivo `70e299ff8a350e8262a261f3b7300f091e0fdd88`.
+[Despliegue READY](https://vercel.com/radikecosas-projects/family-utils/76VpqUD2PHWX2UeTVh73ZcZJ8Nu6).
+Humo autenticado aprobado: select nativo visible sin abrir una sección, tres
+opciones iniciales, pronósticos reales de Canals y Córdoba capital, persistencia
+al recargar y restauración de lugar/fecha originales. No se agregaron ni quitaron
+lugares reales para probar. Captura privada del selector en producción.
+Rama `codex/clima-selector` eliminada local y remotamente; copias limpias,
+trabajo pendiente de temporizadores preservado.
+
+[CI posterior de main](https://github.com/RadikeCosa/family-utils/actions/runs/47712202048)
+en curso al registrar este seguimiento. Recuperación: rollback a
+`dpl_5kBkdAk5V71Cb4CrBBrMZrubJzWA`, sin restaurar datos ni retirar tablas.
+La entrega 3 sigue preparada y sin autorización de publicación.
