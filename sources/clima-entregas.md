@@ -5,7 +5,7 @@ comprobación fechada. Contrato en [Clima](clima.md).
 
 | Entrega | Alcance | PR / SHA | Migraciones | Banderas | Verificación y estado |
 |---|---|---|---|---|---|
-| 1 | Neuquén, proveedor, caché, reglas y pantalla | [PR #116](https://github.com/RadikeCosa/family-utils/pull/116) | 0074_weather_forecast | WEATHER_ENABLED=false | Preparado; CI final en curso; no publicado |
+| 1 | Neuquén, proveedor, caché, reglas y pantalla | [PR #116](https://github.com/RadikeCosa/family-utils/pull/116), producción `f9828e5401dce5e698ce09d0850f717766745968` | 0074_weather_forecast aplicada | WEATHER_ENABLED=true | Desplegado y habilitado; humo autenticado aprobado |
 | 2 | Lugares familiares y selección personal | [PR #117](https://github.com/RadikeCosa/family-utils/pull/117) | 0075_weather_family_places | WEATHER_ENABLED | Preparado; CI final en curso; no publicado |
 | 3 | Ubicación actual opcional | [PR #118](https://github.com/RadikeCosa/family-utils/pull/118) | Sin migración | WEATHER_GEOLOCATION_ENABLED=false | Preparado; CI final en curso; no publicado |
 
@@ -46,6 +46,47 @@ móviles (Chromium iPhone/Android y WebKit iPhone) aprobados, sin omisiones.
 Axe detectó enlaces de atribución sin subrayar: corregido y verificado.
 WebKit se ensaya en imagen Playwright instalada porque al host le faltan libs.
 La evidencia completa de CI y el SHA se registran en el PR antes de producción.
+
+## Publicación de entrega 1: 6 de diciembre de 2026, 17:35 Argentina
+
+Autorización explícita en el chat para migrar, integrar #116 y habilitar Clima.
+Candidato `6db50fa66849ee309c532ac4e5470640a734ec7a`, main previo
+`9e8c42b0ce77d6a78c7fe41f80549ac74e6886d6`.
+[Suite completa previa](https://github.com/RadikeCosa/family-utils/actions/runs/47542570235):
+1.008 pruebas aprobadas, sin omisiones. Control previo aprobado el 06/12/2026;
+respaldo privado renovado y restaurado en PostgreSQL 18.7 aislado. No se utilizó
+producción como fixture.
+
+Destino: Neon `green-meadow-92440811`, rama `br-lucky-bird-b5jop51y`, `neondb`;
+Vercel proyecto Family Utils. Migración `0074_weather_forecast` aplicada antes
+del merge; 65 migraciones y hashes verificados, Neuquén sembrado confirmado.
+SHA integrado/productivo `f9828e5401dce5e698ce09d0850f717766745968`.
+[Despliegue READY](https://vercel.com/radikecosas-projects/family-utils/DFRkyr6gcXbKa9rYYmEgzmATS1b7).
+`WEATHER_ENABLED=true` exclusivamente en producción; GPS permanece ausente/apagado.
+
+Prueba humo sin sesión: `/api/weather` devuelve 401 y `/clima` redirige a
+`/acceso` con respuesta privada no cacheable. Falta prueba autenticada del
+pronóstico: el navegador integrado no tiene sesión. No se declara cerrado ese
+paso. [CI completo posterior del main](https://github.com/RadikeCosa/family-utils/actions/runs/47698375687)
+en curso al registrar esta entrada. Los resultados posteriores se añaden fechados.
+
+Recuperación: rollback de Vercel al despliegue previo
+`dpl_5MKGmKgyJsDE6LLfbxo9zBwtNyPz`, compatible con tablas aditivas, o apagar
+`WEATHER_ENABLED` y redesplegar. No borrar tablas ni restaurar toda la base por
+una incidencia de presentación. Las entregas 2 y 3 no están publicadas ni
+autorizadas para producción.
+
+### Prueba autenticada: 6 de diciembre de 2026, 17:38 Argentina
+
+Sesión iniciada por la persona usuaria en el navegador integrado. Pronóstico
+real de Neuquén cargado, siete días disponibles, consulta de hoy limitada a las
+horas restantes y detalle del día siguiente comprobados. Se verificaron resumen
+de precipitación en el séptimo día, episodios entre fechas, viento, ropa por
+franjas y regreso a Hoy. Consulta exitosa conservada en caché a las 17:36.
+No se agregaron familias ficticias ni se modificaron datos personales para el humo.
+Rama propia `codex/clima-1` eliminada local y remotamente; copia aislada limpia.
+El trabajo pendiente de temporizadores permanece intacto. Esta entrada resuelve
+el pendiente de humo de la entrada de publicación anterior.
 
 ### Cierre de preparación de entrega 1
 
