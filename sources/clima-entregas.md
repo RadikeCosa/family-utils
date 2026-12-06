@@ -6,7 +6,7 @@ comprobación fechada. Contrato en [Clima](clima.md).
 | Entrega | Alcance | PR / SHA | Migraciones | Banderas | Verificación y estado |
 |---|---|---|---|---|---|
 | 1 | Neuquén, proveedor, caché, reglas y pantalla | [PR #116](https://github.com/RadikeCosa/family-utils/pull/116), producción `f9828e5401dce5e698ce09d0850f717766745968` | 0074_weather_forecast aplicada | WEATHER_ENABLED=true | Desplegado y habilitado; humo autenticado aprobado |
-| 2 | Lugares familiares y selección personal | [PR #117](https://github.com/RadikeCosa/family-utils/pull/117) | 0075_weather_family_places | WEATHER_ENABLED | Preparado; CI final en curso; no publicado |
+| 2 | Lugares familiares y selección personal | [PR #117](https://github.com/RadikeCosa/family-utils/pull/117), producción `a476738ddc6e5ee558cde641e48e8cf49243964d` | 0075_weather_family_places aplicada | WEATHER_ENABLED=true | Desplegado y habilitado; humo autenticado aprobado |
 | 3 | Ubicación actual opcional | Pendiente | Sin migración prevista | WEATHER_GEOLOCATION_ENABLED=false | Pendiente |
 
 ## Preparación: 5 de diciembre de 2026
@@ -152,3 +152,39 @@ cancelar una eliminación y volver a Neuquén. Ensayo desde esquema 65 con famil
 y tareas ficticias existentes e históricas: tres lugares por familia, trigger
 para nuevas familias, idempotencia y aislamiento aprobados. Sin escrituras
 productivas para esta ampliación.
+
+## Publicación de entrega 2: 6 de diciembre de 2026, 19:12 Argentina
+
+Autorización explícita en el chat para aplicar 0075 y publicar #117. Candidato
+`62c61fb5a8682f6c47bb9610243c92272793bdf5`, main previo
+`f9828e5401dce5e698ce09d0850f717766745968`.
+[Suite completa previa](https://github.com/RadikeCosa/family-utils/actions/runs/47702096956):
+1.014 pruebas aprobadas, sin fallos ni omisiones. Control requerido del PR también
+aprobado. Preflight de solo lectura revalidado antes de aplicar la migración.
+Respaldo privado restaurado en PostgreSQL 18.7 aislado; código anterior compatible
+con esquema ampliado y ensayos sintéticos de conservación/concurrencia aprobados.
+
+Destino: Neon `green-meadow-92440811`, rama `br-lucky-bird-b5jop51y`, `neondb`;
+Vercel proyecto Family Utils. Migración 0075 aplicada antes del merge, 66 hashes
+verificados y tres lugares presentes en todas las familias. SHA productivo
+`a476738ddc6e5ee558cde641e48e8cf49243964d`.
+[Despliegue READY](https://vercel.com/radikecosas-projects/family-utils/5kBkdAk5V71Cb4CrBBrMZrubJzWA).
+WEATHER_ENABLED permanece true; no se habilita ubicación actual.
+
+Humo autenticado: tres lugares visibles, pronósticos reales de Canals y Córdoba
+capital con siete días, regreso a Neuquén y detalle horario/recomendaciones
+verificados. Sin sesión, GET de lugares devuelve 401. Se restauró la navegación
+que estaba abierta al terminar la prueba. No se crearon familias ni se quitaron
+lugares reales. Rama `codex/clima-2` eliminada local y remotamente; copias limpias
+sin tocar el trabajo de temporizadores. [CI posterior de main](https://github.com/RadikeCosa/family-utils/actions/runs/47708468180)
+en curso al registrar la publicación; añadir resultado posterior fechado.
+
+Recuperación: rollback a `dpl_DFRkyr6gcXbKa9rYYmEgzmATS1b7`, compatible con
+el esquema aditivo, o apagar WEATHER_ENABLED y redesplegar; conservar tablas.
+
+### Ajuste de interacción durante la publicación
+
+La persona usuaria pidió un modo de elección más común: desplegable en lugar
+de accesos directos. El seguimiento de la misma revisión UX cambia el control
+por un select nativo visible. Conserva los tres lugares, preferencias y permisos;
+«Agregar o administrar lugares» queda separado. Sin migración ni nuevas banderas.
