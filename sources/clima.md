@@ -110,7 +110,7 @@ familias dentro de la transacción de migración para evitar una familia creada
 entre ambos pasos sin sus lugares iniciales.
 
 La revisión UX conserva el sistema visual y las reglas meteorológicas. Añade
-accesos directos visibles a los tres lugares, resumen rápido con enlaces a
+un desplegable nativo siempre visible con los lugares familiares, resumen rápido con enlaces a
 Lluvia/Viento/Ropa y salto al detalle horario. Explicita mínima/máxima y unidades;
 agrupa temperatura/sensación, probabilidad/mm y sostenido/ráfagas en cuatro
 columnas para lectura móvil. Los cambios de ropa preceden al detalle por franja.
