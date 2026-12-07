@@ -552,7 +552,7 @@ no se usa almacenamiento local ni producción como fixture.
 
 ### Ensayo y recuperación
 
-Migración `0074_training_timer_configurations` aditiva. Ensayar en PostgreSQL 18
+Migración `0076_training_timer_configurations` aditiva. Ensayar en PostgreSQL 18
 local aislado con perfiles ficticios; verificar carreras de cupo/deduplicación,
 retención, conflictos y privacidad, además del recorrido móvil y teclado.
 Rollback: volver al código anterior conservando las cinco tablas nuevas y sus

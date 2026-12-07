@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { evaluatePreflight } from "../scripts/preflight-publicacion.mjs";
+import { evaluatePreflight, postgresDumpMajor } from "../scripts/preflight-publicacion.mjs";
+
+test("pg_dump version detection accepts upstream and distribution package suffixes", () => {
+  for (const version of ["pg_dump (PostgreSQL) 18.7", "pg_dump (PostgreSQL) 18.6 (Ubuntu 18.6-1.pgdg24.04+2)", "pg_dump (PostgreSQL) 18.7 (Debian 18.7-1.pgdg13+5)"]) {
+    assert.equal(postgresDumpMajor(version), 18);
+  }
+  assert.equal(postgresDumpMajor("pg_dump (PostgreSQL) 17.12 (Debian package)"), 17);
+  for (const invalid of [null, "", "psql (PostgreSQL) 18.7", "pg_dump (PostgreSQL) unknown"]) assert.equal(postgresDumpMajor(invalid), 0);
+});
 
 const candidate = "a".repeat(40), deployed = "b".repeat(40), main = "c".repeat(40);
 function input(overrides = {}) {

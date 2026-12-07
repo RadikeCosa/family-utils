@@ -1,6 +1,7 @@
 import { unifiedUIEnabled } from "@/lib/navigation/config";
 import AppIcon from "@/components/platform/AppIcon";
 import Experience from "@/components/platform/Experience";
+import { weatherEnabled } from "@/lib/weather/config";
 import { recipesEnabled } from "@/lib/recipes/config";
 import Link from "next/link";
 import { libraryEnabled } from "@/lib/library/config";
@@ -71,6 +72,7 @@ function Home() {
             <span className={styles.cardCopy}>Organizá tus rutinas y registrá cómo te fue.</span>
             <span className={styles.cardArrow}>Entrenar <span aria-hidden="true">→</span></span>
           </Link>}
+          {weatherEnabled() && <Link className={styles.appCard} href="/clima" aria-label="Abrir Clima"><span className={`${styles.appIcon} ${styles.mint}`} aria-hidden="true"><AppIcon id="weather" /></span><span className={styles.cardTitle}>Clima</span><span className={styles.cardCopy}>Lluvia, viento y qué ponerse para organizar el día.</span><span className={styles.cardArrow}>Consultar →</span></Link>}
           <Link className={styles.appCard} href="/cocina" aria-label="Abrir Conversor de cocina">
             <span className={`${styles.appIcon} ${styles.peach}`} aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M5 3h14v18H5zM8 7h8M8 11h2m4 0h2m-8 4h2m4 0h2m-8 3h2m4 0h2" /></svg></span>
             <span className={styles.cardTitle}>Conversor de cocina</span>

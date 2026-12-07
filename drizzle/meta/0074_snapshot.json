@@ -1,5 +1,5 @@
 {
-  "id": "bf2c240d-6a79-4fff-b461-6d0d01594a68",
+  "id": "0dce2da6-4c1a-4d45-a1d1-b1d234e8b4ac",
   "prevId": "ad688fd1-9472-41fe-a4e1-967d4f550938",
   "version": "7",
   "dialect": "postgresql",
@@ -11041,229 +11041,71 @@
       },
       "isRLSEnabled": false
     },
-    "public.training_timer_drafts": {
-      "name": "training_timer_drafts",
+    "public.weather_cache": {
+      "name": "weather_cache",
       "schema": "",
       "columns": {
-        "owner_member_id": {
-          "name": "owner_member_id",
-          "type": "uuid",
+        "key": {
+          "name": "key",
+          "type": "text",
           "primaryKey": true,
           "notNull": true
         },
-        "family_id": {
-          "name": "family_id",
-          "type": "uuid",
+        "place_id": {
+          "name": "place_id",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true
         },
-        "config": {
-          "name": "config",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source_saved": {
-          "name": "source_saved",
+        "payload": {
+          "name": "payload",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },
-        "version": {
-          "name": "version",
-          "type": "integer",
+        "fetched_at": {
+          "name": "fetched_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "training_timer_drafts_owner_member_id_family_id_members_id_family_id_fk": {
-          "name": "training_timer_drafts_owner_member_id_family_id_members_id_family_id_fk",
-          "tableFrom": "training_timer_drafts",
-          "tableTo": "members",
-          "columnsFrom": [
-            "owner_member_id",
-            "family_id"
-          ],
-          "columnsTo": [
-            "id",
-            "family_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "training_timer_draft_version": {
-          "name": "training_timer_draft_version",
-          "value": "\"training_timer_drafts\".\"version\">0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.training_timer_operations": {
-      "name": "training_timer_operations",
-      "schema": "",
-      "columns": {
-        "owner_member_id": {
-          "name": "owner_member_id",
+          "notNull": false
+        },
+        "lease_until": {
+          "name": "lease_until",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lease_token": {
+          "name": "lease_token",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
-        "family_id": {
-          "name": "family_id",
-          "type": "uuid",
+        "retry_at": {
+          "name": "retry_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
-        "operation_id": {
-          "name": "operation_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fingerprint": {
-          "name": "fingerprint",
-          "type": "varchar(64)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "accepted_at": {
-          "name": "accepted_at",
+        "last_used_at": {
+          "name": "last_used_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
         }
       },
-      "indexes": {
-        "training_timer_operation_unique": {
-          "name": "training_timer_operation_unique",
-          "columns": [
-            {
-              "expression": "owner_member_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "operation_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "training_timer_operation_expiry_idx": {
-          "name": "training_timer_operation_expiry_idx",
-          "columns": [
-            {
-              "expression": "owner_member_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "family_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "accepted_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "training_timer_operations_owner_member_id_family_id_members_id_family_id_fk": {
-          "name": "training_timer_operations_owner_member_id_family_id_members_id_family_id_fk",
-          "tableFrom": "training_timer_operations",
-          "tableTo": "members",
-          "columnsFrom": [
-            "owner_member_id",
-            "family_id"
-          ],
-          "columnsTo": [
-            "id",
-            "family_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "training_timer_operation_hash": {
-          "name": "training_timer_operation_hash",
-          "value": "\"training_timer_operations\".\"fingerprint\" ~ '^[0-9a-f]{64}$'"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.training_timer_preferences": {
-      "name": "training_timer_preferences",
-      "schema": "",
-      "columns": {
-        "owner_member_id": {
-          "name": "owner_member_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "family_id": {
-          "name": "family_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "mode": {
-          "name": "mode",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'hiit'"
-        },
-        "sound": {
-          "name": "sound",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        }
-      },
       "indexes": {},
       "foreignKeys": {
-        "training_timer_preferences_owner_member_id_family_id_members_id_family_id_fk": {
-          "name": "training_timer_preferences_owner_member_id_family_id_members_id_family_id_fk",
-          "tableFrom": "training_timer_preferences",
-          "tableTo": "members",
+        "weather_cache_place_id_weather_places_id_fk": {
+          "name": "weather_cache_place_id_weather_places_id_fk",
+          "tableFrom": "weather_cache",
+          "tableTo": "weather_places",
           "columnsFrom": [
-            "owner_member_id",
-            "family_id"
+            "place_id"
           ],
           "columnsTo": [
-            "id",
-            "family_id"
+            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -11272,172 +11114,17 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "training_timer_mode": {
-          "name": "training_timer_mode",
-          "value": "\"training_timer_preferences\".\"mode\" IN ('hiit','blocks','strength')"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.training_timer_recent": {
-      "name": "training_timer_recent",
+    "public.weather_places": {
+      "name": "weather_places",
       "schema": "",
       "columns": {
         "id": {
           "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "owner_member_id": {
-          "name": "owner_member_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "family_id": {
-          "name": "family_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "config": {
-          "name": "config",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "schema_version": {
-          "name": "schema_version",
           "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fingerprint": {
-          "name": "fingerprint",
-          "type": "varchar(64)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "used_at": {
-          "name": "used_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "training_timer_recent_fingerprint_unique": {
-          "name": "training_timer_recent_fingerprint_unique",
-          "columns": [
-            {
-              "expression": "owner_member_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "fingerprint",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "training_timer_recent_page_idx": {
-          "name": "training_timer_recent_page_idx",
-          "columns": [
-            {
-              "expression": "owner_member_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "family_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "used_at",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "training_timer_recent_owner_member_id_family_id_members_id_family_id_fk": {
-          "name": "training_timer_recent_owner_member_id_family_id_members_id_family_id_fk",
-          "tableFrom": "training_timer_recent",
-          "tableTo": "members",
-          "columnsFrom": [
-            "owner_member_id",
-            "family_id"
-          ],
-          "columnsTo": [
-            "id",
-            "family_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "training_timer_recent_schema": {
-          "name": "training_timer_recent_schema",
-          "value": "\"training_timer_recent\".\"schema_version\">0"
-        },
-        "training_timer_recent_hash": {
-          "name": "training_timer_recent_hash",
-          "value": "\"training_timer_recent\".\"fingerprint\" ~ '^[0-9a-f]{64}$'"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.training_timer_saved": {
-      "name": "training_timer_saved",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
           "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "owner_member_id": {
-          "name": "owner_member_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "family_id": {
-          "name": "family_id",
-          "type": "uuid",
-          "primaryKey": false,
           "notNull": true
         },
         "name": {
@@ -11446,92 +11133,49 @@
           "primaryKey": false,
           "notNull": true
         },
-        "config": {
-          "name": "config",
-          "type": "jsonb",
+        "province": {
+          "name": "province",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "version": {
-          "name": "version",
-          "type": "integer",
+        "country": {
+          "name": "country",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true,
-          "default": 1
+          "notNull": true
         },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
+        "country_code": {
+          "name": "country_code",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
+          "notNull": true
+        },
+        "latitude": {
+          "name": "latitude",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "longitude": {
+          "name": "longitude",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "timezone": {
+          "name": "timezone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
         }
       },
-      "indexes": {
-        "training_timer_saved_page_idx": {
-          "name": "training_timer_saved_page_idx",
-          "columns": [
-            {
-              "expression": "owner_member_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "family_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "training_timer_saved_owner_member_id_family_id_members_id_family_id_fk": {
-          "name": "training_timer_saved_owner_member_id_family_id_members_id_family_id_fk",
-          "tableFrom": "training_timer_saved",
-          "tableTo": "members",
-          "columnsFrom": [
-            "owner_member_id",
-            "family_id"
-          ],
-          "columnsTo": [
-            "id",
-            "family_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
+      "indexes": {},
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "training_timer_saved_version": {
-          "name": "training_timer_saved_version",
-          "value": "\"training_timer_saved\".\"version\">0"
-        },
-        "training_timer_saved_name": {
-          "name": "training_timer_saved_name",
-          "value": "char_length(btrim(\"training_timer_saved\".\"name\")) BETWEEN 1 AND 120"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     }
   },
