@@ -1223,3 +1223,37 @@ export const galleryShareSessions = pgTable("gallery_share_sessions", {
   index("gallery_share_sessions_share_idx").on(t.shareId, t.expiresAt),
   check("gallery_share_sessions_hash", sql`${t.sessionHash} ~ '^[0-9a-f]{64}$'`),
 ]);
+
+// Personal timer configuration, independent of diary entries and routine snapshots.
+export const trainingTimerPreferences = pgTable("training_timer_preferences", {
+  ownerMemberId: uuid("owner_member_id").primaryKey(), familyId: uuid("family_id").notNull(),
+  mode: text("mode").$type<import("@/lib/training/timer-config").TimerMode>().notNull().default("hiit"), sound: boolean("sound").notNull().default(true),
+}, t => [foreignKey({ columns: [t.ownerMemberId, t.familyId], foreignColumns: [members.id, members.familyId] }), check("training_timer_mode", sql`${t.mode} IN ('hiit','blocks','strength')`)]);
+export const trainingTimerDrafts = pgTable("training_timer_drafts", {
+  ownerMemberId: uuid("owner_member_id").primaryKey(), familyId: uuid("family_id").notNull(),
+  config: jsonb("config").$type<import("@/lib/training/timer-config").BlockTimerDraftConfig>().notNull(),
+  // Deliberately not a foreign key: deleting a saved circuit must preserve drafts.
+  sourceSaved: jsonb("source_saved").$type<import("@/lib/training/timer-config").TimerSource>(),
+  version: integer("version").notNull().default(1),
+}, t => [foreignKey({ columns: [t.ownerMemberId, t.familyId], foreignColumns: [members.id, members.familyId] }), check("training_timer_draft_version", sql`${t.version}>0`)]);
+export const trainingTimerSaved = pgTable("training_timer_saved", {
+  id: uuid("id").primaryKey().defaultRandom(), ownerMemberId: uuid("owner_member_id").notNull(), familyId: uuid("family_id").notNull(),
+  name: text("name").notNull(), config: jsonb("config").$type<import("@/lib/training/block-timer").BlockTimerConfig>().notNull(),
+  version: integer("version").notNull().default(1), updatedAt: updatedAt(),
+}, t => [foreignKey({ columns: [t.ownerMemberId, t.familyId], foreignColumns: [members.id, members.familyId] }),
+  index("training_timer_saved_page_idx").on(t.ownerMemberId, t.familyId, t.updatedAt.desc(), t.id.desc()),
+  check("training_timer_saved_version", sql`${t.version}>0`), check("training_timer_saved_name", sql`char_length(btrim(${t.name})) BETWEEN 1 AND 120`)]);
+export const trainingTimerRecent = pgTable("training_timer_recent", {
+  id: uuid("id").primaryKey().defaultRandom(), ownerMemberId: uuid("owner_member_id").notNull(), familyId: uuid("family_id").notNull(),
+  config: jsonb("config").$type<import("@/lib/training/block-timer").BlockTimerConfig>().notNull(), schemaVersion: integer("schema_version").notNull(),
+  fingerprint: varchar("fingerprint", { length: 64 }).notNull(), usedAt: timestamp("used_at", { withTimezone: true }).notNull().defaultNow(),
+}, t => [foreignKey({ columns: [t.ownerMemberId, t.familyId], foreignColumns: [members.id, members.familyId] }),
+  uniqueIndex("training_timer_recent_fingerprint_unique").on(t.ownerMemberId, t.fingerprint),
+  index("training_timer_recent_page_idx").on(t.ownerMemberId, t.familyId, t.usedAt.desc(), t.id.desc()),
+  check("training_timer_recent_schema", sql`${t.schemaVersion}>0`), check("training_timer_recent_hash", sql`${t.fingerprint} ~ '^[0-9a-f]{64}$'`)]);
+export const trainingTimerOperations = pgTable("training_timer_operations", {
+  ownerMemberId: uuid("owner_member_id").notNull(), familyId: uuid("family_id").notNull(), operationId: uuid("operation_id").notNull(),
+  fingerprint: varchar("fingerprint", { length: 64 }).notNull(), acceptedAt: timestamp("accepted_at", { withTimezone: true }).notNull().defaultNow(),
+}, t => [foreignKey({ columns: [t.ownerMemberId, t.familyId], foreignColumns: [members.id, members.familyId] }),
+  uniqueIndex("training_timer_operation_unique").on(t.ownerMemberId, t.operationId), index("training_timer_operation_expiry_idx").on(t.ownerMemberId, t.familyId, t.acceptedAt),
+  check("training_timer_operation_hash", sql`${t.fingerprint} ~ '^[0-9a-f]{64}$'`)]);

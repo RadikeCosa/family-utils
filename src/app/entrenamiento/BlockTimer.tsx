@@ -1,7 +1,11 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTimerConfiguration } from "./useTimerConfiguration";
+import TimerLibrary from "./TimerLibrary";
+import type { TimerClient } from "@/lib/training/timer-client";
+import { normalizeTimerName } from "@/lib/training/timer-config";
 import type { EntryResponse } from "@/lib/training/diary-client";
-import { blockDiaryText, createBlockRun, finishBlockRun, generateBlockPhases, INITIAL_BLOCK_CONFIG, pauseBlockRun, resumeBlockRun, tickBlockRun, validateBlockTimer, type BlockRun, type BlockSnapshot, type BlockTimerConfig } from "@/lib/training/block-timer";
+import { blockDiaryText, createBlockRun, finishBlockRun, generateBlockPhases, pauseBlockRun, resumeBlockRun, tickBlockRun, validateBlockTimer, type BlockRun, type BlockSnapshot } from "@/lib/training/block-timer";
 import { hiitCivilDate } from "@/lib/training/hiit";
 import { formatActivityDuration } from "@/lib/training/timing";
 import TimerFocus from "./TimerFocus";
@@ -9,7 +13,7 @@ import { blockFocus } from "@/lib/training/focus-presentation";
 import DiaryEditor, { type DiaryEditorTarget } from "./DiaryEditor";
 import styles from "./training.module.css";
 
-type Props = { active: boolean; timeZone: string; today: string; writable: boolean; activityFormEnabled: boolean; onSaved: (entry: EntryResponse["item"]) => void; onUncertainChange: (uncertain: boolean) => void; onExit: () => void; onSwitchToHiit: () => void };
+type Props = { client: TimerClient; active: boolean; timeZone: string; today: string; writable: boolean; activityFormEnabled: boolean; onSaved: (entry: EntryResponse["item"]) => void; onUncertainChange: (uncertain: boolean) => void; onExit: () => void; onSwitchToHiit: () => void };
 function formatClock(ms: number) { const seconds = Math.ceil(ms / 1000); return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`; }
 function tone(context: AudioContext | null, kind: string) {
   if (!context || context.state !== "running") return;
@@ -17,18 +21,20 @@ function tone(context: AudioContext | null, kind: string) {
   oscillator.frequency.value = kind === "finish" ? 880 : kind === "rest" ? 440 : 660; gain.gain.value = .08;
   oscillator.start(); oscillator.stop(context.currentTime + (kind === "finish" ? .32 : .12));
 }
-export default function BlockTimer({ active, timeZone, today, writable, activityFormEnabled, onSaved, onUncertainChange, onExit, onSwitchToHiit }: Props) {
-  const [config, setConfig] = useState<BlockTimerConfig>(() => structuredClone(INITIAL_BLOCK_CONFIG));
+export default function BlockTimer({ client, active, timeZone, today, writable, activityFormEnabled, onSaved, onUncertainChange, onExit, onSwitchToHiit }: Props) {
+  const { state, config, setConfig, sound, setSound } = useTimerConfiguration(client);
+  const setupTitle = useRef<HTMLHeadingElement>(null);
+  const [saveUncertain, setSaveUncertain] = useState(false);
   const [view, setView] = useState<"setup" | "run" | "summary">("setup"), [display, setDisplay] = useState<BlockSnapshot | null>(null);
-  const [sound, setSound] = useState(true), [capability, setCapability] = useState(""), [editor, setEditor] = useState<DiaryEditorTarget | null>(null), [registered, setRegistered] = useState<{ id: string; date: string } | null>(null), [editorError, setEditorError] = useState("");
+  const [capability, setCapability] = useState(""), [editor, setEditor] = useState<DiaryEditorTarget | null>(null), [registered, setRegistered] = useState<{ id: string; date: string } | null>(null), [editorError, setEditorError] = useState("");
   const run = useRef<BlockRun | null>(null), timer = useRef<number | null>(null), audio = useRef<AudioContext | null>(null), wake = useRef<WakeLockSentinel | null>(null), soundRef = useRef(sound), summaryKey = useRef<string | null>(null), sessionDate = useRef<string | null>(null), opener = useRef<HTMLElement | null>(null), uncertain = useRef(false), title = useRef<HTMLHeadingElement>(null), latestPause = useRef<() => void>(() => {}), activeHref = useRef("");
-  const errors = validateBlockTimer(config), globalErrors = errors.filter(error => error.field === "blocks" || (error.field === "rounds" && error.message.includes("cuatro horas"))), phases = generateBlockPhases(config), totalMs = phases.reduce((sum, phase) => sum + phase.durationMs, 0), inProgress = view === "run", unsavedSummary = view === "summary" && !registered;
+  const errors = useMemo(() => validateBlockTimer(config), [config]), globalErrors = errors.filter(error => error.field === "blocks" || (error.field === "rounds" && error.message.includes("cuatro horas"))), phases = useMemo(() => generateBlockPhases(config), [config]), totalMs = phases.reduce((sum, phase) => sum + phase.durationMs, 0), inProgress = view === "run", unsavedSummary = view === "summary" && !registered;
   useEffect(() => { soundRef.current = sound; }, [sound]);
   useEffect(() => { if (view === "summary") title.current?.focus(); }, [view]);
   useEffect(() => { if (active) activeHref.current = location.href; }, [active]);
-  useEffect(() => { if (!active && run.current && !registered) { stopTicker(); releaseWake(); run.current = null; setDisplay(null); setEditor(null); setView("setup"); summaryKey.current = null; sessionDate.current = null; } }, [active, registered]);
   function stopTicker() { if (timer.current !== null) window.clearInterval(timer.current); timer.current = null; }
   function releaseWake() { void wake.current?.release().catch(() => {}); wake.current = null; }
+  useEffect(() => { if (!active && run.current && !registered) { stopTicker(); releaseWake(); run.current = null; setDisplay(null); setEditor(null); setView("setup"); summaryKey.current = null; sessionDate.current = null; } }, [active, registered]);
   function play(kind: string) { if (soundRef.current) tone(audio.current, kind); }
   async function acquireWake() {
     try { if (!("wakeLock" in navigator)) throw new Error(); wake.current = await navigator.wakeLock.request("screen"); setCapability(""); wake.current.addEventListener("release", () => { if (run.current && !run.current.paused) setCapability("La pantalla puede apagarse; el temporizador sigue visible."); }); }
@@ -44,12 +50,13 @@ export default function BlockTimer({ active, timeZone, today, writable, activity
     if (next.complete) complete(next);
   }
   function start() {
-    if (errors.length) return;
-    const normalized = { ...config, blocks: config.blocks.map(block => ({ ...block, name: block.name.trim() })) };
+    if (errors.length || !state.ready) return;
+    const normalized = { ...config, blocks: config.blocks.map(block => ({ ...block, name: normalizeTimerName(block.name) })) };
     setConfig(normalized);
     sessionDate.current = null; summaryKey.current = null;
     try { run.current = createBlockRun(normalized, performance.now()); }
     catch (failure) { setEditorError((failure as Error).message); return; }
+    client.recordUse(normalized);
     setEditorError(""); setRegistered(null);
     const initial = tickBlockRun(run.current, performance.now(), Date.now()); setDisplay(initial); setView("run");
     const Audio = window.AudioContext;
@@ -58,7 +65,7 @@ export default function BlockTimer({ active, timeZone, today, writable, activity
     void acquireWake(); timer.current = window.setInterval(sample, 100);
   }
   function pause() { if (!run.current) return; const next = pauseBlockRun(run.current, performance.now(), Date.now()); setDisplay(next); stopTicker(); releaseWake(); }
-  latestPause.current = pause;
+  useEffect(() => { latestPause.current = pause; });
   async function resume() {
     if (!run.current) return;
     try { if (audio.current?.state === "suspended") await audio.current.resume(); } catch { setCapability("El sonido no está disponible; podés seguir con la pantalla."); }
@@ -82,7 +89,7 @@ export default function BlockTimer({ active, timeZone, today, writable, activity
     setEditor({ mode: "create", date: sessionDate.current, destination: "result", initialContent: { title: "Entrenamiento por bloques", text, durationSeconds: Math.floor((display.workMs + display.restMs) / 1000) }, operationKey: summaryKey.current });
   }
   function saved(entry: EntryResponse["item"]) { setRegistered({ id: entry.id, date: entry.date }); setEditor(null); setEditorError(""); onSaved(entry); }
-  function uncertainChange(value: boolean) { uncertain.current = value; onUncertainChange(value); setEditorError(value ? "El guardado no se confirmó. Reintentá la misma operación antes de salir del formulario." : ""); }
+  function uncertainChange(value: boolean) { uncertain.current = value; setSaveUncertain(value); onUncertainChange(value); setEditorError(value ? "El guardado no se confirmó. Reintentá la misma operación antes de salir del formulario." : ""); }
   useEffect(() => () => { stopTicker(); releaseWake(); void audio.current?.close().catch(() => {}); }, []);
   useEffect(() => {
     if (!active || (!inProgress && !unsavedSummary)) return;
@@ -101,9 +108,12 @@ export default function BlockTimer({ active, timeZone, today, writable, activity
 
 
   return <div className={`${styles.blockTimer} ${view === "run" ? styles.hiit : ""}`} data-testid="block-timer-screen" data-focus-mode={view === "run" ? "true" : undefined}>
+    {view !== "setup" && state.pendingUses > 0 && state.error && <p aria-live="polite">{state.error} <button type="button" onClick={() => client.retryUses()}>Reintentar recientes</button></p>}
     {editorError && <p role="alert" className={styles.error}>{editorError}</p>}
     {editor ? <DiaryEditor key={`blocks-${editor.operationKey}`} target={editor} today={today} activityFormEnabled={activityFormEnabled} onClose={() => { setEditor(null); requestAnimationFrame(() => opener.current?.focus()); }} onSaved={saved} onUncertainChange={uncertainChange} /> : view === "setup" ? <form aria-label="Configuración del circuito" aria-describedby={globalErrors.length ? "block-global-errors" : undefined} onSubmit={event => { event.preventDefault(); start(); }}>
-      <h3>Por bloques</h3>
+      <h3 ref={setupTitle} tabIndex={-1}>Por bloques</h3>
+      <TimerLibrary client={client} valid={errors.length === 0} focusEditor={() => setupTitle.current?.focus()} />
+      <fieldset disabled={!state.ready} className={styles.timerEditor}>
       <div className={styles.actions}><button type="button" onClick={onSwitchToHiit}>Volver a HIIT</button></div>
       <p className={styles.notice}>Armá tu circuito. Los nombres pueden repetirse; el cambio se inserta entre los bloques que se ejecuten.</p>
       <div className={styles.actions}><button type="button" onClick={() => setConfig(value => ({ ...value, blocks: [...value.blocks, { name: `Ejercicio ${value.blocks.length + 1}`, kind: "work", durationSeconds: 300 }] }))} disabled={config.blocks.length >= 50}>Agregar bloque</button></div>
@@ -115,7 +125,7 @@ export default function BlockTimer({ active, timeZone, today, writable, activity
             {nameError && <p className={styles.fieldError} id={`block-name-error-${index}`}>{nameError.message}</p>}
             <div className={styles.blockTimerFields}>
               <label>Tipo<select value={block.kind} onChange={event => setConfig(value => ({ ...value, blocks: value.blocks.map((item, itemIndex) => itemIndex === index ? { ...item, kind: event.target.value as "work" | "rest" } : item) }))}><option value="work">Trabajo</option><option value="rest">Descanso</option></select></label>
-              <label>Duración (segundos)<input type="number" inputMode="numeric" min={1} max={3600} step={1} value={block.durationSeconds} aria-label={`Duración del bloque ${index + 1} (segundos)`} aria-invalid={!!durationError} aria-describedby={durationError ? `block-duration-error-${index}` : undefined} onChange={event => { const durationSeconds = event.target.value === "" ? 0 : Number(event.target.value); setConfig(value => ({ ...value, blocks: value.blocks.map((item, itemIndex) => itemIndex === index ? { ...item, durationSeconds } : item) })); }} /></label>
+              <label>Duración (segundos)<input type="number" inputMode="numeric" min={1} max={3600} step={1} value={block.durationSeconds || ""} aria-label={`Duración del bloque ${index + 1} (segundos)`} aria-invalid={!!durationError} aria-describedby={durationError ? `block-duration-error-${index}` : undefined} onChange={event => { const durationSeconds = event.target.value === "" ? 0 : Number(event.target.value); setConfig(value => ({ ...value, blocks: value.blocks.map((item, itemIndex) => itemIndex === index ? { ...item, durationSeconds } : item) })); }} /></label>
             </div>
             {durationError && <p className={styles.fieldError} id={`block-duration-error-${index}`}>{durationError.message}</p>}
             <div className={styles.actions}><button type="button" aria-label={`Subir bloque ${index + 1}`} disabled={index === 0} onClick={() => setConfig(value => { const blocks = [...value.blocks]; [blocks[index - 1], blocks[index]] = [blocks[index], blocks[index - 1]]; return { ...value, blocks }; })}>Subir</button><button type="button" aria-label={`Bajar bloque ${index + 1}`} disabled={index === config.blocks.length - 1} onClick={() => setConfig(value => { const blocks = [...value.blocks]; [blocks[index + 1], blocks[index]] = [blocks[index], blocks[index + 1]]; return { ...value, blocks }; })}>Bajar</button><button type="button" disabled={config.blocks.length <= 1} onClick={() => setConfig(value => ({ ...value, blocks: value.blocks.filter((_, itemIndex) => itemIndex !== index) }))}>Eliminar</button></div>
@@ -124,8 +134,8 @@ export default function BlockTimer({ active, timeZone, today, writable, activity
       </div>
       {globalErrors.length > 0 && <div className={styles.error} id="block-global-errors" role="alert"><p>Revisá la configuración del circuito:</p><ul>{globalErrors.map(error => <li key={error.message}>{error.message}</li>)}</ul></div>}
       <div className={styles.row}>
-        <label>Vueltas<input type="number" min={1} max={100} step={1} value={config.rounds} aria-invalid={errors.some(error => error.field === "rounds")} aria-describedby={errors.some(error => error.field === "rounds") ? "rounds-error" : undefined} onChange={event => setConfig(value => ({ ...value, rounds: event.target.value === "" ? 0 : Number(event.target.value) }))} /></label>
-        <label>Cambio (segundos)<input type="number" min={0} max={60} step={1} value={config.changeSeconds} aria-invalid={errors.some(error => error.field === "changeSeconds")} aria-describedby={errors.some(error => error.field === "changeSeconds") ? "change-error" : undefined} onChange={event => setConfig(value => ({ ...value, changeSeconds: event.target.value === "" ? -1 : Number(event.target.value) }))} /></label>
+        <label>Vueltas<input type="number" min={1} max={100} step={1} value={config.rounds || ""} aria-invalid={errors.some(error => error.field === "rounds")} aria-describedby={errors.some(error => error.field === "rounds") ? "rounds-error" : undefined} onChange={event => setConfig(value => ({ ...value, rounds: event.target.value === "" ? 0 : Number(event.target.value) }))} /></label>
+        <label>Cambio (segundos)<input type="number" min={0} max={60} step={1} value={config.changeSeconds < 0 ? "" : config.changeSeconds} aria-invalid={errors.some(error => error.field === "changeSeconds")} aria-describedby={errors.some(error => error.field === "changeSeconds") ? "change-error" : undefined} onChange={event => setConfig(value => ({ ...value, changeSeconds: event.target.value === "" ? -1 : Number(event.target.value) }))} /></label>
       </div>
       {errors.find(error => error.field === "rounds") && <p className={styles.fieldError} id="rounds-error">{errors.find(error => error.field === "rounds")?.message}</p>}
       {errors.find(error => error.field === "changeSeconds") && <p className={styles.fieldError} id="change-error">{errors.find(error => error.field === "changeSeconds")?.message}</p>}
@@ -134,15 +144,16 @@ export default function BlockTimer({ active, timeZone, today, writable, activity
       <p className={styles.notice}>Duración prevista: {formatClock(totalMs)}</p>
       <label className={styles.nextDay}><input type="checkbox" checked={sound} onChange={event => setSound(event.target.checked)} /> Avisos sonoros</label>
       {sound && <button type="button" onClick={() => { const Audio = window.AudioContext; if (Audio) { audio.current ??= new Audio(); void audio.current.resume().then(() => tone(audio.current, "start")); } }}>Probar sonido</button>}
-      <button type="submit" className={styles.primary} disabled={errors.length > 0}>Iniciar circuito</button>
+      <button type="submit" className={styles.primary} disabled={errors.length > 0 || !state.ready}>Iniciar circuito</button>
+      </fieldset>
     </form> : view === "run" && display ? <TimerFocus
-      model={blockFocus(display, run.current?.phases ?? [], config.rounds, false)}
+      model={blockFocus(display, phases, config.rounds, false)}
       readOnly={!writable} sound={sound} capability={capability}
       onPause={pause} onResume={() => void resume()} onSound={() => setSound(value => !value)}
       actions={[
         { label: "Terminar y revisar", onClick: finishPartial },
         { label: "Descartar", onClick: discard, destructive: true },
-        { label: "Descartar y cambiar a HIIT", onClick: switchToHiit, destructive: true, disabled: uncertain.current },
+        { label: "Descartar y cambiar a HIIT", onClick: switchToHiit, destructive: true, disabled: saveUncertain },
       ]}
     /> : display ? <div className={styles.card}>
       <h3 tabIndex={-1} ref={title}>{display.complete ? "Circuito completo" : "Circuito parcial"}</h3>
@@ -152,7 +163,7 @@ export default function BlockTimer({ active, timeZone, today, writable, activity
       <p>Cambios: {formatActivityDuration(Math.floor(display.changeMs / 1000))} · pausas: {formatActivityDuration(Math.floor(display.pausedMs / 1000))}</p>
       {!writable && <p className={styles.notice}>Modo de consulta: podés revisar el resumen, pero no registrar en el diario.</p>}
       {display.workMs < 1000 && <p className={styles.muted}>Completá al menos un segundo de trabajo para registrar la sesión.</p>}
-      {registered ? <><p role="status">Sesión registrada en el diario. <a href={`/entrenamiento?${new URLSearchParams({ fecha: registered.date, detalle: registered.id })}`}>Ver en mi diario</a> <button type="button" onClick={() => { setView("setup"); setRegistered(null); setDisplay(null); run.current = null; }}>Cerrar</button></p><button type="button" onClick={switchToHiit}>Cambiar a HIIT</button></> : <div className={styles.actions}><button type="button" className={styles.primary} disabled={!writable || display.workMs < 1000} onClick={openDiary}>Registrar en mi diario</button><button type="button" onClick={start}>Repetir</button><button type="button" onClick={() => { if (!uncertain.current && window.confirm("¿Cerrar el resumen? La sesión sin registrar se descartará.")) { setView("setup"); setDisplay(null); run.current = null; summaryKey.current = null; sessionDate.current = null; } }}>Cerrar</button><button type="button" onClick={switchToHiit} disabled={uncertain.current}>Descartar y cambiar a HIIT</button></div>}
+      {registered ? <><p role="status">Sesión registrada en el diario. <a href={`/entrenamiento?${new URLSearchParams({ fecha: registered.date, detalle: registered.id })}`}>Ver en mi diario</a> <button type="button" onClick={() => { setView("setup"); setRegistered(null); setDisplay(null); run.current = null; }}>Cerrar</button></p><button type="button" onClick={switchToHiit}>Cambiar a HIIT</button></> : <div className={styles.actions}><button type="button" className={styles.primary} disabled={!writable || display.workMs < 1000} onClick={openDiary}>Registrar en mi diario</button><button type="button" onClick={start}>Repetir</button><button type="button" onClick={() => { if (!uncertain.current && window.confirm("¿Cerrar el resumen? La sesión sin registrar se descartará.")) { setView("setup"); setDisplay(null); run.current = null; summaryKey.current = null; sessionDate.current = null; } }}>Cerrar</button><button type="button" onClick={switchToHiit} disabled={saveUncertain}>Descartar y cambiar a HIIT</button></div>}
     </div> : null}
   </div>;
 }

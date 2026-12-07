@@ -123,6 +123,12 @@ test("Por bloques permite revisar el resumen pero bloquea el registro en modo de
   const readOnlyServer = await diaryServer(db.url, false, true, true, true);
   try {
     await openBlockTimer(page, context, readOnlyServer);
+    await expect(page.getByText("Modo de consulta: los cambios son temporales y se pierden al recargar.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Guardar como nuevo", exact: true })).toBeDisabled();
+    await page.getByLabel("Vueltas", { exact: true }).fill("2");
+    await page.reload();
+    await page.getByRole("button", { name: "Por bloques" }).click();
+    await expect(page.getByLabel("Vueltas", { exact: true })).toHaveValue("6");
     await page.getByLabel("Duración del bloque 1 (segundos)").fill("3");
     await page.getByLabel("Vueltas").fill("1");
     await page.getByRole("button", { name: "Iniciar circuito" }).click();
@@ -134,4 +140,77 @@ test("Por bloques permite revisar el resumen pero bloquea el registro en modo de
   } finally {
     await readOnlyServer.close();
   }
+});
+
+test("Bloques recupera borradores y modo, guarda variantes y confirma cargar sobre cambios", async ({ page, context }) => {
+  await openBlockTimer(page, context);
+  await page.getByLabel("Vueltas", { exact: true }).fill("2");
+  await expect(page.getByTestId("timer-save-status")).toHaveText("Borrador guardado");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Temporizador por bloques" })).toBeVisible();
+  await expect(page.getByLabel("Vueltas", { exact: true })).toHaveValue("2");
+  page.once("dialog", dialog => dialog.accept("  Circuito   diario  "));
+  await page.getByRole("button", { name: "Guardar como nuevo" }).click();
+  await expect(page.getByRole("button", { name: "Actualizar guardado" })).toBeVisible();
+  await page.getByText("Guardados (1)", { exact: true }).click();
+  await expect(page.getByRole("button", { name: "Cargar Circuito diario", exact: true })).toBeVisible();
+  await page.getByLabel("Vueltas", { exact: true }).fill("3");
+  page.once("dialog", dialog => dialog.dismiss());
+  await page.getByRole("button", { name: "Cargar Circuito diario", exact: true }).click();
+  await expect(page.getByLabel("Vueltas", { exact: true })).toHaveValue("3");
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Cargar Circuito diario", exact: true }).click();
+  await expect(page.getByLabel("Vueltas", { exact: true })).toHaveValue("2");
+  await expect(page.getByRole("heading", { name: "Por bloques", exact: true })).toBeFocused();
+  // Own renames must renew the origin version before the next update.
+  page.once("dialog", dialog => dialog.accept("Circuito renombrado"));
+  await page.getByRole("button", { name: "Renombrar Circuito diario", exact: true }).click();
+  await page.getByLabel("Vueltas", { exact: true }).fill("3");
+  await page.getByRole("button", { name: "Actualizar guardado" }).click();
+  await expect(page.getByRole("button", { name: "Cargar Circuito renombrado", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cargar versión remota", exact: true })).toHaveCount(0);
+  await expect(page.getByTestId("timer-save-status")).toHaveText("Borrador guardado");
+  // Reload restores the current draft as the new baseline, so loading needs no confirmation.
+  await page.reload();
+  await expect(page.getByLabel("Vueltas", { exact: true })).toHaveValue("3");
+  await page.getByText("Guardados (1)", { exact: true }).click();
+  let confirmed = false;
+  const unexpected = async (dialog: import("@playwright/test").Dialog) => { confirmed = true; await dialog.dismiss(); };
+  page.on("dialog", unexpected);
+  await page.getByRole("button", { name: "Cargar Circuito renombrado", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Por bloques", exact: true })).toBeFocused();
+  expect(confirmed).toBe(false); page.off("dialog", unexpected);
+  const results = await new AxeBuilder({ page }).include('[data-testid="block-timer-screen"]').analyze(); expect(results.violations).toEqual([]);
+});
+
+test("Bloques autoguarda más de cuatro horas y números vacíos sin habilitar inicio ni guardado permanente", async ({ page, context }) => {
+  await openBlockTimer(page, context);
+  await page.getByLabel("Vueltas", { exact: true }).fill("100");
+  await expect(page.getByTestId("timer-save-status")).toHaveText("Borrador guardado");
+  await expect(page.getByRole("button", { name: "Iniciar circuito", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Guardar como nuevo", exact: true })).toBeDisabled();
+  await page.reload();
+  await expect(page.getByLabel("Vueltas", { exact: true })).toHaveValue("100");
+  await page.getByLabel("Duración del bloque 1 (segundos)").fill("");
+  await expect(page.getByTestId("timer-save-status")).toHaveText("Borrador guardado");
+  await page.reload();
+  await expect(page.getByLabel("Duración del bloque 1 (segundos)")).toHaveValue("");
+});
+
+test("Bloques registra recientes al iniciar y permite recuperar su copia", async ({ page, context }) => {
+  await openBlockTimer(page, context);
+  for (let index = 0; index < 6; index++) await page.getByRole("button", { name: "Eliminar", exact: true }).last().click();
+  await page.getByLabel("Duración del bloque 1 (segundos)").fill("1");
+  await page.getByLabel("Vueltas", { exact: true }).fill("1");
+  await page.getByRole("button", { name: "Iniciar circuito", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Circuito completo", exact: true })).toBeVisible();
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Cerrar", exact: true }).click();
+  await page.getByText("Recientes (1)", { exact: true }).click();
+  await expect(page.getByRole("region", { name: "Mis circuitos", exact: true }).getByText("1 bloque · 1 vuelta · 0:01", { exact: true })).toBeVisible();
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Cargar reciente 1", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Por bloques", exact: true })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Actualizar guardado", exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Duración del bloque 1 (segundos)")).toHaveValue("1");
 });
