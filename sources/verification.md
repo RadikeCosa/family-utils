@@ -6,6 +6,9 @@ Requiere Node según `.nvmrc`, npm compatible con el lockfile, Docker Compose,
 Git y dependencias instaladas con `npm ci`. Los navegadores de prueba requieren
 Chromium y WebKit:
 
+CI usa Ubuntu 24.04 explícitamente para conservar un entorno reproducible para
+los navegadores, sin depender de los cambios de versión de `ubuntu-latest`.
+
 ```sh
 npx playwright install --with-deps chromium webkit
 docker compose --profile verification up -d --wait postgres-test
