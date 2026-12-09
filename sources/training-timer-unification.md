@@ -327,3 +327,13 @@ una rama aislada desde ese main, conservando el árbol de trabajo original.
 La dispensa humana no sustituye CI completo ni las comprobaciones del destino.
 El resultado final de publicación se acredita con PR, SHA, ejecución y despliegue,
 no con la existencia de este documento preparatorio.
+
+### Corrección posterior de foco
+
+La primera suite completa del candidato aprobó, pero la de main encontró un fallo
+intermitente en WebKit al editar repeticiones después de cerrar una fila. Se
+restauró el despliegue previo. La reproducción aislada confirmó que el retorno de
+foco pendiente en `requestAnimationFrame` podía interrumpir la siguiente edición.
+El foco se restaura ahora en el mismo ciclo de actualización de la interfaz, antes
+de aceptar otra interacción. Una regresión que demora los fotogramas falla con la
+versión anterior y comprueba que Repeticiones conserva el foco y el valor escrito.

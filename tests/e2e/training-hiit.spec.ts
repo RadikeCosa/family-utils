@@ -21,6 +21,27 @@ test("intervalos se preparan en la secuencia sin HIIT ni preparación independie
   await expect(page.getByText("8 min 22 s", { exact: true })).toBeVisible();
 });
 
+test("cerrar una fila no roba el foco al editar repeticiones aunque se demore un fotograma", async ({ page, context }) => {
+  await openTimer(page, context, server, db);
+  await page.getByRole("button", { name: /^Editar paso 1:/ }).click();
+  await page.evaluate(() => {
+    const original = window.requestAnimationFrame;
+    const callbacks: FrameRequestCallback[] = [];
+    window.requestAnimationFrame = callback => callbacks.push(callback);
+    (window as unknown as { finishQueuedFrames: () => void }).finishQueuedFrames = () => {
+      window.requestAnimationFrame = original;
+      callbacks.forEach(callback => callback(performance.now()));
+    };
+  });
+  await page.getByRole("button", { name: "Listo", exact: true }).click();
+  const repetitions = page.getByLabel("Repeticiones", { exact: true });
+  await repetitions.fill("8");
+  await page.evaluate(() => (window as unknown as { finishQueuedFrames: () => void }).finishQueuedFrames());
+  await expect(repetitions).toBeFocused();
+  await expect(repetitions).toHaveValue("8");
+  await expect(page.getByText("8 min", { exact: true })).toBeVisible();
+});
+
 test("sesión completa: doble envío y respuesta perdida registran una sola actividad y conservan segundos", async ({ page, context }) => {
   const profile = await openTimer(page, context, server, db);
   await editStep(page, 1, 2);
