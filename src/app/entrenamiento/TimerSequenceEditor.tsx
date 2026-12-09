@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { BlockDefinition } from "@/lib/training/block-timer";
 import { validateBlockTimer } from "@/lib/training/block-timer";
 import type { TimerClient } from "@/lib/training/timer-client";
@@ -14,7 +14,7 @@ function StepEditor({ block, index, count, onChange, onMove, onRemove, onDone }:
   const id = useId(), nameRef = useRef<HTMLInputElement>(null);
   const duration = readTimerDuration(fields);
   const nameError = !block.name.trim() ? "Escribí un nombre para este paso." : block.name.length > 80 ? "El nombre admite hasta 80 caracteres." : null;
-  useEffect(() => { nameRef.current?.focus(); }, []);
+  useLayoutEffect(() => { nameRef.current?.focus(); }, []);
   function changeDuration(key: keyof TimerDurationFields, value: string) {
     const next = { ...fields, [key]: value }; setFields(next);
     onChange({ ...block, durationSeconds: readTimerDuration(next).durationSeconds ?? 0 });
@@ -46,12 +46,19 @@ export default function TimerSequenceEditor({ client, onStart, onLibrary, onSave
   const { state, config, setConfig, sound, setSound } = useTimerConfiguration(client);
   const [openRow, setOpenRow] = useState<number | null>(null);
   const heading = useRef<HTMLHeadingElement>(null), rowButtons = useRef(new Map<number, HTMLButtonElement>());
+  const pendingFocus = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const index = pendingFocus.current;
+    if (index === null) return;
+    pendingFocus.current = null;
+    (rowButtons.current.get(index) ?? heading.current)?.focus();
+  }, [openRow]);
   const errors = validateBlockTimer(config), total = timerSequenceTotalSeconds(draftFromEditor(config));
   const disabledSave = !state.writable || state.busy || !!state.conflict || errors.length > 0;
   const globalErrors = errors.filter(error => !error.field.startsWith("block-") && error.field !== "rounds" && error.field !== "changeSeconds");
   const roundsError = errors.find(error => error.field === "rounds"), changeError = errors.find(error => error.field === "changeSeconds");
   const source = state.saved.find(item => item.id === state.sourceSaved?.id);
-  function closeRow(index: number) { setOpenRow(null); requestAnimationFrame(() => rowButtons.current.get(index)?.focus()); }
+  function closeRow(index: number) { pendingFocus.current = index; setOpenRow(null); }
   function add(kind: "work" | "rest") {
     const index = config.blocks.length;
     setConfig(value => ({ ...value, blocks: [...value.blocks, { name: kind === "work" ? "Ejercicio" : "Descanso", kind, durationSeconds: 60 }] }));
@@ -71,7 +78,7 @@ export default function TimerSequenceEditor({ client, onStart, onLibrary, onSave
         onChange={next => setConfig(value => ({ ...value, blocks: value.blocks.map((item, i) => i === index ? next : item) }))}
         onDone={() => closeRow(index)}
         onMove={offset => { setConfig(value => { const blocks = [...value.blocks]; [blocks[index], blocks[index + offset]] = [blocks[index + offset], blocks[index]]; return { ...value, blocks }; }); setOpenRow(index + offset); }}
-        onRemove={() => { setConfig(value => ({ ...value, blocks: value.blocks.filter((_, i) => i !== index) })); setOpenRow(null); requestAnimationFrame(() => (rowButtons.current.get(Math.min(index, config.blocks.length - 2)) ?? heading.current)?.focus()); }}
+        onRemove={() => { pendingFocus.current = Math.min(index, config.blocks.length - 2); setConfig(value => ({ ...value, blocks: value.blocks.filter((_, i) => i !== index) })); setOpenRow(null); }}
       /> : <button type="button" key={`${state.loadRevision}-${index}`} ref={node => { if (node) rowButtons.current.set(index, node); else rowButtons.current.delete(index); }} className={styles.sequenceStep} aria-label={`Editar paso ${index + 1}: ${block.name || "Sin nombre"}`} onClick={() => setOpenRow(index)}>
         <span className={styles.sequenceNumber}>{index + 1}</span><span>{block.name || "Sin nombre"}{normalizeTimerName(block.name).toLowerCase() !== (block.kind === "rest" ? "descanso" : "ejercicio") && <small>{block.kind === "rest" ? "Descanso" : "Ejercicio"}</small>}</span>
         <span className={styles.sequenceClock}>{block.durationSeconds > 0 ? `${String(Math.floor(block.durationSeconds / 60)).padStart(2, "0")}:${String(block.durationSeconds % 60).padStart(2, "0")}` : "Pendiente"}</span><span aria-hidden="true">›</span>
