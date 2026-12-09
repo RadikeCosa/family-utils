@@ -47,6 +47,8 @@ Estos documentos son antecedentes de diseño o validaciones pendientes. No deben
 activar trabajo automáticamente ni sustituir un contrato posterior.
 
 - [Rediseño de Biblioteca](family-library-redesign.md).
+- [Temporizador único](training-timer-unification.md): maquetas aprobadas e implementación
+  local por fases; ver estado de comprobaciones y pendientes antes de publicar.
 - [Validación de Biblioteca en iPhone](family-library-ios-validation.md).
 - [Pulido de Cinemateca](cinemateca-ux.md).
 - [Benchmark de Deportes](deportes-benchmark-ux.md) y [revisión UX/UI](deportes-revision-ux-ui.md).

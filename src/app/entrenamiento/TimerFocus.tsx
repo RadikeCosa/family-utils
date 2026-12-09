@@ -5,10 +5,10 @@ import styles from "./timer-focus.module.css";
 
 type Action = { label: string; onClick: () => void; disabled?: boolean; destructive?: boolean };
 type Props = {
-  model: FocusPresentation; readOnly?: boolean; focused?: boolean; sound: boolean; capability?: string; controlRef?: Ref<HTMLButtonElement>;
+  model: FocusPresentation; unified?: boolean; readOnly?: boolean; focused?: boolean; sound: boolean; capability?: string; controlRef?: Ref<HTMLButtonElement>;
   onPause: () => void; onResume: () => void; onSound: () => void; actions: Action[];
 };
-export default function TimerFocus({ model, readOnly = false, focused = true, sound, capability, controlRef, onPause, onResume, onSound, actions }: Props) {
+export default function TimerFocus({ model, unified = false, readOnly = false, focused = true, sound, capability, controlRef, onPause, onResume, onSound, actions }: Props) {
   const [options, setOptions] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null), localControl = useRef<HTMLButtonElement>(null), panelId = useId();
   useEffect(() => { localControl.current?.focus({ preventScroll: true }); }, [model.paused]);
@@ -35,7 +35,7 @@ export default function TimerFocus({ model, readOnly = false, focused = true, so
     "--focus-background": background, "--focus-ink": FOCUS_COLORS.ink, "--focus-paper": FOCUS_COLORS.paper,
     "--focus-hover": FOCUS_COLORS.hover, "--focus-pressed": FOCUS_COLORS.pressed, "--focus-disabled": FOCUS_COLORS.disabled,
   } as CSSProperties;
-  const label = STAGE_LABELS[model.stage];
+  const label = unified && model.stage === "work" ? "Ejercicio" : STAGE_LABELS[model.stage];
   return <section className={styles.focus} style={tokens} data-timer-focus={focused ? model.paused ? "paused" : model.stage : undefined} data-testid="timer-focus" data-stage={model.stage} data-paused={model.paused} aria-label="Sesión del temporizador" onPointerDown={() => { keyboardNavigation.current = false; }} onKeyDown={event => {
     if (event.key === "Tab") keyboardNavigation.current = true;
     if (event.key === "Escape" && options) { event.preventDefault(); setOptions(false); trigger.current?.focus({ preventScroll: true }); }
@@ -47,11 +47,11 @@ export default function TimerFocus({ model, readOnly = false, focused = true, so
       </header>
       <div className={`${styles.content} ${model.stage === "change" ? styles.changing : ""}`}>
         <div className={styles.activity} data-testid="focus-activity">
-          <span className={styles.caption}>{model.stage === "change" ? "Preparate para" : "Ahora"}</span>
+          {(!unified || model.stage === "change") && <span className={styles.caption}>{model.stage === "change" ? "Preparate para" : "Ahora"}</span>}
           {model.current.group && <p className={styles.group}>{model.current.group}</p>}
           <h1 className={styles.exercise}>{model.current.name}</h1>
           {model.current.side && <p className={styles.side}>{model.current.side.toUpperCase()}</p>}
-          {model.stage === "change" ? <div className={styles.changeProgress}><label htmlFor={`${panelId}-change`}>Progreso del cambio</label><progress id={`${panelId}-change`} max={model.phaseDurationMs || 1} value={model.phaseElapsedMs} /></div> : <p className={styles.hiitClock} aria-live="off">{focusClock(model.remainingMs)}</p>}
+          {model.stage === "change" ? <div className={styles.changeProgress}><label htmlFor={`${panelId}-change`}>Progreso del cambio</label><progress id={`${panelId}-change`} max={model.phaseDurationMs || 1} value={model.phaseElapsedMs} /></div> : <>{unified && <span className={styles.caption}>Tiempo restante</span>}<p className={styles.hiitClock} aria-live="off">{unified ? focusClock(model.remainingMs).padStart(5, "0") : focusClock(model.remainingMs)}</p></>}
         </div>
         {model.stage !== "change" && <aside className={styles.next} aria-label="Siguiente">
           <span className={styles.caption}>{model.next ? "Siguiente" : "Última etapa"}</span>

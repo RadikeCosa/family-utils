@@ -59,7 +59,7 @@ export async function timerRequest(request: Request) {
         const operation = identifier(body.operationId), config = completeTimerConfig(body.config), fingerprint = createHash("sha256").update(canonicalTimerConfig(config)).digest("hex");
         await tx.query("DELETE FROM training_timer_operations WHERE owner_member_id=$1 AND family_id=$2 AND accepted_at<=clock_timestamp()-interval '7 days'", args);
         const previous = (await tx.query("SELECT fingerprint FROM training_timer_operations WHERE owner_member_id=$1 AND family_id=$2 AND operation_id=$3", [...args, operation])).rows[0];
-        if (previous) { if (previous.fingerprint !== fingerprint) fail(409, "OPERATION_CONFLICT", "Este inicio ya se registró con otro circuito."); replayed = true; }
+        if (previous) { if (previous.fingerprint !== fingerprint) fail(409, "OPERATION_CONFLICT", "Este inicio ya se registró con otro temporizador."); replayed = true; }
         else {
           const accepted = (await tx.query("INSERT INTO training_timer_operations(owner_member_id,family_id,operation_id,fingerprint,accepted_at) VALUES($1,$2,$3,$4,clock_timestamp()) RETURNING accepted_at", [...args, operation, fingerprint])).rows[0].accepted_at;
           await tx.query("INSERT INTO training_timer_recent(owner_member_id,family_id,config,schema_version,fingerprint,used_at) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(owner_member_id,fingerprint) DO UPDATE SET used_at=EXCLUDED.used_at,config=EXCLUDED.config", [...args, JSON.stringify(config), TIMER_SCHEMA_VERSION, fingerprint, accepted]);

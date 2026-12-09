@@ -43,7 +43,7 @@ export function timerSource(input: unknown): TimerSource {
 }
 export function completeTimerConfig(input: unknown): BlockTimerConfig {
   const value = timerDraftConfig(input);
-  if (value.rounds === null || value.changeSeconds === null || value.blocks.some(block => block.durationSeconds === null)) invalid("Completá la configuración del circuito.");
+  if (value.rounds === null || value.changeSeconds === null || value.blocks.some(block => block.durationSeconds === null)) invalid("Completá la secuencia del temporizador.");
   const config = { ...value, blocks: value.blocks.map(block => ({ ...block, name: normalizeTimerName(block.name) })) } as BlockTimerConfig;
   const errors = validateBlockTimer(config);
   if (errors.length) invalid(errors[0].message);
@@ -53,8 +53,8 @@ export function canonicalTimerConfig(config: BlockTimerConfig, schemaVersion = T
   return JSON.stringify({ schemaVersion, blocks: config.blocks.map(block => ({ name: normalizeTimerName(block.name), kind: block.kind, durationSeconds: block.durationSeconds })), rounds: config.rounds, changeSeconds: config.changeSeconds, omitFinalRest: config.omitFinalRest });
 }
 export function summarizeBlockTimerConfig(config: BlockTimerDraftConfig): string {
-  const blocks = `${config.blocks.length} ${config.blocks.length === 1 ? "bloque" : "bloques"}`;
-  const rounds = config.rounds === null ? "vueltas pendientes" : `${config.rounds} ${config.rounds === 1 ? "vuelta" : "vueltas"}`;
+  const blocks = `${config.blocks.length} ${config.blocks.length === 1 ? "paso" : "pasos"}`;
+  const rounds = config.rounds === null ? "repeticiones pendientes" : `${config.rounds} ${config.rounds === 1 ? "repetición" : "repeticiones"}`;
   let duration = "duración pendiente";
   if (config.rounds !== null && config.changeSeconds !== null && config.blocks.length && config.blocks.every(block => block.durationSeconds !== null)) {
     const seconds = generateBlockPhases(config as BlockTimerConfig).reduce((sum, phase) => sum + phase.durationMs, 0) / 1000;
@@ -64,7 +64,8 @@ export function summarizeBlockTimerConfig(config: BlockTimerDraftConfig): string
 }
 // The existing clock uses numeric sentinels for empty fields; the wire format uses null.
 export function draftFromEditor(config: BlockTimerConfig): BlockTimerDraftConfig {
-  return { ...config, rounds: config.rounds === 0 ? null : config.rounds, changeSeconds: config.changeSeconds === -1 ? null : config.changeSeconds, blocks: config.blocks.map(block => ({ ...block, durationSeconds: block.durationSeconds === 0 ? null : block.durationSeconds })) };
+  const valid = (value: number, min: number, max: number) => Number.isInteger(value) && value >= min && value <= max ? value : null;
+  return { ...config, rounds: valid(config.rounds, 1, 100), changeSeconds: valid(config.changeSeconds, 0, 60), blocks: config.blocks.map(block => ({ ...block, durationSeconds: valid(block.durationSeconds, 1, 3600) })) };
 }
 export function editorFromDraft(config: BlockTimerDraftConfig): BlockTimerConfig {
   return { ...config, rounds: config.rounds ?? 0, changeSeconds: config.changeSeconds ?? -1, blocks: config.blocks.map(block => ({ ...block, durationSeconds: block.durationSeconds ?? 0 })) };

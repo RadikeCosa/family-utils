@@ -1,76 +1,51 @@
 "use client";
-import { useRef } from "react";
-import { summarizeBlockTimerConfig, type SavedTimer } from "@/lib/training/timer-config";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { savedTimerName, summarizeBlockTimerConfig, type SavedTimer } from "@/lib/training/timer-config";
 import type { TimerClient } from "@/lib/training/timer-client";
 import styles from "./training.module.css";
 
-type Props = { client: TimerClient; valid: boolean; focusEditor: () => void };
-export default function TimerLibrary({ client, valid, focusEditor }: Props) {
-  const state = client.getSnapshot(), heading = useRef<HTMLHeadingElement>(null), save = useRef<HTMLButtonElement>(null), update = useRef<HTMLButtonElement>(null);
-  const buttons = useRef(new Map<string, HTMLButtonElement>());
+type NameAction = { kind: "create" } | { kind: "rename"; item: SavedTimer };
+export default function TimerLibrary({ client, creating, onClose, onLoaded }: { client: TimerClient; creating: boolean; onClose: () => void; onLoaded: () => void }) {
+  const state = useSyncExternalStore(client.subscribe, client.getSnapshot, client.getSnapshot);
+  const [nameAction, setNameAction] = useState<NameAction | null>(creating ? { kind: "create" } : null), [name, setName] = useState(""), [error, setError] = useState("");
+  const heading = useRef<HTMLHeadingElement>(null), input = useRef<HTMLInputElement>(null), loadButtons = useRef(new Map<string, HTMLButtonElement>());
   const disabled = !state.writable || !state.ready || state.busy || !!state.conflict;
-  const date = (value: string) => new Intl.DateTimeFormat("es-AR", { dateStyle: "short", timeZone: "America/Argentina/Buenos_Aires" }).format(new Date(value));
-  const load = (config: SavedTimer["config"], source: { id: string; version: number } | null, opener: HTMLElement) => {
-    if (client.load(config, source)) requestAnimationFrame(focusEditor); else opener.focus();
-  };
-  async function create() {
-    const name = window.prompt("Nombre del circuito guardado"); if (name === null) { save.current?.focus(); return; }
-    await client.mutate({ action: "create", name, config: state.config }); save.current?.focus();
+  useEffect(() => { if (nameAction) input.current?.focus(); else heading.current?.focus(); }, [nameAction]);
+  async function submitName(event: React.FormEvent) {
+    event.preventDefault(); if (disabled || !nameAction) return;
+    let normalized: string;
+    try { normalized = savedTimerName(name); } catch (failure) { setError((failure as Error).message); input.current?.focus(); return; }
+    const action = nameAction.kind === "create" ? { action: "create", name: normalized, config: state.config } : { action: "rename", id: nameAction.item.id, version: nameAction.item.version, name: normalized };
+    if (await client.mutate(action)) { if (nameAction.kind === "create") onLoaded(); else setNameAction(null); }
   }
   async function remove(item: SavedTimer) {
-    const opener = buttons.current.get(item.id);
-    if (!window.confirm(`¿Eliminar «${item.name}» de Guardados?`)) { opener?.focus(); return; }
+    if (!window.confirm(`¿Eliminar «${item.name}» de Guardados?`)) return;
     const index = state.saved.findIndex(value => value.id === item.id), nextId = state.saved[index + 1]?.id ?? state.saved[index - 1]?.id;
-    if (await client.mutate({ action: "delete", id: item.id, version: item.version })) requestAnimationFrame(() => { const next = nextId ? buttons.current.get(nextId) : null; (next ?? heading.current)?.focus(); });
-    else opener?.focus();
+    if (await client.mutate({ action: "delete", id: item.id, version: item.version })) requestAnimationFrame(() => (nextId ? loadButtons.current.get(nextId) ?? heading.current : heading.current)?.focus());
   }
-  async function resolve(replace: boolean, opener: HTMLButtonElement) {
-    const conflict = state.conflict;
-    const deleting = replace && conflict?.kind === "saved" && conflict.action.action === "delete";
-    const index = deleting ? state.saved.findIndex(item => item.id === conflict.remote.id) : -1;
-    const nextId = state.saved[index + 1]?.id ?? state.saved[index - 1]?.id;
-    const resolved = await client.resolveConflict(replace);
-    requestAnimationFrame(() => {
-      if (!resolved) opener.focus();
-      else if (deleting) (nextId ? buttons.current.get(nextId) ?? heading.current : heading.current)?.focus();
-      else focusEditor();
-    });
-  }
-  return <section className={styles.timerLibrary} aria-label="Mis circuitos">
-    <p aria-live="polite" aria-atomic="true" data-testid="timer-save-status">{!state.ready ? "Recuperando configuración…" : state.status}</p>
-    {state.notice && <p aria-live="polite">{state.notice}</p>}
-    {!state.writable && <p className={styles.notice}>Modo de consulta: los cambios son temporales y se pierden al recargar.</p>}
-    {state.error && <p role="alert" className={styles.error}>{state.error}</p>}
-    {state.error && !state.ready && <button type="button" onClick={() => void client.start()}>Reintentar recuperación</button>}
-    {state.error && state.ready && state.writable && <button type="button" onClick={() => client.retryDraft()}>Reintentar borrador</button>}
-    {state.pendingUses > 0 && <button type="button" onClick={() => client.retryUses()}>Reintentar recientes</button>}
-    {state.conflict && <div className={styles.notice}>
-      <p>{state.conflict.kind === "draft" ? "El borrador cambió en otro dispositivo." : `«${state.conflict.remote.name}» cambió en otro dispositivo. ${summarizeBlockTimerConfig(state.conflict.remote.config)}`}</p>
-      <div className={styles.actions}>
-        <button type="button" disabled={state.busy} onClick={event => void resolve(false, event.currentTarget)}>Cargar versión remota</button>
-        <button type="button" disabled={state.busy} onClick={event => void resolve(true, event.currentTarget)}>{state.conflict.kind === "saved" && state.conflict.action.action === "delete" ? "Revisar y confirmar eliminación" : "Reemplazar con mi copia"}</button>
-      </div>
-    </div>}
-    <details><summary>Guardados ({state.saved.length})</summary>
-      <h4 ref={heading} tabIndex={-1}>Tus circuitos guardados</h4>
-      {!state.saved.length && <p className={styles.muted}>Todavía no guardaste circuitos con nombre.</p>}
+  return <section className={styles.sequenceLibrary} aria-label="Mis temporizadores">
+    <header className={styles.sequenceHeader}><h2 ref={heading} tabIndex={-1}>{nameAction ? nameAction.kind === "create" ? "Guardar temporizador" : "Renombrar temporizador" : "Mis temporizadores"}</h2><button type="button" onClick={onClose}>Volver al temporizador</button></header>
+    {nameAction ? <form onSubmit={submitName} className={styles.sequenceNameForm}>
+      <label>Nombre del temporizador<input ref={input} maxLength={120} value={name} aria-invalid={!!error} aria-describedby={error ? "timer-name-error" : undefined} onChange={event => { setName(event.target.value); setError(""); }} /></label>
+      {error && <p id="timer-name-error" className={styles.sequenceError}>{error}</p>}
+      <div className={styles.actions}><button type="submit" className={styles.primary} disabled={disabled || nameAction.kind === "create" && state.saved.length >= 100}>Guardar</button><button type="button" disabled={state.busy} onClick={() => { if (creating) onClose(); else setNameAction(null); }}>Cancelar</button></div>
+    </form> : <>
+      <h3>Guardados</h3>
+      {!state.saved.length && <p className={styles.sequenceMuted}>Todavía no guardaste temporizadores. Podés guardar el que estás preparando.</p>}
       <ul className={styles.timerLibraryList}>{state.saved.map(item => <li key={item.id}>
-        <strong>{item.name}</strong><p>{summarizeBlockTimerConfig(item.config)}</p><small>Actualizado {date(item.updatedAt)}</small>
+        <h4>{item.name}</h4><p>{summarizeBlockTimerConfig(item.config)}</p>
         <div className={styles.actions}>
-          <button type="button" disabled={!state.ready} onClick={event => load(item.config, { id: item.id, version: item.version }, event.currentTarget)}>Cargar {item.name}</button>
-          <button type="button" disabled={disabled} onClick={async event => { const opener = event.currentTarget; const name = window.prompt("Nuevo nombre del circuito", item.name); if (name !== null) await client.mutate({ action: "rename", id: item.id, version: item.version, name }); opener.focus(); }}>Renombrar {item.name}</button>
-          <button type="button" ref={node => { if (node) buttons.current.set(item.id, node); else buttons.current.delete(item.id); }} disabled={disabled} onClick={() => void remove(item)}>Eliminar {item.name}</button>
+          <button ref={node => { if (node) loadButtons.current.set(item.id, node); else loadButtons.current.delete(item.id); }} type="button" disabled={state.busy || !!state.conflict} onClick={() => { if (client.load(item.config, { id: item.id, version: item.version })) onLoaded(); }}>Cargar {item.name}</button>
+          <details className={styles.sequenceItemOptions}><summary>Más opciones<span className={styles.srOnly}> de {item.name}</span></summary><div className={styles.actions}>
+            <button type="button" disabled={disabled} onClick={() => { setName(item.name); setError(""); setNameAction({ kind: "rename", item }); }}>Renombrar {item.name}</button>
+            <button type="button" disabled={disabled} onClick={() => void remove(item)}>Eliminar {item.name}</button>
+          </div></details>
         </div>
       </li>)}</ul>
-    </details>
-    <details><summary>Recientes ({state.recent.length})</summary>
-      {!state.recent.length && <p className={styles.muted}>Los circuitos que inicies aparecerán acá.</p>}
-      <ul className={styles.timerLibraryList}>{state.recent.map((item, index) => <li key={item.id}><p>{summarizeBlockTimerConfig(item.config)}</p><button type="button" disabled={!state.ready} onClick={event => load(item.config, null, event.currentTarget)}>Cargar reciente {index + 1}</button></li>)}</ul>
-    </details>
-    <div className={styles.actions}>
-      <button ref={save} type="button" disabled={disabled || !valid || state.saved.length >= 100} onClick={() => void create()}>Guardar como nuevo</button>
-      {state.sourceSaved && <button ref={update} type="button" disabled={disabled || !valid} onClick={async () => { await client.mutate({ action: "update", id: state.sourceSaved!.id, version: state.sourceSaved!.version, config: state.config }); update.current?.focus(); }}>Actualizar guardado</button>}
-    </div>
-    {state.saved.length >= 100 && <p className={styles.notice}>Llegaste a 100 guardados. Eliminá uno para guardar otro.</p>}
+      {state.saved.length >= 100 && <p>Tenés 100 guardados. Eliminá uno para guardar otro; podés seguir actualizándolos.</p>}
+      <h3>Recientes</h3>
+      {!state.recent.length && <p className={styles.sequenceMuted}>Los temporizadores que inicies aparecerán acá.</p>}
+      <ul className={styles.timerLibraryList}>{state.recent.map((item, index) => <li key={item.id}><p>{summarizeBlockTimerConfig(item.config)}</p><button type="button" disabled={state.busy || !!state.conflict} onClick={() => { if (client.load(item.config, null)) onLoaded(); }}>Cargar reciente {index + 1}</button></li>)}</ul>
+    </>}
   </section>;
 }
