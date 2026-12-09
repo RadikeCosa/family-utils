@@ -267,6 +267,19 @@ Drizzle y orden de las 59 migraciones verificados. Capturas y muestras en
 `test-results-training-diary/`. La bandera nueva permanece apagada por defecto;
 este ensayo no aplica 0068 ni activa el formulario en producción.
 
+## Temporizador único — evolución de interfaz
+
+La interfaz actual del repositorio usa una secuencia editable única. La aprobación
+visual y la implementación por fases se documentan en [Temporizador único](training-timer-unification.md),
+con límites, precedencia, fórmulas, compatibilidad y verificación. Conserva el
+formato/API de configuraciones por bloques y las banderas existentes, sin migración
+ni activación automática. HIIT y Fuerza dejan de ofrecerse como pantallas; los
+modos persistidos siguen aceptándose y no seleccionan la nueva interfaz. Se
+conservan historial, motores y pruebas de compatibilidad.
+
+Las secciones siguientes de HIIT, Fuerza y presentación describen los antecedentes;
+la nueva interfaz y sus textos se rigen por el documento de temporizador único.
+
 ## Temporizador HIIT
 
 `TRAINING_HIIT_ENABLED=false` expone un temporizador rápido solo después de la

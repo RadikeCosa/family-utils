@@ -8,7 +8,7 @@ export const FOCUS_COLORS = {
 export type FocusStage = "preparation" | "warmup" | "work" | "rest" | "change";
 export type FocusActivity = { name: string; group?: string; side?: "Derecho" | "Izquierdo" | "Ambos lados" };
 export type FocusPresentation = {
-  stage: FocusStage; phaseKey: string; paused: boolean; round: number; rounds: number; roundLabel: "Ronda" | "Vuelta";
+  stage: FocusStage; phaseKey: string; paused: boolean; round: number; rounds: number; roundLabel: "Ronda" | "Vuelta" | "Repetición";
   current: FocusActivity; next: FocusActivity | null; remainingMs: number; elapsedMs: number; totalMs: number;
   phaseElapsedMs: number; phaseDurationMs: number;
 };
@@ -48,7 +48,7 @@ export function spokenSide(side: FocusActivity["side"]) {
 }
 function spokenActivity(value: FocusActivity) { return [value.group, value.name, spokenSide(value.side)].filter(Boolean).join(". "); }
 export function focusAnnouncement(model: FocusPresentation, previous?: Pick<FocusPresentation, "paused" | "round">) {
-  const label = STAGE_LABELS[model.stage];
+  const label = model.roundLabel === "Repetición" && model.stage === "work" ? "Ejercicio" : STAGE_LABELS[model.stage];
   const current = [model.current.group, model.current.name !== label ? model.current.name : "", spokenSide(model.current.side)].filter(Boolean);
   const context = focusContext(model);
   if (model.paused || previous?.paused) return [model.paused ? "Sesión pausada" : "Sesión reanudada", label, ...current, context].join(". ") + ".";

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { blockDiaryText, BLOCK_TIMER_MAX_TOTAL_MS, createBlockRun, finishBlockRun, generateBlockPhases, INITIAL_BLOCK_CONFIG, pauseBlockRun, resumeBlockRun, tickBlockRun, validateBlockTimer, type BlockTimerConfig } from "./block-timer.ts";
+import { timerDiarySeconds, timerSequenceTotalSeconds } from "./timer-sequence.ts";
 
 function config(overrides: Partial<BlockTimerConfig> = {}): BlockTimerConfig {
   return { blocks: [{ name: "Uno", kind: "work", durationSeconds: 10 }, { name: "Pausa", kind: "rest", durationSeconds: 5 }], rounds: 1, changeSeconds: 2, omitFinalRest: false, ...overrides };
@@ -94,7 +95,61 @@ test("el texto del diario resume nombres largos y conserva siempre los tiempos e
   const summary = finishBlockRun(run, 1000, 1_001_000);
   const text = blockDiaryText(longConfig, summary, seconds => `${seconds} segundos`);
   assert.ok(text.length <= 2000);
-  assert.match(text, /Circuito \(50 bloques\)/);
-  assert.match(text, /Ejecutado: trabajo 1 segundos; descansos 0 segundos; cambios 0 segundos; pausas 0 segundos\./);
+  assert.match(text, /Secuencia \(50 pasos\)/);
+  assert.match(text, /Ejecutado: ejercicio 1 segundos; descansos 0 segundos; cambios 0 segundos; pausas 0 segundos\./);
   assert.match(text, /nombres resumidos/);
+});
+
+test("fórmulas T y D coinciden con ejecución real, incluidas omisiones y descansos consecutivos", () => {
+  const work = (seconds: number) => ({ name: "Ejercicio", kind: "work" as const, durationSeconds: seconds });
+  const rest = (seconds: number) => ({ name: "Descanso", kind: "rest" as const, durationSeconds: seconds });
+  const cases = [
+    { config: config({ blocks: [work(10), rest(5)], rounds: 2, omitFinalRest: true }), total: 29, diary: 25, rest: 5 },
+    { config: config({ blocks: [work(10), rest(5), rest(7)], rounds: 2, omitFinalRest: true }), total: 45, diary: 37, rest: 17 },
+    { config: config({ blocks: [work(10), rest(5), work(3)], rounds: 2, omitFinalRest: true }), total: 46, diary: 36, rest: 10 },
+    { config: INITIAL_BLOCK_CONFIG, total: 4050, diary: 3930, rest: 690 },
+    { config: config({ blocks: [rest(5), work(10)], rounds: 2, changeSeconds: 0, omitFinalRest: true }), total: 30, diary: 30, rest: 10 },
+    { config: config({ blocks: [work(60)], changeSeconds: 0 }), total: 60, diary: 60, rest: 0 },
+    { config: config({ blocks: [work(40), rest(20)], rounds: 8, changeSeconds: 0, omitFinalRest: true }), total: 460, diary: 460, rest: 140 },
+  ];
+  for (const entry of cases) {
+    assert.equal(timerSequenceTotalSeconds(entry.config), entry.total);
+    const phases = generateBlockPhases(entry.config);
+    assert.equal(phases.reduce((sum, phase) => sum + phase.durationMs, 0), entry.total * 1000);
+    if (entry.config.blocks.at(-1)?.kind !== "rest") {
+      assert.deepEqual(phases, generateBlockPhases({ ...entry.config, omitFinalRest: !entry.config.omitFinalRest }));
+    }
+    const run = createBlockRun(entry.config, 0);
+    let snapshot = tickBlockRun(run, 0, 1_000_000);
+    for (let mono = 1000; mono <= entry.total * 1000; mono += 1000) snapshot = tickBlockRun(run, mono, 1_000_000 + mono);
+    assert.equal(snapshot.complete, true);
+    assert.equal(snapshot.restMs, entry.rest * 1000);
+    assert.equal(timerDiarySeconds(snapshot), entry.diary);
+    assert.equal(snapshot.changeMs, (entry.total - entry.diary) * 1000);
+  }
+});
+
+test("D suma antes de truncar y conserva el ejecutado parcial, excluyendo cambios y pausas", () => {
+  const sequence = config({ blocks: [{ name: "Ejercicio", kind: "work", durationSeconds: 1 }, { name: "Descanso", kind: "rest", durationSeconds: 2 }], changeSeconds: 1 });
+  const run = createBlockRun(sequence, 0);
+  tickBlockRun(run, 1000, 1_001_000);
+  tickBlockRun(run, 2000, 1_002_000);
+  pauseBlockRun(run, 2500, 1_002_500);
+  resumeBlockRun(run, 7500);
+  const partial = finishBlockRun(run, 8000, 1_008_000);
+  assert.equal(partial.complete, false);
+  assert.equal(partial.workMs, 1000);
+  assert.equal(partial.restMs, 1000);
+  assert.equal(partial.changeMs, 1000);
+  assert.equal(partial.pausedMs, 5000);
+  assert.equal(timerDiarySeconds(partial), 2);
+  assert.equal(timerSequenceTotalSeconds(sequence), 4);
+  // Truncating each category separately would incorrectly return zero.
+  assert.equal(timerDiarySeconds({ workMs: 600, restMs: 600 }), 1);
+  for (const milliseconds of [0, 999, 1000]) {
+    const short = createBlockRun(config({ changeSeconds: 0 }), 0);
+    const snapshot = finishBlockRun(short, milliseconds, 1_000_000 + milliseconds);
+    assert.equal(snapshot.workMs, milliseconds);
+    assert.equal(timerDiarySeconds(snapshot), milliseconds === 1000 ? 1 : 0);
+  }
 });

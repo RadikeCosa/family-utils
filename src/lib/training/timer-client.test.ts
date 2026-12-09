@@ -47,7 +47,7 @@ test("conflict cancels pending debounce, retains newest edits, and requires expl
 test("late response after disposal or a different server scope cannot populate the new profile", async () => {
   const pending = deferred<Response>(); const client = new TimerClient(scope, true, (async () => pending.promise) as typeof fetch);
   const started = client.start(); client.dispose(); pending.resolve(result({ ...initial(), draft: { config: draftFromEditor({ ...base(), rounds: 2 }), sourceSaved: null, version: 1 } })); await started;
-  assert.equal(client.getSnapshot().ready, false); assert.equal(client.getSnapshot().config.rounds, 6);
+  assert.equal(client.getSnapshot().ready, false); assert.equal(client.getSnapshot().config.rounds, 1);
   const wrong = new TimerClient(scope, true, (async () => result({ ...initial(), scope: "another-profile" })) as typeof fetch);
   await wrong.start(); assert.equal(wrong.getSnapshot().ready, false); wrong.dispose();
 });
@@ -168,5 +168,90 @@ test("draft and saved conflicts remain independent when their responses overlap"
     await client.resolveConflict(true); assert.equal(client.getSnapshot().conflict?.kind, "saved");
     await client.resolveConflict(true); assert.equal(client.getSnapshot().conflict, null);
     assert.equal(client.getSnapshot().config.rounds, 2);
+  } finally { client.dispose(); }
+});
+
+test("restored draft wins over linked saved content, recent content and legacy mode preferences", async () => {
+  for (const mode of ["hiit", "strength", "blocks"] as const) {
+    const remote = initial(), id = randomUUID();
+    remote.preferences.mode = mode;
+    remote.saved = [{ id, name: "Guardado", config: base(), version: 8, updatedAt: new Date().toISOString() }];
+    remote.recent = [{ id: randomUUID(), config: { ...base(), rounds: 2 }, schemaVersion: 1, fingerprint: "a".repeat(64), usedAt: new Date().toISOString() }];
+    remote.draft = { config: { blocks: [{ name: "Pendiente", kind: "work", durationSeconds: null }], rounds: null, changeSeconds: null, omitFinalRest: true }, sourceSaved: { id, version: 7 }, version: 12 };
+    const client = new TimerClient(scope, true, (async () => result(remote)) as typeof fetch);
+    try {
+      await client.start();
+      assert.deepEqual(draftFromEditor(client.getSnapshot().config), remote.draft.config);
+      assert.deepEqual(client.getSnapshot().sourceSaved, { id, version: 7 });
+      client.setConfig({ ...base(), rounds: 3 });
+      await client.refresh();
+      assert.equal(client.getSnapshot().config.rounds, 3);
+    } finally { client.dispose(); }
+  }
+});
+
+test("autosaving and sound preserve dirty baseline; explicit load and save establish a new one", async () => {
+  const remote = initial(), id = randomUUID();
+  remote.draft = { config: draftFromEditor(base()), sourceSaved: null, version: 1 };
+  let confirms = 0;
+  mockWindow(() => { confirms++; return false; });
+  const client = new TimerClient(scope, true, (async (_url, options) => {
+    if (!options?.body) return result(remote);
+    const body = JSON.parse(String(options.body));
+    if (body.action === "draft") remote.draft = { config: body.config, sourceSaved: body.sourceSaved, version: remote.draft!.version + 1 };
+    if (body.action === "create") return result({ ...remote, item: { id, config: body.config, name: body.name, version: 1 } });
+    return result(remote);
+  }) as typeof fetch);
+  try {
+    await client.start(); client.setConfig({ ...base(), rounds: 2 });
+    await client.flush(); client.setSound(false); await settle();
+    assert.equal(client.load(base(), null), false);
+    assert.equal(confirms, 1);
+    assert.equal(client.getSnapshot().config.rounds, 2);
+    await client.mutate({ action: "create", name: "Mi secuencia", config: client.getSnapshot().config });
+    assert.equal(client.load(base(), null), true);
+    assert.equal(confirms, 1);
+    assert.equal(client.load({ ...base(), rounds: 3 }, null), true);
+    assert.equal(confirms, 1);
+  } finally { client.dispose(); }
+});
+
+test("failed recovery never enables or persists the fallback and can retry the original draft", async () => {
+  let failing = true, writes = 0;
+  const remote = initial(); remote.draft = { config: draftFromEditor({ ...base(), rounds: 2 }), sourceSaved: null, version: 5 };
+  const client = new TimerClient(scope, true, (async (_url, options) => {
+    if (options?.body) writes++;
+    if (failing) throw new TypeError("offline");
+    return result(remote);
+  }) as typeof fetch);
+  try {
+    await client.start();
+    assert.equal(client.getSnapshot().ready, false);
+    assert.ok(client.getSnapshot().error);
+    client.setConfig({ ...base(), rounds: 3 }); await client.flush();
+    assert.equal(writes, 0);
+    failing = false; await client.start();
+    assert.equal(client.getSnapshot().ready, true);
+    assert.equal(client.getSnapshot().config.rounds, 2);
+    assert.equal(writes, 0);
+  } finally { client.dispose(); }
+});
+
+test("New preserves edits on cancellation, resets source on acceptance, and start cannot overwrite mounted edits", async () => {
+  const remote = initial(), id = randomUUID();
+  remote.saved = [{ id, name: "Guardado", config: base(), version: 1, updatedAt: new Date().toISOString() }];
+  remote.draft = { config: draftFromEditor(base()), sourceSaved: { id, version: 1 }, version: 4 };
+  let allow = false, confirms = 0;
+  mockWindow(() => { confirms++; return allow; });
+  const client = new TimerClient(scope, true, (async () => result(remote)) as typeof fetch);
+  try {
+    await client.start(); client.setConfig({ ...base(), rounds: 2 });
+    await client.start(); assert.equal(client.getSnapshot().config.rounds, 2);
+    assert.equal(client.newSequence(), false); assert.equal(confirms, 1);
+    assert.equal(client.getSnapshot().sourceSaved?.id, id);
+    allow = true; assert.equal(client.newSequence(), true);
+    assert.equal(confirms, 2); assert.equal(client.getSnapshot().sourceSaved, null);
+    assert.deepEqual(client.getSnapshot().config, { blocks: [{ name: "Ejercicio", kind: "work", durationSeconds: 60 }], rounds: 1, changeSeconds: 0, omitFinalRest: false });
+    assert.equal(client.newSequence(), true); assert.equal(confirms, 2);
   } finally { client.dispose(); }
 });

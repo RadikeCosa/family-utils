@@ -1,20 +1,22 @@
-import { INITIAL_BLOCK_CONFIG, type BlockTimerConfig } from "./block-timer.ts";
-import { canonicalTimerConfig, draftFromEditor, editorFromDraft, TIMER_OPERATION_TTL, type SavedTimer, type TimerDraft, type TimerSource, type TimerState } from "./timer-config.ts";
+import { type BlockTimerConfig } from "./block-timer.ts";
+import { draftFromEditor, editorFromDraft, TIMER_OPERATION_TTL, type SavedTimer, type TimerDraft, type TimerSource, type TimerState } from "./timer-config.ts";
+
+import { newTimerSequence, restoreTimerSequence, timerSequenceChanged } from "./timer-sequence.ts";
 
 type Body = Record<string, unknown>;
 type Result = TimerState & { item: SavedTimer | null };
 export type TimerConflict = { kind: "draft"; remote: TimerDraft | null } | { kind: "saved"; remote: SavedTimer; action: Body };
-type Snapshot = TimerState & { ready: boolean; config: BlockTimerConfig; sourceSaved: TimerSource; status: string; notice: string; error: string; conflict: TimerConflict | null; busy: boolean; pendingUses: number };
+type Snapshot = TimerState & { ready: boolean; config: BlockTimerConfig; sourceSaved: TimerSource; status: string; notice: string; error: string; conflict: TimerConflict | null; busy: boolean; pendingUses: number; loadRevision: number };
 type PendingUse = { operationId: string; config: BlockTimerConfig; createdAt: number; attempts: number; timer?: ReturnType<typeof setTimeout> };
 export class TimerRequestError extends Error {
   code: string;
   constructor(code: string, message: string) { super(message); this.code = code; }
 }
 const copy = <T,>(value: T): T => structuredClone(value);
-const same = (a: BlockTimerConfig, b: BlockTimerConfig) => canonicalTimerConfig(a) === canonicalTimerConfig(b);
+const same = (a: BlockTimerConfig, b: BlockTimerConfig) => !timerSequenceChanged(draftFromEditor(a), draftFromEditor(b));
 const message = (error: unknown) => error instanceof TimerRequestError ? error.message : "No se pudo conectar. Conservamos tu copia para reintentar.";
 function initial(scope: string, writable: boolean): Snapshot {
-  return { scope, writable, preferences: { mode: "hiit", sound: true }, draft: null, saved: [], recent: [], ready: false, config: copy(INITIAL_BLOCK_CONFIG), sourceSaved: null, status: "", notice: "", error: "", conflict: null, busy: false, pendingUses: 0 };
+  return { scope, writable, preferences: { mode: "hiit", sound: true }, draft: null, saved: [], recent: [], ready: false, config: newTimerSequence(), sourceSaved: null, status: "", notice: "", error: "", conflict: null, busy: false, pendingUses: 0, loadRevision: 0 };
 }
 
 // One instance per mounted profile. All asynchronous paths check its generation and server scope.
@@ -33,7 +35,7 @@ export class TimerClient {
   private collectionEpoch = 0;
   private draftConflict: Extract<TimerConflict, { kind: "draft" }> | null = null;
   private savedConflict: Extract<TimerConflict, { kind: "saved" }> | null = null;
-  private baseline: BlockTimerConfig = copy(INITIAL_BLOCK_CONFIG);
+  private baseline: BlockTimerConfig = newTimerSequence();
   private uses = new Map<string, PendingUse>();
   private preferenceQueue: Promise<void> = Promise.resolve();
   readonly scope: string;
@@ -64,10 +66,11 @@ export class TimerClient {
     } finally { this.controllers.delete(controller); }
   }
   async start() {
+    if (this.snapshot.ready) return;
     this.alive = true; const generation = ++this.generation;
     try {
       const data = await this.request(); if (!this.current(generation)) return;
-      const config = data.draft ? editorFromDraft(data.draft.config) : copy(INITIAL_BLOCK_CONFIG);
+      const config = editorFromDraft(restoreTimerSequence(data.draft).config);
       this.baseline = copy(config); this.draftVersion = data.draft?.version ?? 0;
       let sourceSaved = data.draft?.sourceSaved ?? null;
       const missing = sourceSaved && !data.saved.some(item => item.id === sourceSaved!.id);
@@ -85,7 +88,7 @@ export class TimerClient {
   setConfig(update: BlockTimerConfig | ((value: BlockTimerConfig) => BlockTimerConfig)) {
     if (!this.snapshot.ready) return;
     const config = typeof update === "function" ? update(this.snapshot.config) : update;
-    this.emit({ config }); this.changed();
+    this.emit({ config, notice: "" }); this.changed();
   }
   private changed() {
     if (!this.snapshot.writable || !this.alive) return;
@@ -131,8 +134,18 @@ export class TimerClient {
     });
   }
   load(config: BlockTimerConfig, sourceSaved: TimerSource): boolean {
-    if (!same(this.snapshot.config, this.baseline) && !window.confirm("¿Cargar otro circuito y reemplazar los cambios del editor?")) return false;
-    this.baseline = copy(config); this.emit({ config: copy(config), sourceSaved: copy(sourceSaved), notice: "Circuito cargado", status: "" }); this.changed(); return true;
+    return this.replace(config, sourceSaved, "¿Cargar otro temporizador? Se reemplazará el borrador con tus cambios.");
+  }
+  newSequence(): boolean {
+    if (this.snapshot.busy || this.snapshot.conflict) return false;
+    return this.replace(newTimerSequence(), null, "¿Crear un temporizador nuevo? Se reemplazará el borrador con tus cambios.");
+  }
+  private replace(config: BlockTimerConfig, sourceSaved: TimerSource, question: string): boolean {
+    if (!this.snapshot.ready) return false;
+    if (!same(this.snapshot.config, this.baseline) && !window.confirm(question)) return false;
+    this.baseline = copy(config);
+    this.emit({ config: copy(config), sourceSaved: copy(sourceSaved), loadRevision: this.snapshot.loadRevision + 1, notice: "Temporizador cargado", status: "" });
+    this.changed(); return true;
   }
   private collections(data: Result) {
     this.emit({ saved: data.saved, recent: data.recent });
@@ -159,7 +172,7 @@ export class TimerClient {
       if (action.action === "create" || action.action === "update") this.baseline = copy(action.config as BlockTimerConfig);
       if (action.action === "delete" && this.snapshot.sourceSaved?.id === action.id) { this.emit({ sourceSaved: null }); this.changed(); }
       this.clearConflict("saved");
-      this.emit({ status: action.action === "delete" ? "Guardado eliminado" : "Circuito guardado" });
+      this.emit({ status: action.action === "delete" ? "Guardado eliminado" : "Temporizador guardado" });
       return true;
     } catch (error) {
       if (!this.current(generation)) return false;
@@ -188,7 +201,7 @@ export class TimerClient {
     if (conflict.kind === "draft") {
       if (!replace) {
         if (conflict.remote && !this.load(editorFromDraft(conflict.remote.config), conflict.remote.sourceSaved)) return false;
-        if (!conflict.remote && !this.load(copy(INITIAL_BLOCK_CONFIG), null)) return false;
+        if (!conflict.remote && !this.load(newTimerSequence(), null)) return false;
       }
       this.draftVersion = conflict.remote?.version ?? 0;
       this.blocked = false; this.clearConflict("draft"); this.emit({ error: "" });

@@ -44,18 +44,18 @@ export function generateBlockPhases(config: BlockTimerConfig): BlockPhase[] {
 
 export function validateBlockTimer(config: BlockTimerConfig): BlockValidation[] {
   const errors: BlockValidation[] = [];
-  if (config.blocks.length < 1 || config.blocks.length > 50) errors.push({ field: "blocks", message: "Agregá entre 1 y 50 bloques." });
+  if (config.blocks.length < 1 || config.blocks.length > 50) errors.push({ field: "blocks", message: "Agregá entre 1 y 50 pasos." });
   config.blocks.forEach((block, index) => {
-    if (!block.name.trim()) errors.push({ field: `block-${index}-name`, message: "Escribí un nombre para este bloque." });
+    if (!block.name.trim()) errors.push({ field: `block-${index}-name`, message: "Escribí un nombre para este paso." });
     if (Array.from(block.name.trim()).length > 80) errors.push({ field: `block-${index}-name`, message: "El nombre admite hasta 80 caracteres." });
     if (!Number.isInteger(block.durationSeconds) || block.durationSeconds < 1 || block.durationSeconds > 3600) errors.push({ field: `block-${index}-duration`, message: "La duración debe ser un número entero entre 1 y 3600 segundos." });
   });
-  if (!Number.isInteger(config.rounds) || config.rounds < 1 || config.rounds > 100) errors.push({ field: "rounds", message: "Las vueltas deben ser un número entero entre 1 y 100." });
-  if (!Number.isInteger(config.changeSeconds) || config.changeSeconds < 0 || config.changeSeconds > 60) errors.push({ field: "changeSeconds", message: "El cambio debe ser un número entero entre 0 y 60 segundos." });
+  if (!Number.isInteger(config.rounds) || config.rounds < 1 || config.rounds > 100) errors.push({ field: "rounds", message: "Las repeticiones deben ser un número entero entre 1 y 100." });
+  if (!Number.isInteger(config.changeSeconds) || config.changeSeconds < 0 || config.changeSeconds > 60) errors.push({ field: "changeSeconds", message: "El tiempo entre pasos debe ser un número entero entre 0 y 60 segundos." });
   if (config.blocks.length > 0 && config.rounds >= 1 && config.rounds <= 100 && Number.isInteger(config.rounds) && Number.isInteger(config.changeSeconds) && config.changeSeconds >= 0 && config.changeSeconds <= 60 && config.blocks.every(block => Number.isInteger(block.durationSeconds) && block.durationSeconds >= 1 && block.durationSeconds <= 3600)) {
     const phases = generateBlockPhases(config);
-    if (!phases.some(phase => phase.kind === "work")) errors.push({ field: "blocks", message: "La secuencia debe incluir al menos un bloque de trabajo." });
-    if (phases.reduce((sum, phase) => sum + phase.durationMs, 0) > BLOCK_TIMER_MAX_TOTAL_MS) errors.push({ field: "rounds", message: "El circuito no puede superar cuatro horas." });
+    if (!phases.some(phase => phase.kind === "work")) errors.push({ field: "blocks", message: "La secuencia debe incluir al menos un ejercicio." });
+    if (phases.reduce((sum, phase) => sum + phase.durationMs, 0) > BLOCK_TIMER_MAX_TOTAL_MS) errors.push({ field: "rounds", message: "El temporizador no puede superar cuatro horas." });
   }
   return errors;
 }
@@ -159,16 +159,16 @@ export function finishBlockRun(run: BlockRun, monotonicNow: number, wallNow: num
 }
 
 export function blockDiaryText(config: BlockTimerConfig, summary: BlockSnapshot, formatDuration: (seconds: number) => string): string {
-  const executed = `Ejecutado: trabajo ${formatDuration(Math.floor(summary.workMs / 1000))}; descansos ${formatDuration(Math.floor(summary.restMs / 1000))}; cambios ${formatDuration(Math.floor(summary.changeMs / 1000))}; pausas ${formatDuration(Math.floor(summary.pausedMs / 1000))}.`;
+  const executed = `Ejecutado: ejercicio ${formatDuration(Math.floor(summary.workMs / 1000))}; descansos ${formatDuration(Math.floor(summary.restMs / 1000))}; cambios ${formatDuration(Math.floor(summary.changeMs / 1000))}; pausas ${formatDuration(Math.floor(summary.pausedMs / 1000))}.`;
   const roundsReached = summary.complete ? config.rounds : Math.max(0, (summary.phase?.round ?? 1) - 1);
-  const completion = `Vueltas completadas: ${roundsReached} de ${config.rounds}. ${summary.complete ? "Sesión completa." : `Finalizó en ${summary.phase?.name ?? "la sesión"}.`}`;
-  const header = `Entrenamiento por bloques · ${completion}\n${executed}\n`;
+  const completion = `Repeticiones completadas: ${roundsReached} de ${config.rounds}. ${summary.complete ? "Sesión completa." : `Finalizó en ${summary.phase?.name ?? "la sesión"}.`}`;
+  const header = `Entrenamiento con temporizador · ${completion}\n${executed}\n`;
   const names = config.blocks.map(block => block.name.trim());
-  const fullCircuit = `Circuito (${names.length} bloques): ${names.join(" · ")}. Cambio ${formatDuration(config.changeSeconds)}.\n`;
-  const footer = `Configuración: ${config.rounds} vueltas; cambio ${formatDuration(config.changeSeconds)}; último descanso ${config.omitFinalRest && config.blocks.at(-1)?.kind === "rest" ? "omitido" : "incluido"}.`;
+  const fullCircuit = `Secuencia (${names.length} pasos): ${names.join(" · ")}. Tiempo entre pasos ${formatDuration(config.changeSeconds)}.\n`;
+  const footer = `Configuración: ${config.rounds} ${config.rounds === 1 ? "repetición" : "repeticiones"}; tiempo entre pasos ${formatDuration(config.changeSeconds)}; último descanso ${config.omitFinalRest && config.blocks.at(-1)?.kind === "rest" ? "omitido" : "incluido"}.`;
   const max = 2000;
   if (header.length + fullCircuit.length + footer.length <= max) return `${header}${fullCircuit}${footer}`;
-  const circuitLead = `Circuito (${names.length} bloques): `;
+  const circuitLead = `Secuencia (${names.length} pasos): `;
   let included = "";
   for (const name of names) {
     const candidate = included ? `${included} · ${name}` : name;

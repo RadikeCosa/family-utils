@@ -24,6 +24,7 @@ export default function DiaryEditor({ target, today, activityFormEnabled = false
   const [latest, setLatest] = useState<DiaryEntry | null>(null), [expectedVersion, setExpectedVersion] = useState(entry?.version);
   const [templates, setTemplates] = useState<TrainingRoutine[]>([]), [templateCursor, setTemplateCursor] = useState<string | null>(null), [templateLoading, setTemplateLoading] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null), errorRef = useRef<HTMLDivElement>(null), submitted = useRef<{ path: string; method: string; payload: string } | null>(null), mounted = useRef(true);
+  const sending = useRef(false);
   const operationKey = useRef<string | null>(target.operationKey ?? null), dirty = useRef(false);
   useEffect(() => { operationKey.current ??= crypto.randomUUID(); heading.current?.focus(); }, []);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -47,7 +48,7 @@ export default function DiaryEditor({ target, today, activityFormEnabled = false
     catch (error) { setError((error as Error).message); } finally { setBusy(false); }
   }
   async function save(e: React.FormEvent) {
-    e.preventDefault(); if (busy) return; setError(""); setConflict(false);
+    e.preventDefault(); if (busy || sending.current) return; sending.current = true; setError(""); setConflict(false);
     let sent = false;
     try {
       if (kind === "training" && durationTouched && minutes !== "" && (!/^\d+$/.test(minutes) || Number(minutes) < 1 || Number(minutes) > 1440)) throw new Error("La duración debe ser un número entero entre 1 y 1440 minutos.");
@@ -79,7 +80,7 @@ export default function DiaryEditor({ target, today, activityFormEnabled = false
       const failure = error as Error & { status?: number; code?: string };
       setUncertain(sent && (!failure.status || failure.status >= 500 && failure.code !== "DIARY_READ_ONLY"));
       setConflict(failure.code === "VERSION_CONFLICT"); setError(failure.message);
-    } finally { if (mounted.current) setBusy(false); }
+    } finally { sending.current = false; if (mounted.current) setBusy(false); }
   }
   async function reviewConflict() {
     setBusy(true);

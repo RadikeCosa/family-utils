@@ -169,3 +169,71 @@
 .timerEditor { border:0; padding:0; margin:0; min-width:0; display:grid; gap:16px; }
 .timerLibrary button:hover:not(:disabled) { background:#2b3b2e; color:var(--timer-ink,#f2f5ef); }
 .timerLibrary summary:focus-visible { outline:3px solid currentColor; outline-offset:3px; }
+
+/* Unified sequence: setup, library and summary share the existing timer palette. */
+.unifiedTimer { --timer-bg:#111a14; --timer-surface:#1a261d; --timer-line:#526353; --timer-ink:#f2f5ef; --timer-muted:#bec9bd; --timer-error:#ffd1cb; margin:12px 0; padding:20px 16px 0; border:1px solid #35473a; border-radius:20px; color:var(--timer-ink); background:var(--timer-bg); }
+.unifiedTimer[hidden], .unifiedTimer [hidden] { display:none!important; }
+.unifiedTimer :is(h2,h3,h4,p,label) { color:inherit; }
+.unifiedTimer :is(h2,h3,h4) { margin-top:0; }
+.unifiedTimer h2 { font-size:clamp(1.5rem,4vw,2rem); }
+.unifiedTimer :is(button,input,select) { color:var(--timer-ink); background:#202d23; border:1px solid var(--timer-line); border-radius:12px; min-height:44px; }
+.unifiedTimer button { padding:10px 12px; }
+.unifiedTimer button:hover:not(:disabled) { background:#2b3b2e; color:var(--timer-ink); }
+.unifiedTimer button.primary { color:#111b13; background:#b8e6b3; border-color:#b8e6b3; font-weight:800; }
+.unifiedTimer button.primary:hover:not(:disabled) { color:#111b13; background:#c6efc2; }
+.unifiedTimer :is(button,input,summary,a):focus-visible { outline:3px solid #b8e6b3; outline-offset:3px; }
+.unifiedTimer input { background:#172219; }
+.unifiedTimer [aria-invalid="true"] { border-color:var(--timer-error); }
+.unifiedTimer .sequenceError, .unifiedTimer .sequenceDanger { color:var(--timer-error); }
+.unifiedTimer .sequenceMuted { color:var(--timer-muted); font-size:1rem; }
+.sequenceForm, .sequenceLibrary, .sequenceSummary, .timerLoading { max-width:640px; margin:auto; }
+.sequenceHeader { display:grid; gap:12px; margin-bottom:24px; }
+.sequenceHeader h2 { margin:0; }
+.sequenceList { display:grid; gap:8px; }
+.unifiedTimer .sequenceStep { display:grid; grid-template-columns:24px minmax(0,1fr) auto 12px; align-items:center; gap:8px; width:100%; min-height:64px; text-align:left; background:var(--timer-surface); }
+.sequenceStep > span { min-width:0; overflow-wrap:anywhere; }
+.sequenceStep small { display:block; font-size:.875rem; font-weight:400; color:var(--timer-muted); }
+.sequenceNumber { color:var(--timer-muted); }
+.sequenceClock { font-variant-numeric:tabular-nums; }
+.sequenceStepEditor { display:grid; gap:12px; padding:12px; border:1px solid #b8e6b3; border-radius:14px; background:var(--timer-surface); min-width:0; }
+.sequenceStepEditor h3 { margin:0; }
+.sequenceDuration { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.sequenceAdd { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:12px 0 20px; }
+.unifiedTimer .sequenceAdd button { padding:10px 8px; overflow-wrap:anywhere; }
+.unifiedTimer label.sequenceRepeat { display:flex; flex-direction:row; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-bottom:16px; gap:12px; }
+.sequenceRepeat > span { display:flex; align-items:center; gap:8px; }
+.sequenceRepeat input { width:80px; text-align:center; }
+.sequenceSettings { border-top:1px solid #35473a; padding-top:8px; }
+.sequenceSettings summary, .sequenceLibrary summary, .sequenceSummary summary { min-height:44px; padding:10px 0; cursor:pointer; font-weight:700; }
+.sequenceSettings > label { margin:12px 0; }
+.unifiedTimer label.sequenceCheck { display:flex; flex-direction:row; align-items:center; gap:8px; min-height:44px; }
+.unifiedTimer .sequenceCheck input { width:22px; height:22px; min-height:22px; flex-shrink:0; padding:0; }
+.sequenceDock { position:sticky; bottom:0; z-index:5; display:grid; gap:12px; background:var(--timer-surface); padding:12px 0 max(16px,env(safe-area-inset-bottom)); margin-top:24px; border-top:1px solid var(--timer-line); box-shadow:0 0 0 16px var(--timer-surface); }
+.sequenceDock p { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin:0; }
+.sequenceDock p > span { color:var(--timer-muted); }
+.sequenceDock strong { margin-left:auto; text-align:right; }
+.sequenceLibrary, .sequenceSummary { padding-bottom:24px; }
+.sequenceLibrary h3 { margin-top:24px; }
+.sequenceLibrary h4 { margin:0; }
+.sequenceLibrary .timerLibraryList { margin-bottom:24px; }
+.sequenceLibrary .timerLibraryList p { color:var(--timer-muted); }
+.sequenceItemOptions > .actions { padding-block:8px; }
+.sequenceNameForm { display:grid; gap:16px; }
+.timerFeedback { max-width:640px; margin:auto; }
+.timerFeedback > p:empty { display:none; }
+.timerFeedback p { color:var(--timer-muted); }
+.unifiedTimer .timerFeedback [role="alert"] { color:var(--timer-error); background:#39251f; }
+.timerConflict { margin-bottom:16px; padding:16px; border:1px solid var(--timer-line); border-radius:12px; }
+.sequenceSummaryTime { margin:32px 0; }
+.sequenceSummaryTime p { color:var(--timer-muted); }
+.sequenceSummaryTime strong { font:800 clamp(2rem,5vw,3rem)/1.2 Manrope,sans-serif; }
+.sequenceSummaryActions { display:grid; gap:8px; margin-top:24px; }
+.sequenceSummaryActions a { display:flex; align-items:center; justify-content:center; min-height:44px; color:var(--timer-ink); }
+.page[data-timer-active="true"] > :is([data-page-heading],[data-legacy-chrome]) { display:none!important; }
+.unifiedTimer:has([data-timer-focus]) { padding:0; margin:0; border:0; border-radius:0; background:transparent; }
+@media(min-width:768px) { .unifiedTimer { padding:24px 24px 0; } .unifiedTimer:has([data-timer-focus]) { padding:0; } }
+@media(max-width:359px) { .unifiedTimer { padding-inline:12px; } .sequenceAdd { grid-template-columns:1fr; } .sequenceStepEditor .actions { gap:8px; } }
+
+.page .unifiedTimer :is(.sequenceForm,.sequenceNameForm) label { color:var(--timer-ink); }
+
+.timerDiary { color:var(--ink); background:var(--paper,#fbfbf8); border-radius:16px; margin-bottom:24px; }
