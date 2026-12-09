@@ -300,12 +300,13 @@ manual en dispositivos reales.
 
 El modo «Por bloques» se ofrece como tercera tarjeta junto a Fuerza y al programa
 HIIT 40/20, en la misma zona del temporizador. Seleccionarlo abre su configuración;
-desde allí se puede volver a HIIT. HIIT es el modo predeterminado. Ambos modos
+desde allí se puede volver a HIIT. Sin preferencias previas, HIIT es el modo
+predeterminado; después se recuerda el último modo elegido por el perfil. Los modos
 mantienen configuración y sesión separadas. El circuito inicial editable propone
-bici 4:20, descanso 0:40, cuatro ejercicios de 1:00 y descanso 1:30, por seis
-vueltas; los cambios son de 2 s y se omite únicamente el último descanso. Su
-duración prevista es 62:50. Las configuraciones viven en memoria y al recargar se
-restablecen estos valores.
+bici 5:00, descanso 0:40, cuatro ejercicios de 1:00 y descanso 1:30, por seis
+vueltas; los cambios son de 3 s y se omite únicamente el último descanso. Su
+duración prevista es 67:30. El borrador personal se recupera entre recargas según
+el contrato de configuraciones reutilizables que sigue.
 
 Cada vuelta expande trabajo y descanso en fases; «Cambio» se intercala entre
 fases ejecutadas. Se permite 1–50 bloques, 1–100 vueltas, bloques de 1–3600 s,
@@ -327,7 +328,8 @@ medianoche. El formulario existente propone título, duración y texto editable;
 si el texto rebasa `LIMITS.note` (2000 caracteres), resume nombres del circuito
 antes de truncar su descripción y conserva los tiempos ejecutados completos.
 La sesión y su clave de operación permanecen en memoria para reintentos; no se
-guardan plantillas ni configuraciones entre recargas. El modo de consulta permite
+recupera la sesión en marcha al recargar; la configuración se conserva por separado.
+El modo de consulta permite
 ejecutar y revisar, pero no registrar en el diario.
 
 
@@ -451,3 +453,110 @@ espacios de controles y opciones para conservarlos accesibles con texto ampliado
 Durante el foco, el aviso de modo de consulta se conserva dentro del área
 desplazable, sin sumar altura por fuera del temporizador. El ajuste de scroll
 del disclosure solo acompaña el foco de teclado; no mueve acciones bajo un toque.
+
+
+## Configuraciones reutilizables del temporizador por bloques
+
+Implementación aditiva; este contrato no certifica publicación ni autoriza migrar
+producción. Se requiere Entrenamiento y temporizador habilitados. La escritura
+respeta `TRAINING_DIARY_ENABLED`; consulta usa el mismo perfil activo autorizado,
+nunca el perfil de otro integrante. No se añaden dependencias ni servicios.
+
+### Persistencia y API
+
+GET `/api/training/timer` devuelve `{scope,writable,preferences,draft,saved,recent}`.
+POST en la misma ruta acepta estas acciones (sin query parameters):
+
+- `preferences`: `mode?` (`hiit|blocks|strength`), `sound?`; actualización por campo.
+- `draft`: `version`, `config`, `sourceSaved` (`null` o `{id,version}`).
+- `use`: `operationId` UUID del cliente por inicio y `config` completo.
+- `create`: `name`, `config`; devuelve `item` con identificador y versión 1.
+- `update`: `id`, `version`, `config`; modifica solo configuración.
+- `rename`: `id`, `version`, `name`; modifica solo nombre y fecha de actualización.
+- `delete`: `id`, `version`; ausencia devuelve 404, tratado como éxito por el cliente.
+
+Las escrituras devuelven además el estado actualizado. El cliente envía
+`X-Timer-Scope`; un contexto distinto devuelve `403 NO_ACCESS`. El servidor deriva
+propietario y familia de la sesión, verifica dispositivo y pertenencia y devuelve
+`Cache-Control: private, no-store`. Consulta rechaza escritura con
+`503 DIARY_READ_ONLY`; datos inválidos con `400 INVALID`; cuerpo máximo 64 KiB,
+comprobado durante lectura, con `413 TOO_LARGE`.
+
+Borrador: 0–50 bloques, nombres hasta 80 caracteres, vueltas null o 1–100,
+duraciones null o 1–3600 s y cambio null o 0–60 s; omisión final booleana. Acepta
+incompletos y duración calculada mayor a cuatro horas. Iniciar, registrar reciente
+y crear/actualizar un guardado exigen validación completa y máximo cuatro horas.
+El error del circuito no se presenta como fallo del autoguardado.
+
+Nombres permanentes de 1–120 caracteres Unicode tras trim y colapso de espacios;
+se admiten duplicados. Hasta 100 guardados, ordenados por actualización e id DESC;
+la creación serializada por perfil impide superar el cupo y devuelve
+`409 SAVED_TIMER_LIMIT_REACHED`. Actualizar y renombrar siguen disponibles.
+
+### Recientes e idempotencia
+
+Los 10 últimos circuitos distintos usan copia independiente, sin vínculo con
+Guardados. La huella SHA-256 se calcula en servidor con serialización canónica de
+`schemaVersion:1`, bloques en orden (nombres con espacios normalizados, tipo y
+duración), vueltas, cambios y omisión final. Cuenta el nombre de los bloques;
+sonido, nombre del guardado y metadatos quedan fuera. Unicidad `(perfil,huella)`.
+Formatos futuros conviven sin deduplicarse entre versiones y comparten el cupo.
+
+Cada inicio, incluido Repetir, genera un UUID. Una transacción por perfil poda
+comprobantes vencidos, comprueba la operación, inserta comprobante, hace upsert y
+poda recientes. Comprobantes mínimos: perfil, UUID, huella y primera aceptación;
+retención siete días sin renovación por reintentos, poda al siguiente registro de
+uso del perfil. Misma clave/huella devuelve éxito sin cambiar orden ni fecha,
+incluso con otro uso intermedio o reciente desplazado. Otra huella devuelve
+`409 OPERATION_CONFLICT`. Tras vencer puede aceptarse como uso nuevo; el cliente
+no reenvía pendientes de siete días. No hay `lastOperationId` ni limitador nuevo.
+
+El reloj inicia sin esperar red; se intenta sincronizar el borrador pendiente y
+registrar el reciente en paralelo. Reintentos de uso a los 2, 5 y 15 segundos con
+el mismo UUID; después se ofrece reintento manual. Salir descarta usos pendientes.
+
+### Borrador, conflictos y presentación
+
+Autoguardado a 800 ms y una escritura en vuelo; las ediciones posteriores se
+encolan. Borrador y cada guardado tienen versiones independientes. El primer
+borrador usa versión esperada 0 e insert condicional que crea versión 1; el
+perdedor concurrente recibe `409 VERSION_CONFLICT`.
+
+Ante conflicto se conserva la última copia local, se detiene el debounce y no se
+reenvía automáticamente. Se ofrece cargar remoto o reemplazar con copia local
+usando la versión remota vigente. Actualizar y renombrar reutilizan ese patrón;
+eliminar con conflicto muestra la versión actual y exige nueva confirmación.
+Si coexisten conflictos de borrador y guardado, se conservan ambos y se resuelve
+primero el borrador; las otras mutaciones esperan la resolución explícita.
+Actualizar/renombrar un eliminado devuelve `404 SAVED_TIMER_NOT_FOUND`.
+
+El vínculo `sourceSaved` se persiste como JSON sin clave foránea. Editar lo
+conserva, cargar reciente lo limpia y cargar guardado lo reemplaza. Guardar como
+nuevo establece el nuevo vínculo. Actualización o renombre propios renuevan la
+versión conocida también en borrador sin perder ediciones posteriores. Recargar
+conserva versión conocida; al detectar eliminación se limpia el vínculo y se
+ofrece guardar como nuevo, conservando la configuración.
+
+La línea base para confirmar carga es la última configuración cargada/restaurada
+o guardada explícitamente. Autoguardar o cambiar sonido no la altera. No se
+persiste la línea base: recargar usa el borrador restaurado como nueva base.
+Una función compartida genera un único resumen español de bloques, vueltas y
+duración, con indicadores de campos pendientes.
+
+Estado en región aria-live polite. Cancelar carga devuelve foco al acceso; aceptar
+lo mueve al encabezado del editor. Eliminar enfoca siguiente, anterior o encabezado
+de Guardados. Consulta indica edición efímera sin recuperación al recargar.
+En ocultamiento/pagehide se intenta envío keepalive sin garantía. Se abortan
+solicitudes y descartan respuestas por perfil/generación tras cambio de identidad;
+no se usa almacenamiento local ni producción como fixture.
+
+### Ensayo y recuperación
+
+Migración `0076_training_timer_configurations` aditiva. Ensayar en PostgreSQL 18
+local aislado con perfiles ficticios; verificar carreras de cupo/deduplicación,
+retención, conflictos y privacidad, además del recorrido móvil y teclado.
+Rollback: volver al código anterior conservando las cinco tablas nuevas y sus
+comprobantes; no modificar SQL/hashes aplicados ni borrar configuraciones. El
+código anterior no consume estas tablas. Volver al código nuevo permite recuperar
+los datos. Publicación, migración productiva y activación requieren autorización
+explícita posterior y evidencia completa del SHA candidato.

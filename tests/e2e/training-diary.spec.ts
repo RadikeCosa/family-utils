@@ -127,7 +127,7 @@ test("family-day rollover keeps open form dates; rollback reader works in the pr
   const reader = await diaryServer(db.url, false, false);
   try {
     await page.goto(`${reader.origin}/entrenamiento`);
-    await expect(page.getByText(/Modo de consulta/)).toBeVisible();
+    await expect(page.locator("[data-timer-readonly-notice]")).toBeVisible();
     await expect(page.getByRole("button", { name: "Registrar lo realizado", exact: true })).toHaveCount(0);
     await page.getByLabel("Buscar en mi diario").fill("recuperacion");
     await expect(page.locator("article")).toHaveCount(1);

@@ -158,3 +158,14 @@
 .page:has([data-timer-focus]) div:has(> [data-testid="block-timer-screen"]) > h2 { display:none; }
 
 .page:has([data-timer-focus]) > [data-timer-readonly-notice] { display:none; }
+
+.timerLibrary { display:grid; gap:12px; padding:16px 0; }
+.timerLibrary p { margin:4px 0; }
+.timerLibrary summary { cursor:pointer; min-height:44px; display:flex; align-items:center; font-weight:700; }
+.timerLibraryList { list-style:none; padding:0; margin:0; display:grid; gap:12px; }
+.timerLibraryList li { border:1px solid var(--timer-line,#c7c8bf); border-radius:14px; padding:12px; overflow-wrap:anywhere; }
+.timerLibraryList small { display:block; margin-bottom:8px; }
+.timerLibrary :is(h4,button):focus-visible, .blockTimer h3:focus-visible { outline:3px solid currentColor; outline-offset:4px; }
+.timerEditor { border:0; padding:0; margin:0; min-width:0; display:grid; gap:16px; }
+.timerLibrary button:hover:not(:disabled) { background:#2b3b2e; color:var(--timer-ink,#f2f5ef); }
+.timerLibrary summary:focus-visible { outline:3px solid currentColor; outline-offset:3px; }
