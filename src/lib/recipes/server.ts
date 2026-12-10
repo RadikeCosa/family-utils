@@ -86,7 +86,9 @@ export async function saveRecipe(tx: MealTransaction, actor: MemberContext, body
   let fields: ReturnType<typeof content>, ingredients, tags: RecipeTag[], sections: RecipeSection[];
   const previousIngredients = before ? await ingredientsFor(tx, before.id) : [];
   const previousSections = before ? await sectionsFor(tx, before.id) : [];
-  if (action === "edit" && previousSections.length && ("ingredients" in body || "preparation" in body) && !("sections" in body)) throw new RecipeError("Esta receta tiene secciones. Actualizá la pantalla antes de editar sus ingredientes o preparación. Tu borrador se conserva.", 409, "SECTIONS_REQUIRED");
+  const editsParts = "ingredients" in body || "preparation" in body || "sections" in body;
+  const hasSections = previousSections.length > 0 || (Array.isArray(body.sections) && body.sections.length > 0);
+  if (action === "edit" && editsParts && hasSections && (!("sections" in body) || body.sectionsVersion !== 1)) throw new RecipeError("Esta receta tiene secciones. Actualizá la pantalla antes de editar sus ingredientes o preparación. Tu borrador se conserva.", 409, "SECTIONS_REQUIRED");
   const previousTags = before ? await tagsFor(tx, actor.familyId, before.id) : [];
   try {
     fields = action === "edit" ? content(body, before) : content({}, before);

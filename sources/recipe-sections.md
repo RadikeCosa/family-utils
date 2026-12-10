@@ -22,7 +22,8 @@ Se mantienen 100 ingredientes y 20.000 caracteres de preparación como máximos
 
 Los GET de ficha agregan `sections: [{id,name,preparation}]`. La lista única
 `ingredients` agrega `sectionId` únicamente cuando hay asociación. POST/PATCH
-aceptan estos campos; el orden de `sections` es el orden visible. `sections: []`
+aceptan estos campos; el orden de `sections` es el orden visible. El editor nuevo
+envía `sectionsVersion: 1`, una declaración explícita que el GET no devuelve. `sections: []`
 elimina las secciones si los ingredientes se quitan o se reasignan a Principal en
 el mismo guardado. Omitir campos conserva sus valores.
 
@@ -30,8 +31,9 @@ La escritura valida identidades, relaciones, límites combinados y pertenencia
 familiar dentro de la transacción existente. La versión, ETag, auditoría y copia
 del borrador incluyen las secciones. Sin cambios no aumenta versión.
 
-Cuando existen secciones, reemplazar `ingredients` o `preparation` sin enviar
-`sections` devuelve 409 `SECTIONS_REQUIRED`. Así los clientes anteriores no
+Crear o modificar partes de una receta dividida exige `sectionsVersion: 1` y
+el conjunto de `sections`; de lo contrario devuelve 409 `SECTIONS_REQUIRED`.
+Esto incluye clientes antiguos que devuelvan campos desconocidos por accidente. Así los clientes anteriores no
 eliminan asociaciones silenciosamente. Los cambios de metadatos desde Menús y
 las acciones de ocultar/restaurar conservan todas las partes.
 
@@ -62,12 +64,12 @@ La migración aditiva `0077_recipe_sections` agrega una tabla y una referencia
 nullable a ingredientes. No reescribe el contenido existente. Conserva las claves
 compuestas de familia y receta. No se agregan dependencias, servicios o endpoints.
 
-El primer commit de esta entrega contiene esquema, lectura de las partes,
-escritor compatible, sin el editor de creación ni selección por partes. Es la
+La rama `codex/recipe-sections-compat` contiene esquema, lectura de las partes
+y escritor compatible, sin el editor de creación ni selección por partes. Es la
 versión de recuperación: conserva y permite consultar los datos nuevos y rechaza
 las sustituciones antiguas incompatibles. El siguiente commit agrega el editor.
 Antes de habilitarlo se debe certificar y preparar un despliegue recuperable del
-primer commit; nunca restaurar directamente un escritor previo a esta entrega.
+candidato compatible; nunca restaurar directamente un escritor previo a esta entrega.
 
 Antes de producir: confirmar main/candidato, suite completa exacta, historial y
 hashes de migraciones, destino, respaldo/restauración y ensayo local con datos
