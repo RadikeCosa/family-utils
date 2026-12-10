@@ -1031,7 +1031,24 @@ export const trainingSessions = pgTable("training_sessions", {
 ]);
 
 
+export const recipeSections = pgTable("recipe_sections", {
+  id: uuid("id").primaryKey(),
+  familyId: uuid("family_id").notNull().references(() => families.id, { onDelete: "cascade" }),
+  ideaId: uuid("idea_id").notNull(),
+  name: varchar("name", { length: 160 }).notNull(),
+  preparation: text("preparation"),
+  position: integer("position").notNull(),
+}, table => [
+  foreignKey({ columns: [table.familyId, table.ideaId], foreignColumns: [mealIdeas.familyId, mealIdeas.id], name: "recipe_sections_family_idea_fk" }).onDelete("cascade"),
+  uniqueIndex("recipe_sections_family_idea_id_unique").on(table.familyId, table.ideaId, table.id),
+  index("recipe_sections_idea_order_idx").on(table.ideaId, table.position),
+  check("recipe_sections_position_check", sql`${table.position} >= 0 AND ${table.position} < 20`),
+  check("recipe_sections_name_check", sql`length(trim(${table.name})) > 0`),
+  check("recipe_sections_preparation_check", sql`${table.preparation} IS NULL OR length(${table.preparation}) <= 20000`),
+]);
+
 export const recipeIngredients = pgTable("recipe_ingredients", {
+  sectionId: uuid("section_id"),
   id: uuid("id").primaryKey(),
   familyId: uuid("family_id").notNull().references(() => families.id, { onDelete: "cascade" }),
   ideaId: uuid("idea_id").notNull(),
@@ -1040,6 +1057,7 @@ export const recipeIngredients = pgTable("recipe_ingredients", {
   position: integer("position").notNull(),
 }, table => [
   foreignKey({ columns: [table.familyId, table.ideaId], foreignColumns: [mealIdeas.familyId, mealIdeas.id], name: "recipe_ingredients_family_idea_fk" }).onDelete("cascade"),
+  foreignKey({ columns: [table.familyId, table.ideaId, table.sectionId], foreignColumns: [recipeSections.familyId, recipeSections.ideaId, recipeSections.id], name: "recipe_ingredients_section_fk" }),
   index("recipe_ingredients_idea_order_idx").on(table.ideaId, table.position),
   check("recipe_ingredients_position_check", sql`${table.position} >= 0 AND ${table.position} < 100`),
   check("recipe_ingredients_name_check", sql`length(trim(${table.name})) > 0`),

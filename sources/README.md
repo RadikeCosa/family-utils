@@ -13,7 +13,7 @@ contradicen, explicitar la diferencia y acordar cualquier cambio de producto.
 | Tareas | [Navegación diaria](task-daily-navigation.md) | Reglas de tareas en la definición del producto |
 | Compras | [Compras](shopping-lists.md) | Sus secciones operativas e históricas están fechadas |
 | Menús | [Menús diarios](menus-diarios-simples.md) | [Evolución del planificador](meal-planner.md), antecedente de decisiones |
-| Recetas | [Catálogo y envío a Compras](recipes.md) | [Lista y etiquetas](recipes-tags.md) |
+| Recetas | [Catálogo y envío a Compras](recipes.md) | [Lista y etiquetas](recipes-tags.md), [secciones propias](recipe-sections.md) |
 | Cinemateca | [Cinemateca familiar](cinemateca-familiar.md) | [Datos](cinemateca-datos.md), [géneros](cinemateca-generos.md), [pares](cinemateca-pares.md), [ficha y vistas](cinemateca-ficha-vistas.md), [Cine con Cami](cinemateca-cami.md) |
 | Clima | [Pronóstico cotidiano](clima.md) | [Entregas y registro operativo](clima-entregas.md) |
 | Cocina | [Conversor](kitchen-converter.md) | Datos, precisión y verificación en el mismo documento |

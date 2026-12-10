@@ -3,7 +3,7 @@ import { useDetailTitle, useUnifiedUI } from "@/components/platform/navigation";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Recipe, RecipeDraft } from "@/lib/recipes/types";
-import { draftText } from "@/lib/recipes/rules";
+import { draftText, recipeParts } from "@/lib/recipes/rules";
 import RecipeBackLink from "./RecipeBackLink";
 import RecipeEditor from "./RecipeEditor";
 import RecipeShopping from "./RecipeShopping";
@@ -45,8 +45,13 @@ export default function RecipeDetail({ id }: { id: string }) {
       {editing ? <><RecipeEditor initial={{ ...recipe, tags: (recipe.tags ?? []).map(t => t.name) }} busy={busy} onSave={save} onServer={() => load(true)} onCancel={() => { if (window.confirm("¿Descartar el borrador y cargar la versión actual?")) { setEditing(false); setComparison(null); setError(""); etag.current = null; void load(); } }} />{comparison && <section data-ui-surface className={styles.card} aria-label="Versión actual del servidor"><h2>Versión actual · {comparison.version}</h2><pre className={styles.preparation}>{draftText({ ...comparison, tags: (comparison.tags ?? []).map(t => t.name) })}</pre><p>Tu borrador sigue arriba. Copialo antes de descartarlo para cargar esta versión.</p></section>}</> : <>
         <div className={styles.actions}><button onClick={() => { sequence.current++; setEditing(true); setBuying(false); setPlanning(false); setError(""); }}>Editar receta</button>{recipe.canManage && <button disabled={busy} onClick={() => { if (window.confirm(recipe.archivedAt ? "¿Restaurar este plato?" : "¿Ocultar este plato del repertorio? Las elecciones existentes se conservan.")) void save({ action: recipe.archivedAt ? "restore" : "archive" }); }}>{recipe.archivedAt ? "Restaurar plato" : "Ocultar plato"}</button>}</div>
         {recipe.note && <p className={styles.preparation}>{recipe.note}</p>}<p>{recipe.yieldText ? `Rendimiento: ${recipe.yieldText}` : "Rendimiento todavía sin completar."}</p>
-        <h2>Ingredientes</h2>{recipe.ingredients.length ? <ul>{recipe.ingredients.map(i => <li key={i.id}><p>{i.name}{i.quantity ? ` · ${i.quantity}` : ""}</p></li>)}</ul> : <p>Todavía no se cargaron ingredientes.</p>}
-        <h2>Preparación</h2><p className={styles.preparation}>{recipe.preparation || "Todavía no se cargó la preparación."}</p>
+        {recipeParts(recipe).map(part => <section key={part.id ?? "main"} className={recipe.sections?.length ? styles.recipePart : undefined} aria-label={recipe.sections?.length ? part.name : "Ingredientes y preparación"}>
+          {!!recipe.sections?.length && <h2>{part.name}</h2>}
+          {recipe.sections?.length ? <h3>Ingredientes</h3> : <h2>Ingredientes</h2>}
+          {part.ingredients.length ? <ul>{part.ingredients.map(i => <li key={i.id}><p>{i.name}{i.quantity ? ` · ${i.quantity}` : ""}</p></li>)}</ul> : <p>Todavía no se cargaron ingredientes.</p>}
+          {recipe.sections?.length ? <h3>Preparación</h3> : <h2>Preparación</h2>}
+          <p className={styles.preparation}>{part.preparation || "Todavía no se cargó la preparación."}</p>
+        </section>)}
         <div className={styles.actions}><button disabled={!recipe.ingredients.length} onClick={() => { sequence.current++; setBuying(true); setPlanning(false); }}>Pasar ingredientes a Compras</button><button disabled={!!recipe.archivedAt} onClick={() => { sequence.current++; setPlanning(true); setBuying(false); }}>Usar en Menús</button></div>
         {buying && <RecipeShopping recipe={recipe} onClose={() => setBuying(false)} />}
         {planning && <RecipeToMenu recipeId={recipe.id} onClose={() => setPlanning(false)} />}

@@ -72,3 +72,24 @@ test("copyable recipe draft includes tags in canonical order", () => {
   assert.equal(draftText(draft), "Sopa\n#almuerzo #deVerano\nIngredientes\nPreparación");
   assert.equal(parseTags(["a", "a" + "\u0301".repeat(42)]).length, 1);
 });
+
+import { parseSections, validateParts, recipeParts } from "./rules.ts";
+test("recipe parts validate identity, membership and combined preparation budget", () => {
+  const id = randomUUID(), ingredient = randomUUID();
+  const sections = parseSections([{ id, name: " Salsa blanca ", preparation: " Mezclar\r\nCocinar " }]);
+  assert.deepEqual(sections, [{ id, name: "Salsa blanca", preparation: "Mezclar\nCocinar" }]);
+  const ingredients = parseIngredients([{ id: ingredient, name: "Leche", quantity: "500 ml", sectionId: id.toUpperCase() }]);
+  assert.equal(ingredients[0].sectionId, id);
+  validateParts(null, ingredients, sections);
+  assert.throws(() => validateParts(null, ingredients, []), /sección/);
+  assert.throws(() => validateParts("x".repeat(20000), ingredients, sections), /20.000/);
+  validateParts("x".repeat(20000 - sections[0].preparation!.length), ingredients, sections);
+  for (const bad of [null, [{ id, name: " " }], [{ id, name: "A" }, { id: id.toUpperCase(), name: "B" }], Array.from({ length: 21 }, () => ({ id: randomUUID(), name: "A" }))]) assert.throws(() => parseSections(bad));
+  assert.throws(() => parseIngredients([{ id: ingredient, name: "A", sectionId: 2 }]));
+});
+test("grouped draft preserves part order, repeated ingredients, plain text and incomplete parts", () => {
+  const sauce = randomUUID(), finish = randomUUID();
+  const draft = { title: "Pastas", note: null, yieldText: null, preparation: "Servir", sections: [{ id: sauce, name: "Salsa", preparation: "Mezclar" }, { id: finish, name: "Armado", preparation: null }], ingredients: [{ id: randomUUID(), name: "Sal", quantity: "a gusto", sectionId: sauce }, { id: randomUUID(), name: "Sal", quantity: null }] };
+  assert.deepEqual(recipeParts(draft).map(p => [p.name, p.ingredients.length]), [["Principal", 1], ["Salsa", 1], ["Armado", 0]]);
+  assert.equal(draftText(draft), "Pastas\nPrincipal\nIngredientes\nSal\nPreparación\nServir\nSalsa\nIngredientes\nSal · a gusto\nPreparación\nMezclar\nArmado\nIngredientes\nPreparación");
+});
