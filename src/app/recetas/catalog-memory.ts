@@ -1,7 +1,7 @@
 import type { RecipeTag } from "@/lib/recipes/types";
 import type { TagOption } from "./TagSelector";
 export type CatalogItem = { id: string; title: string; note: string | null; tags?: RecipeTag[] };
-export type CatalogPage = { ideas: CatalogItem[]; nextCursor: string | null; revision: string; familyId: string; total: number; tags: TagOption[]; ignoredTags: string[] };
+export type CatalogPage = { page: number; pageCount: number; filterKey: string; ideas: CatalogItem[]; nextCursor: string | null; revision: string; familyId: string; total: number; tags: TagOption[]; ignoredTags: string[] };
 type Entry = { data: CatalogPage; scroll: number };
 // Browser memory only. Never persisted offline or used before membership is revalidated.
 let scope: string | null = null;

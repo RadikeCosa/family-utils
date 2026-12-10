@@ -112,19 +112,19 @@ test("tags can be created with keyboard, copied in drafts and combined as AND fi
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
-test("return from detail restores loaded pages and scroll, history and catalog changes", async ({ page }) => {
+test("return from detail restores numbered page and scroll, history and catalog changes", async ({ page }) => {
   for (let n = 0; n < 25; n++) await api.post("/api/recipes", { data: { title: `Plato ${String(n).padStart(2, "0")}`, tags: ["familia"] } });
   await page.goto("/recetas?tag=familia");
   const list = page.getByRole("list", { name: "Recetas de la familia" });
   await expect(list.getByRole("link")).toHaveCount(20);
-  await page.getByRole("button", { name: "Ver más recetas", exact: true }).click();
-  await expect(list.getByRole("link")).toHaveCount(25);
+  await page.getByRole("link", { name: "Página 2", exact: true }).click();
+  await expect(list.getByRole("link")).toHaveCount(5);
   const last = list.getByRole("link").last();
   await last.scrollIntoViewIfNeeded(); const scroll = await page.evaluate(() => window.scrollY);
   await last.click();
   await expect(page.getByRole("button", { name: "Editar receta", exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Volver a Recetas", exact: true }).click();
-  await expect(list.getByRole("link")).toHaveCount(25);
+  await expect(list.getByRole("link")).toHaveCount(5);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(scroll - 80);
   await page.getByRole("searchbox", { name: "Buscar recetas", exact: true }).fill("Plato 00");
   await expect(list.getByRole("link")).toHaveCount(1);
@@ -134,7 +134,7 @@ test("return from detail restores loaded pages and scroll, history and catalog c
   await expect(list.getByRole("link")).toHaveCount(1);
   await page.goto("/recetas?tag=familia"); await expect(list.getByRole("link")).toHaveCount(20);
   await api.post("/api/recipes", { data: { title: "Cambio concurrente", tags: ["familia"] } });
-  await page.getByRole("button", { name: "Ver más recetas", exact: true }).click();
+  await page.getByRole("link", { name: "Página 2", exact: true }).click();
   await expect(page.getByRole("button", { name: "Actualizar lista", exact: true })).toBeVisible();
   await expect(list.getByRole("link")).toHaveCount(20);
   await page.getByRole("button", { name: "Actualizar lista", exact: true }).click();
@@ -258,4 +258,82 @@ test("section deletion confirms content, partial selection is announced, and con
   const persisted = await api.get(`/api/recipes/${created.idea.id}`).then(r => r.json());
   expect(persisted.recipe.sections).toHaveLength(1);
   expect(persisted.recipe.ingredients).toHaveLength(2);
+});
+
+test("numbered pages show 20 recipes, preserve filters on reload, and clamp direct links", async ({ page }) => {
+  for (let n = 0; n < 45; n++) await api.post("/api/recipes", { data: { title: `Serie ${String(n).padStart(2, "0")}`, tags: ["lote"] } });
+  await page.goto("/recetas?tag=lote&page=2");
+  const list = page.getByRole("list", { name: "Recetas de la familia" });
+  await expect(list.getByRole("link")).toHaveCount(20);
+  await expect(page.getByRole("link", { name: "Página 2", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("status").filter({ hasText: "21–40 de 45" })).toBeVisible();
+  const firstHref = await list.getByRole("link").first().getAttribute("href");
+  await page.reload();
+  await expect(list.getByRole("link")).toHaveCount(20);
+  await expect(list.getByRole("link").first()).toHaveAttribute("href", firstHref!);
+  await page.getByRole("link", { name: "Página 3", exact: true }).click();
+  await expect(list.getByRole("link")).toHaveCount(5);
+  await expect(page.locator("#recipe-results")).toBeFocused();
+  await expect(page).toHaveURL(/tag=lote.*page=3/);
+  await page.screenshot({ path: `test-results/recipe-pagination-${test.info().project.name.replaceAll(" ", "-")}.png`, fullPage: true });
+  await page.getByRole("searchbox", { name: "Buscar recetas", exact: true }).fill("Serie 00");
+  await expect(list.getByRole("link")).toHaveCount(1);
+  await expect.poll(() => new URL(page.url()).searchParams.get("page")).toBe(null);
+  expect(new URL(page.url()).searchParams.getAll("tag")).toEqual(["lote"]);
+  await page.goto("/recetas?tag=lote&page=999");
+  await expect(page).toHaveURL(/tag=lote.*page=3/);
+  await expect(list.getByRole("link")).toHaveCount(5);
+  await page.goto("/recetas?tag=lote&page=abc");
+  await expect.poll(() => new URL(page.url()).searchParams.get("page")).toBe(null);
+  await expect(list.getByRole("link")).toHaveCount(20);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});
+
+test("refreshing a removed last page preserves filters and returns to the remaining page", async ({ page }) => {
+  let oldest = "";
+  for (let n = 0; n < 21; n++) {
+    const created = await api.post("/api/recipes", { data: { title: `Reducir ${n}`, tags: ["reducir"] } }).then(r => r.json());
+    if (n === 0) oldest = created.idea.id;
+  }
+  await page.goto("/recetas?tag=reducir&page=2");
+  const list = page.getByRole("list", { name: "Recetas de la familia" });
+  await expect(list.getByRole("link")).toHaveCount(1);
+  expect((await api.patch(`/api/recipes/${oldest}`, { data: { expectedVersion: 1, action: "archive" } })).status()).toBe(200);
+  await page.getByRole("link", { name: "Página 1", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Actualizar lista", exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/tag=reducir.*page=2/);
+  await expect(list.getByRole("link")).toHaveCount(1);
+  await page.getByRole("button", { name: "Actualizar lista", exact: true }).click();
+  await expect(list.getByRole("link")).toHaveCount(20);
+  await expect.poll(() => new URL(page.url()).searchParams.get("page")).toBe(null);
+  expect(new URL(page.url()).searchParams.getAll("tag")).toEqual(["reducir"]);
+  await expect(page.getByRole("navigation", { name: "Paginación de recetas" })).toHaveCount(0);
+  await expect(page.locator("#recipe-results")).toBeFocused();
+});
+
+test("a late response for another page cannot replace a newer filtered result", async ({ page }) => {
+  for (let n = 0; n < 25; n++) await api.post("/api/recipes", { data: { title: `Carrera ${String(n).padStart(2, "0")}`, tags: ["carrera"] } });
+  await page.goto("/recetas?tag=carrera");
+  const list = page.getByRole("list", { name: "Recetas de la familia" });
+  await expect(list.getByRole("link")).toHaveCount(20);
+  let release!: () => void, entered!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  const requested = new Promise<void>(resolve => { entered = resolve; });
+  await page.route("**/api/recipes?**", async route => {
+    if (new URL(route.request().url()).searchParams.get("page") === "2") { entered(); await gate; }
+    await route.continue();
+  });
+  try {
+    await page.getByRole("link", { name: "Página 2", exact: true }).click(); await requested;
+    await expect(page.getByRole("link", { name: "Página 2", exact: true })).toHaveAttribute("aria-disabled", "true");
+    await page.getByRole("searchbox", { name: "Buscar recetas", exact: true }).fill("Carrera 24");
+    await expect(list.getByRole("link")).toHaveCount(1);
+    await expect(list.getByRole("link", { name: "Carrera 24", exact: true })).toBeVisible();
+    const late = page.waitForResponse(response => response.url().includes("/api/recipes?") && new URL(response.url()).searchParams.get("page") === "2");
+    release(); await (await late).finished(); await page.waitForLoadState("networkidle");
+    await expect(list.getByRole("link")).toHaveCount(1);
+    await expect(list.getByRole("link", { name: "Carrera 24", exact: true })).toBeVisible();
+    expect(new URL(page.url()).searchParams.get("page")).toBe(null);
+  } finally { release(); }
 });

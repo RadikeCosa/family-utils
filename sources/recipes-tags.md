@@ -53,9 +53,14 @@ restringidas por familia y claves foráneas compuestas mantienen el aislamiento.
   la familia, incluidas ocultas. Sin ese modo admite los filtros del catálogo y
   devuelve conteos de coincidencias al añadir cada etiqueta.
 - GET `/api/recipes?revisionOnly=1`: revalida acceso y devuelve familia/revisión.
-- `offset/nextOffset` se conserva para clientes anteriores. Si hay cursor,
-  prevalece sobre offset. Solo el recorrido con cursor garantiza detenerse
-  frente a cambios del catálogo.
+- GET `/api/recipes?page=2&limit=20&expectedRevision=…` admite páginas numeradas
+  y devuelve además `page`, `pageCount` y `limit`. Una página superior al total
+  se ajusta a la última disponible; un catálogo vacío tiene una página vacía.
+  `page` debe ser un entero positivo seguro y no se combina con `cursor`.
+  `expectedRevision` detecta cambios entre páginas con 409 CATALOG_CHANGED.
+- `offset/nextOffset` y los cursores se conservan para clientes anteriores.
+  Si hay cursor, prevalece sobre offset. El cliente nuevo usa páginas y revisión
+  esperada; el cursor también detiene su recorrido frente a cambios del catálogo.
 
 Resultados, conteos y revisión se leen en una transacción corta repeatable
 read. Los filtros usan EXISTS antes de paginar; las etiquetas se agregan con
@@ -65,21 +70,33 @@ El cursor firmado contiene familia, consulta efectiva, revisión y la última
 tupla `(last_used_at DESC NULLS LAST, updated_at DESC, created_at DESC, id DESC)`.
 Las fechas conservan microsegundos como texto SQL. Un cursor alterado o de otra
 consulta/familia da 400 INVALID_CURSOR. Cambiar la revisión da 409
-CATALOG_CHANGED; la interfaz conserva filas, bloquea Ver más y ofrece Actualizar
-lista. `menus_revision` es conservadora: también puede invalidar por otros
+CATALOG_CHANGED; la interfaz conserva la página visible, bloquea la navegación
+y ofrece Actualizar lista. `menus_revision` es conservadora: también puede invalidar por otros
 cambios de Menús. Guardados y confirmaciones de Menús ya la incrementan.
 
 ## Navegación y accesibilidad
 
-La URL conserva consulta, etiquetas y estado. Al tipear se hace replace con
-220 ms de debounce; los filtros usan push. Se conservan parámetros repetidos
-también en la navegación unificada. Atrás/Adelante recupera la consulta.
+La portada muestra 20 recetas por página con números, Anterior y Siguiente.
+La página actual tiene `aria-current` y las acciones no disponibles se anuncian
+como deshabilitadas. En catálogos largos se muestran extremos, páginas vecinas
+y puntos suspensivos para mantener controles utilizables en móvil.
+
+La URL conserva consulta, etiquetas, estado y `page` (omitido en la primera).
+Al tipear se hace replace con 220 ms de debounce; los filtros usan push y
+reinician la página a uno. Cambiar de página conserva los filtros y agrega una
+entrada al historial. Se conservan parámetros repetidos y el contexto de Menús,
+también en la navegación unificada. Atrás/Adelante recupera la página y consulta.
+Al terminar un cambio de página, el foco vuelve al encabezado de resultados;
+los controles quedan bloqueados mientras carga o hay una revisión pendiente.
 
 Una caché en memoria, limitada a 20 entradas de historial, conserva páginas y
 scroll. Antes de restaurar contenido verifica familia y revisión con el
 servidor. Al cambiar de familia o perder acceso se descarta. Una revisión nueva
 restaura las filas visibles con aviso y exige actualizar para seguir paginando.
-Una recarga completa o enlace nuevo solo recupera filtros y primera página.
+Una recarga completa o enlace nuevo recupera los filtros y la página indicada.
+Si la página ya no existe, el servidor ajusta el resultado y se normaliza la URL;
+Actualizar lista aplica el mismo ajuste. Las respuestas de consultas anteriores
+no reemplazan una búsqueda o página más reciente.
 No se guardan recetas en localStorage/sessionStorage.
 
 El selector sigue combobox/listbox, anuncia selección, admite flechas, Enter,
@@ -114,6 +131,10 @@ y `npx drizzle-kit check`.
 Las pruebas cubren Unicode y ñ, límites, identidad concurrente, huérfanas,
 permisos, snapshots, Menús/Compras, keyset con empates y microsegundos, cursores
 inválidos/cambiados, filtros y conteos AND, historial, scroll y conflictos.
+La paginación cubre números y enlaces directos, límites y entradas inválidas,
+reinicio por filtros, revisión concurrente, respuestas tardías, aislamiento
+familiar, regreso desde el detalle y controles accesibles en ambas navegaciones.
+No requiere migraciones, dependencias ni servicios nuevos.
 Los recorridos de navegador incluyen Chromium en escritorio, iPhone y Android,
 con axe. No sustituyen una comprobación manual con lector de pantalla real.
 

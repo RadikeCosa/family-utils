@@ -4,6 +4,7 @@ import { getDb } from "@/db";
 import { recipeActor, recipeError, RecipeError } from "./server";
 import { normalizeTagNameV1, tagCompare } from "./tags";
 import { decodeRecipeCursor, encodeRecipeCursor, type RecipeCursor } from "./cursor";
+import { parseRecipePage } from "./pagination";
 import type { RecipeTag } from "./types";
 const privateHeaders = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 function all(parts: SQL[]) { return sql.join(parts, sql` AND `); }
@@ -15,6 +16,11 @@ export async function recipeCatalog(request: Request, suggestionsOnly = false) {
     if (requested.length > 10 || requested.some(t => Array.from(t).length > 40)) throw new RecipeError("Revisá los filtros de etiquetas.");
     const limit = Math.max(1, Math.min(50, Math.trunc(Number(params.get("limit")) || 20)));
     const offset = Math.max(0, Math.min(100000, Math.trunc(Number(params.get("offset")) || 0)));
+    const rawPage = params.get("page"), requestedPage = parseRecipePage(rawPage);
+    if (rawPage !== null && requestedPage === null) throw new RecipeError("Número de página inválido.", 400, "INVALID_PAGE");
+    if (rawPage !== null && params.has("cursor")) throw new RecipeError("Elegí páginas o cursor, no ambos.", 400, "INVALID_PAGE");
+    const expectedRevision = params.get("expectedRevision");
+    if (expectedRevision !== null && !/^[0-9]{1,20}$/.test(expectedRevision)) throw new RecipeError("Revisión inválida. Actualizá la lista.", 400, "INVALID_REVISION");
     return await getDb().transaction(async tx => {
       // Revalidate membership inside the same snapshot as revision, results and facets.
       const context = await tx.execute<{ revision: string; normalized: string }>(sql`
@@ -26,6 +32,7 @@ export async function recipeCatalog(request: Request, suggestionsOnly = false) {
       const family = context.rows[0];
       if (!family) throw new RecipeError("Tu acceso ya no está disponible.", 403, "NO_ACCESS");
       if (params.get("revisionOnly") === "1") return NextResponse.json({ familyId: actor.familyId, revision: family.revision }, { headers: privateHeaders });
+      if (expectedRevision !== null && expectedRevision !== family.revision) throw new RecipeError("El catálogo cambió. Actualizá la lista para continuar.", 409, "CATALOG_CHANGED", { familyId: actor.familyId });
       const available = await tx.execute<RecipeTag>(sql`
         SELECT t.id, t.name, t.normalized_name AS slug FROM recipe_tags t WHERE t.family_id = ${actor.familyId}
         AND EXISTS (SELECT 1 FROM recipe_tag_links l JOIN meal_ideas i ON i.id = l.recipe_id AND i.family_id = l.family_id
@@ -58,6 +65,9 @@ export async function recipeCatalog(request: Request, suggestionsOnly = false) {
         WHERE t.family_id = ${actor.familyId} GROUP BY t.id ORDER BY t.normalized_name COLLATE "C"
       `);
       const metadata = { familyId: actor.familyId, revision: family.revision, total: counts.rows[0].total, tags: facets.rows, ignoredTags };
+      const pageCount = Math.max(1, Math.ceil(metadata.total / limit));
+      const effectivePage = requestedPage === null ? null : Math.min(requestedPage, pageCount);
+      const effectiveOffset = effectivePage === null ? offset : (effectivePage - 1) * limit;
       if (suggestionsOnly) return NextResponse.json(metadata, { headers: privateHeaders });
       if (cursor) {
         const c = cursor.last;
@@ -75,13 +85,13 @@ export async function recipeCatalog(request: Request, suggestionsOnly = false) {
             WHERE l.family_id = i.family_id AND l.recipe_id = i.id), '[]'::json) AS tags
         FROM meal_ideas i JOIN members m ON m.id = i.author_member_id WHERE ${all(filters)}
         ORDER BY i.last_used_at DESC NULLS LAST, i.updated_at DESC, i.created_at DESC, i.id DESC
-        LIMIT ${limit + 1} OFFSET ${cursor ? 0 : offset}
+        LIMIT ${limit + 1} OFFSET ${cursor ? 0 : effectiveOffset}
       `);
       const page = result.rows.slice(0, limit), last = page.at(-1), hasMore = result.rows.length > limit;
       const nextCursor = hasMore && last ? encodeRecipeCursor({ v: 1, family: actor.familyId, query: fingerprint, revision: family.revision,
         last: { used: last.used, updated: last.updated, created: last.created, id: last.id } }, process.env.BETTER_AUTH_SECRET!) : null;
       return NextResponse.json({ ...metadata, ideas: page.map(row => { const item = { ...row } as Partial<Row>; delete item.used; delete item.updated; delete item.created; return item; }), nextCursor,
-        nextOffset: hasMore ? offset + limit : null }, { headers: privateHeaders });
+        nextOffset: hasMore ? effectiveOffset + limit : null, ...(effectivePage === null ? {} : { page: effectivePage, pageCount, limit }) }, { headers: privateHeaders });
     }, { isolationLevel: "repeatable read", accessMode: "read only" });
   } catch (error) { return recipeError(error); }
 }

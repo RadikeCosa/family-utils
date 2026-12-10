@@ -1,3 +1,4 @@
+import { parseRecipePage } from "../recipes/pagination.ts";
 import { readRecipeFilters } from "../recipes/filters.ts";
 import { findApp, type AppDefinition } from "./catalog.ts";
 import { readLibraryFilters, libraryFilterString } from "../library/filters.ts";
@@ -50,6 +51,8 @@ export function normalizeNavigationSearch(
     const tags = output.getAll("tag").filter(tag => tag.length > 0 && tag.length <= 40 && !/[\p{Cc}\p{Cf}]/u.test(tag)).slice(0, 10);
     output.delete("tag");
     tags.forEach(tag => output.append("tag", tag));
+    const page = parseRecipePage(input.get("page"));
+    if (path === "/recetas" && page && page > 1) output.set("page", String(page));
   }
   for (const key of keys[app.id] ?? []) {
     if (app.id === "recipes" && ["q", "archived"].includes(key)) continue;

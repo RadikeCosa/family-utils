@@ -93,3 +93,24 @@ test("grouped draft preserves part order, repeated ingredients, plain text and i
   assert.deepEqual(recipeParts(draft).map(p => [p.name, p.ingredients.length]), [["Principal", 1], ["Salsa", 1], ["Armado", 0]]);
   assert.equal(draftText(draft), "Pastas\nPrincipal\nIngredientes\nSal\nPreparación\nServir\nSalsa\nIngredientes\nSal · a gusto\nPreparación\nMezclar\nArmado\nIngredientes\nPreparación");
 });
+
+import { parseRecipePage, recipePageHref, recipePageNumbers, RECIPE_PAGE_SIZE } from "./pagination.ts";
+test("numbered recipe pages accept positive safe integers and reject malformed URLs", () => {
+  assert.equal(RECIPE_PAGE_SIZE, 20);
+  for (const [raw, expected] of [["1", 1], ["002", 2], ["9007199254740991", Number.MAX_SAFE_INTEGER]] as const) assert.equal(parseRecipePage(raw), expected);
+  for (const raw of [null, "", "0", "-1", "1.5", " 2 ", "NaN", "Infinity", "9007199254740992", "2x"]) assert.equal(parseRecipePage(raw), null);
+});
+test("recipe page links preserve search, repeated filters and menu context without mutating input", () => {
+  const params = new URLSearchParams("q=Pan+casero&tag=horno&tag=familia&archived=true&fecha=2026-12-10&page=2");
+  const before = params.toString(); const href = recipePageHref(params, 3), next = new URL(href, "https://family.invalid").searchParams;
+  assert.equal(next.get("q"), "Pan casero"); assert.deepEqual(next.getAll("tag"), ["horno", "familia"]);
+  assert.equal(next.get("archived"), "true"); assert.equal(next.get("fecha"), "2026-12-10"); assert.equal(next.get("page"), "3");
+  assert.equal(new URL(recipePageHref(params, 1), "https://family.invalid").searchParams.has("page"), false);
+  assert.equal(params.toString(), before);
+});
+test("compact recipe pagination keeps current, neighbouring and endpoint pages", () => {
+  assert.deepEqual(recipePageNumbers(2, 3), [1, 2, 3]);
+  assert.deepEqual(recipePageNumbers(1, 20), [1, 2, "ellipsis", 20]);
+  assert.deepEqual(recipePageNumbers(10, 20), [1, "ellipsis", 9, 10, 11, "ellipsis", 20]);
+  assert.deepEqual(recipePageNumbers(20, 20), [1, "ellipsis", 19, 20]);
+});

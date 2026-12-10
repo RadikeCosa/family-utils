@@ -96,6 +96,9 @@ export default function PlatformShell({
     [key, apps],
   );
   useEffect(() => {
+    // A route transition can render the new path before the query subscription updates.
+    // Never rewrite that newer URL using the previous page's query parameters.
+    if (window.location.pathname !== path || new URLSearchParams(window.location.search).toString() !== search.toString()) return;
     const normalized = normalizeNavigationSearch(
       path,
       new URLSearchParams(search.toString()),

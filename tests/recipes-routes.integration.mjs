@@ -134,6 +134,25 @@ test("recipes real routes: shared catalog, audit, permissions and atomic reviewe
       assert.equal((await request(owner, `/api/recipes?q=Cursor&cursor=${encodeURIComponent(firstCursor)}`)).body.code, "CATALOG_CHANGED");
       const legacy = await ok(owner, "/api/recipes?q=Cursor&limit=2&offset=2"); assert.equal(legacy.ideas.length, 2); assert.equal(legacy.nextOffset, 4);
     });
+    await t.test("numbered catalog pages clamp to filtered totals and reject stale revisions without writes", async () => {
+      const first = await ok(owner, "/api/recipes?q=Cursor&limit=2&page=1");
+      assert.equal(first.total, 7); assert.equal(first.page, 1); assert.equal(first.pageCount, 4); assert.equal(first.ideas.length, 2);
+      const second = await ok(owner, `/api/recipes?q=Cursor&limit=2&page=2&expectedRevision=${first.revision}`);
+      assert.equal(second.page, 2); assert.equal(second.revision, first.revision); assert.equal(second.ideas.length, 2);
+      assert.equal(second.ideas.some(i => first.ideas.some(p => p.id === i.id)), false);
+      const last = await ok(owner, "/api/recipes?q=Cursor&limit=2&page=9007199254740991");
+      assert.equal(last.page, 4); assert.equal(last.pageCount, 4); assert.equal(last.ideas.length, 1);
+      const foreign = await ok(outsider, "/api/recipes?q=Cursor&page=3");
+      assert.equal(foreign.total, 0); assert.equal(foreign.page, 1); assert.deepEqual(foreign.ideas, []);
+      for (const raw of ["0", "-1", "1.5", "Infinity", "9007199254740992"]) assert.equal((await request(owner, `/api/recipes?page=${raw}`)).body.code, "INVALID_PAGE");
+      assert.equal((await request(owner, `/api/recipes?page=2&cursor=${encodeURIComponent(first.nextCursor)}`)).body.code, "INVALID_PAGE");
+      assert.equal((await request(owner, "/api/recipes?page=2&expectedRevision=invalid")).body.code, "INVALID_REVISION");
+      await ok(owner, "/api/recipes", "POST", { title: "Cursor additional" });
+      const stale = await request(owner, `/api/recipes?q=Cursor&limit=2&page=2&expectedRevision=${first.revision}`);
+      assert.equal(stale.status, 409); assert.equal(stale.body.code, "CATALOG_CHANGED"); assert.equal(stale.body.familyId, owner.familyId);
+      const refreshed = await ok(owner, "/api/recipes?q=Cursor&limit=2&page=2");
+      assert.equal(refreshed.page, 2); assert.equal(refreshed.total, 8);
+    });
     await t.test("partial recipe, SQL normalization, literal search and rename collision", async () => {
       recipe = (await ok(owner, "/api/recipes", "POST", { title: "Caña familiar" })).idea;
       assert.equal(recipe.version, 1); assert.deepEqual((await detail()).ingredients, []);
