@@ -267,3 +267,9 @@ texto literal y rechaza sustituciones incompatibles con 409 `REVIEW_CHANGED`.
 La cantidad del ingrediente y las referencias usadas por Menús permanecen iguales.
 El editor estructurado y la huella v2 se incorporarán en su propia entrega;
 esta protección del servidor es necesaria desde la primera.
+
+## Secciones propias para salsas y acompañamientos
+
+El contrato aditivo, compatibilidad de clientes, selección para Compras y
+procedimiento de entrega se describen en [Secciones de recetas](recipe-sections.md).
+Su implementación y pruebas no acreditan migración ni publicación productivas.

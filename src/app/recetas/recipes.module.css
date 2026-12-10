@@ -180,3 +180,11 @@
 .page .header nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 10px; border-radius: 9px; font-size: 13px; text-decoration: none; }
 .page .header nav a[href="/recetas"] { background: var(--line); color: var(--green-dark); font-weight: 700; }
 .page .header nav a:hover { background: var(--line); }
+
+.recipePart { min-width: 0; margin-block: 20px; padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); overflow-wrap: anywhere; }
+.recipePart > h2:first-child { margin-top: 0; }
+.recipePart > label:first-child { margin-bottom: 12px; }
+.partPreparation { margin-top: 20px; }
+.partSelection { min-width: 0; margin-block: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.partSelection legend { padding-inline: 8px; font-weight: 700; }
+@media (max-width: 520px) { .recipePart { padding: 16px; } }

@@ -3,10 +3,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { ShoppingList } from "@/lib/shopping/types";
 import type { ObservedItem, Recipe, TransferCommand, TransferRow } from "@/lib/recipes/types";
+import { recipeParts } from "@/lib/recipes/rules";
 import styles from "./recipes.module.css";
 type Observation = { ingredientId: string; observed: ObservedItem[] };
 export default function RecipeShopping({ recipe, onClose }: { recipe: Recipe; onClose: () => void }) {
-  const [selected, setSelected] = useState<string[]>([]), [lists, setLists] = useState<ShoppingList[]>([]), [destination, setDestination] = useState(""), [newName, setNewName] = useState("");
+  const parts = recipeParts(recipe);
+  const [selected, setSelected] = useState<string[]>(() => recipe.ingredients.map(i => i.id)), [lists, setLists] = useState<ShoppingList[]>([]), [destination, setDestination] = useState(""), [newName, setNewName] = useState("");
   const [rows, setRows] = useState<TransferRow[]>([]), [token, setToken] = useState<string | null>(null), [changed, setChanged] = useState<string[]>([]);
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [complete, setComplete] = useState<{ listId: string; added: number; edited: number } | null>(null), [uncertain, setUncertain] = useState(false);
   const pending = useRef<(TransferCommand & { action: string; token: string }) | null>(null);
@@ -56,14 +58,20 @@ export default function RecipeShopping({ recipe, onClose }: { recipe: Recipe; on
   return <section data-ui-surface className={`${styles.card} ${styles.stack}`} aria-label="Pasar ingredientes a Compras"><h2>Pasar ingredientes a Compras</h2><p>Elegí lo que necesitás comprar. Las cantidades de la receta no se modificarán.</p>
     {error && <p role="alert" className={styles.error}>{error}</p>}
     {uncertain ? <><p>El envío puede haberse guardado. Conservamos exactamente la misma operación para verificar su resultado.</p><button className={styles.primary} disabled={busy} onClick={() => void confirm()}>Reintentar el mismo envío</button></> : <>
-      {!rows.length ? <><fieldset><legend>Ingredientes que necesitás comprar</legend>{recipe.ingredients.map(i => <label key={i.id} className={styles.check}><input type="checkbox" checked={selected.includes(i.id)} onChange={e => setSelected(current => e.target.checked ? [...current, i.id] : current.filter(id => id !== i.id))} />{i.name}{i.quantity ? ` · ${i.quantity}` : ""}</label>)}</fieldset><button disabled={!selected.length} onClick={() => setRows(recipe.ingredients.filter(i => selected.includes(i.id)).map(i => ({ ingredientId: i.id, name: i.name, quantity: i.quantity, brand: null, action: "add", itemId: null, observed: [] })))}>Revisar ingredientes</button></> : <>
+      {!rows.length ? <><fieldset><legend>Ingredientes que necesitás comprar</legend>{parts.filter(part => part.ingredients.length).map(part => {
+        const count = part.ingredients.filter(i => selected.includes(i.id)).length;
+        return <fieldset className={styles.partSelection} key={part.id ?? "main"}><legend>{part.name}</legend>
+          <label className={styles.check}><input type="checkbox" aria-label={`Incluir ${part.name}`} checked={count === part.ingredients.length} ref={element => { if (element) element.indeterminate = count > 0 && count < part.ingredients.length; }} onChange={e => { const checked = e.target.checked; const ids = new Set(part.ingredients.map(i => i.id)); setSelected(current => checked ? [...new Set([...current, ...ids])] : current.filter(id => !ids.has(id))); }} />Toda la parte</label>
+          {part.ingredients.map(i => <label key={i.id} className={styles.check}><input type="checkbox" checked={selected.includes(i.id)} onChange={e => setSelected(current => e.target.checked ? [...current, i.id] : current.filter(id => id !== i.id))} />{i.name}{i.quantity ? ` · ${i.quantity}` : ""}</label>)}
+        </fieldset>;
+      })}</fieldset><button disabled={!selected.length} onClick={() => setRows(parts.flatMap(p => p.ingredients).filter(i => selected.includes(i.id)).map(i => ({ ingredientId: i.id, name: i.name, quantity: i.quantity, brand: null, action: "add", itemId: null, observed: [] })))}>Revisar ingredientes</button></> : <>
         <fieldset disabled={busy} className={styles.stack}><legend>Destino y cantidades de compra</legend>
           <label>Lista de compras<select value={destination} onChange={e => { generation.current++; setDestination(e.target.value); setToken(null); setRows(current => current.map(r => ({ ...r, action: "add", itemId: null, observed: [] }))); setChanged([]); }}><option value="">Elegí una lista</option>{lists.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}<option value="new">Crear una lista nueva</option></select></label>
           {destination === "new" && <label>Nombre de la nueva lista<input required maxLength={160} value={newName} onChange={e => { setNewName(e.target.value); setToken(null); }} /></label>}
           <ol className={styles.ingredients}>{rows.map(row => {
             const ingredient = recipe.ingredients.find(i => i.id === row.ingredientId)!;
             return <li key={row.ingredientId} className={`${styles.ingredient} ${changed.includes(row.ingredientId) ? styles.changed : ""}`}>
-              <p>En la receta: {ingredient.name}{ingredient.quantity ? ` · ${ingredient.quantity}` : ""}</p>
+              <p>{!!recipe.sections?.length && <strong>{parts.find(p => p.id === (ingredient.sectionId ?? null))?.name} · </strong>}En la receta: {ingredient.name}{ingredient.quantity ? ` · ${ingredient.quantity}` : ""}</p>
               <label>Producto a comprar<input required maxLength={160} value={row.name} onChange={e => editRow(row.ingredientId, { name: e.target.value })} /></label>
               <div className={styles.fields}><label>Cantidad de compra<input maxLength={100} value={row.quantity ?? ""} onChange={e => editRow(row.ingredientId, { quantity: e.target.value })} /></label><label>Marca opcional<input maxLength={160} value={row.brand ?? ""} onChange={e => editRow(row.ingredientId, { brand: e.target.value })} /></label></div>
               {row.observed.length > 0 && <><p>Ya aparece en esta lista:</p><ul>{row.observed.map(i => <li key={i.id}>{i.name} · {i.quantity || "Sin cantidad"}{i.brand ? ` · ${i.brand}` : ""} · <strong>{i.purchased ? "Comprado (no indica existencias en casa)" : "Pendiente"}</strong></li>)}</ul>
