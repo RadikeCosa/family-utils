@@ -234,7 +234,7 @@ test("sections keep their own preparation, move stable ingredients and select sh
 
 test("section deletion confirms content, partial selection is announced, and conflicts keep all draft parts", async ({ page }) => {
   const sectionId = randomUUID();
-  const created = await api.post("/api/recipes", { data: { title: "Receta con salsa", sections: [{ id: sectionId, name: "Salsa", preparation: "Revolver" }], ingredients: [{ id: randomUUID(), name: "Leche", sectionId }, { id: randomUUID(), name: "Harina", sectionId }] } }).then(r => r.json());
+  const created = await api.post("/api/recipes", { data: { title: "Receta con salsa", sectionsVersion: 1, sections: [{ id: sectionId, name: "Salsa", preparation: "Revolver" }], ingredients: [{ id: randomUUID(), name: "Leche", sectionId }, { id: randomUUID(), name: "Harina", sectionId }] } }).then(r => r.json());
   await page.goto(`/recetas/${created.idea.id}`);
   await page.getByRole("button", { name: "Pasar ingredientes a Compras", exact: true }).click();
   const shopping = page.getByRole("region", { name: "Pasar ingredientes a Compras", exact: true });

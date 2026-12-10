@@ -7,7 +7,7 @@ import { parseTags } from "@/lib/recipes/tags";
 import RecipePartsEditor from "./RecipePartsEditor";
 import styles from "./recipes.module.css";
 export default function RecipeEditor({ initial, busy, onSave, onCancel, onServer }: { initial: RecipeDraft; busy: boolean; onSave: (draft: RecipeDraft) => Promise<void>; onCancel: () => void; onServer: () => Promise<void> }) {
-  const [draft, setDraft] = useState<RecipeDraft>(() => ({ ...structuredClone(initial), sections: structuredClone(initial.sections ?? []) })), [notice, setNotice] = useState("");
+  const [draft, setDraft] = useState<RecipeDraft>(() => ({ ...structuredClone(initial), sections: structuredClone(initial.sections ?? []), sectionsVersion: 1 })), [notice, setNotice] = useState("");
   async function copy() { try { await navigator.clipboard.writeText(draftText(draft)); setNotice("Borrador copiado."); } catch { setNotice("No se pudo copiar. Seleccioná el texto del borrador que aparece abajo."); } }
   return <form className={styles.form} onSubmit={e => { e.preventDefault(); try { validateParts(draft.preparation, draft.ingredients, draft.sections ?? []); setNotice(""); void onSave(draft); } catch (error) { setNotice(error instanceof Error ? error.message : "Revisá las secciones."); } }}>
     <fieldset disabled={busy} className={styles.form}><legend>Editar receta</legend>
