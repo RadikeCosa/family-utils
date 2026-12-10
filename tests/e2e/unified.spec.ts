@@ -589,3 +589,24 @@ test("Home performance budget, five cold navigations per variant", async ({
   }
   await page.close();
 });
+
+test("recipe filter numbered pages preserve page and scroll through contextual return", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (let n = 0; n < 25; n++) {
+    const response = await api.post("/api/recipes", { data: { title: `Paginada ${String(n).padStart(2, "0")}`, tags: ["paginadas"] } });
+    expect(response.status(), await response.text()).toBe(201);
+  }
+  await page.goto("/recetas?tag=paginadas&page=2");
+  const list = page.getByRole("list", { name: "Recetas de la familia" });
+  await expect(list.getByRole("link")).toHaveCount(5);
+  await expect(page.getByRole("link", { name: "Página 2", exact: true })).toHaveAttribute("aria-current", "page");
+  const last = list.getByRole("link").last(); await last.scrollIntoViewIfNeeded();
+  const scroll = await page.evaluate(() => window.scrollY); await last.click();
+  await expect(page.getByRole("button", { name: "Editar receta", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Volver a la vista anterior de Recetas", exact: true }).click();
+  await expect(page).toHaveURL(/tag=paginadas.*page=2/);
+  await expect(list.getByRole("link")).toHaveCount(5);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(scroll - 80);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});

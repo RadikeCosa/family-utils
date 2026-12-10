@@ -120,9 +120,6 @@
 .emptyMark svg { width: 30px; height: 30px; }
 .emptyCatalog h2 { margin: 0 0 10px; font-size: 21px; }
 .emptyCatalog p { max-width: 38ch; margin: 0 auto; color: var(--recipe-muted); font-size: 15px; }
-.loadMore { display: flex; justify-content: center; margin-top: 24px; }
-.page .loadMore button { gap: 12px; min-width: 190px; border-color: var(--recipe-border); border-radius: 12px; background: var(--recipe-surface); font-size: 14px; }
-.loadMore svg { transform: rotate(90deg); width: 16px; }
 .listSkeleton { border: 1px solid var(--recipe-border); border-radius: 20px; background: var(--recipe-surface); }
 .listSkeleton > div { display: flex; align-items: center; gap: 18px; height: 98px; padding: 20px 24px; }
 .listSkeleton span { width: 54px; height: 54px; border-radius: 17px; background: var(--recipe-tint); }
@@ -188,3 +185,15 @@
 .partSelection { min-width: 0; margin-block: 12px; border: 1px solid var(--line); border-radius: 12px; }
 .partSelection legend { padding-inline: 8px; font-weight: 700; }
 @media (max-width: 520px) { .recipePart { padding: 16px; } }
+
+.pagination { display: grid; justify-items: center; gap: 12px; margin-block: 28px; }
+.paginationStatus { margin: 0; color: var(--green-dark); font-size: 14px; font-variant-numeric: tabular-nums; }
+.pageNumbers { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 100%; }
+.pageNavigation { display: flex; justify-content: space-between; gap: 16px; width: min(100%, 360px); }
+.page .pageControl { display: inline-flex; justify-content: center; align-items: center; min-width: 44px; min-height: 44px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: var(--paper); text-decoration: none; font-variant-numeric: tabular-nums; }
+.page .pageControl[aria-current="page"] { background: var(--green-dark); color: white; border-color: var(--green-dark); font-weight: 700; }
+.page .pageControl[aria-disabled="true"] { opacity: .55; cursor: default; }
+.page .pageControl:not([aria-disabled="true"]):not([aria-current="page"]):hover { background: var(--line); }
+.pageEllipsis { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 16px; }
+.collectionHeading { scroll-margin-top: 96px; }
+.collectionHeading:focus-visible { outline: 3px solid var(--green-dark); outline-offset: 3px; border-radius: 8px; }

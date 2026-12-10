@@ -248,3 +248,14 @@ test("recipe tags remain in normalized URLs and recent views", () => {
 test("training persistent navigation never retains private search terms", () => {
   assert.equal(validDestination("/entrenamiento?fecha=2026-11-10&q=private#q=private", apps), "/entrenamiento?fecha=2026-11-10");
 });
+
+test("recipe numbered pages survive navigation normalization and contextual return", () => {
+  const search = normalizeNavigationSearch("/recetas", new URLSearchParams("q=Pan&tag=familia&page=002&unknown=remove"), apps);
+  const params = new URLSearchParams(search);
+  assert.equal(params.get("page"), "2"); assert.equal(params.get("q"), "Pan"); assert.deepEqual(params.getAll("tag"), ["familia"]); assert.equal(params.has("unknown"), false);
+  const session = new MemoryStorage(), key = navigationKey("family", "member");
+  rememberOrigin(session, key, apps, "/recetas/recipe-id", `/recetas?${search}`);
+  assert.equal(session.getItem(originKey(key, "/recetas/recipe-id")), `/recetas?${search}`);
+  for (const raw of ["1", "0", "-1", "abc", "Infinity"]) assert.equal(new URLSearchParams(normalizeNavigationSearch("/recetas", new URLSearchParams(`page=${raw}`), apps)).has("page"), false);
+  assert.equal(normalizeNavigationSearch("/recetas/recipe-id", new URLSearchParams("page=2"), apps), "");
+});
