@@ -203,3 +203,42 @@ PR integrado, despliegue autorizado y verificado, CI correcto y limpieza de rama
 propias sin tocar trabajo ajeno. Autorización explícita antes de integrar si el
 merge publica automáticamente. Recuperación: despliegue anterior compatible;
 conservar caché, tablas y configuración de lugares.
+
+## Publicación UX y presión: 11 de diciembre de 2026, 13:17 Argentina
+
+Publicación autorizada explícitamente para integrar [PR #125](https://github.com/RadikeCosa/family-utils/pull/125).
+Candidato `3f91ebccfd3de445c3cbec32e41865f5eed77d9c`, main previo
+`6be555beff6b6c1bbe4f3cf1cedd82dbeee9c6b8`, SHA integrado/productivo
+`5b87b4f812de4720129bfbe1c08e6cb493664213`, mismo árbol de código que el candidato.
+[CI manual completo previo](https://github.com/RadikeCosa/family-utils/actions/runs/48814218113):
+1098 pruebas aprobadas, cero omisiones. Preflight code aprobado antes del merge.
+Sin migraciones, dependencias ni nuevas activaciones.
+[Despliegue READY](https://vercel.com/radikecosas-projects/family-utils/DndJFjUix5UMWN8sFDVK1Ro7oXkM),
+dominio productivo asignado. [CI posterior de main](https://github.com/RadikeCosa/family-utils/actions/runs/48823025152);
+el resultado final y limpieza se registran en el PR.
+
+Humo autenticado: selector y presión real renovada, badge y descripción de Hoy,
+mediana futura sin descripción, valores horarios, fila móvil expandible, acceso
+a presión con foco y explicación comprobados; sin desbordamiento a 390 px.
+Ciudad, URL y viewport originales restaurados. No se crearon fixtures productivos.
+Sin sesión, API 401 y página 307 a acceso. Los registros antiguos sin presión
+conservaban temporalmente los demás datos; eso motiva el ajuste siguiente.
+Los logs mostraron un aviso SSL de pg-connection-string previo a esta entrega,
+sin fallo funcional ni cambio de configuración. No fue necesario rollback.
+Recuperación autorizada: `dpl_GABQytRa4NtmKTQQhWcYygTTJ3zN` (`6be555b`).
+
+## Ajuste de claridad y carga de presión: preparación del 11 de diciembre de 2026
+
+Revisión solicitada al probar la publicación: la ayuda y su utilidad no eran claras
+y una caché antigua reciente podía ocultar presión hasta tres horas. La rama
+`codex/clima-presion-claridad` añade una renovación única de ese formato antiguo,
+conservando lease, exclusión concurrente, fallback y espera de cinco minutos.
+Respuestas nuevas con null conservan la vigencia habitual, sin reconsultas continuas.
+
+La explicación pasa a lenguaje meteorológico, hPa y rangos numéricos; elimina las
+preguntas de bienestar. «Valor central del día» sustituye el rótulo técnico de
+mediana y se explica en la ayuda. Ausencia de presión informa que los demás datos
+siguen disponibles. Sin datos históricos, variación de tres horas, dependencias,
+migraciones ni servicios nuevos. Estado: en preparación, pendiente de verificar
+y autorizar la publicación del nuevo SHA; la autorización del PR #125 no publica
+esta corrección automáticamente.

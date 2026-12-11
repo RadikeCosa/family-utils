@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import pg from "pg";
 import { normalizeForecast } from "../src/lib/weather/provider.ts";
@@ -13,7 +14,7 @@ test("weather real routes: flag, membership, persisted cache and stale fallback"
   const pool = new pg.Pool({ connectionString }), users = [], families = [], servers = [], placeIds = [];
   const start = async (port, enabled) => {
     const origin = `http://localhost:${port}`;
-    const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(port)], { env: { ...process.env, NODE_ENV: "production", DATABASE_URL: connectionString, BETTER_AUTH_URL: origin, BETTER_AUTH_SECRET: "weather-test-only-secret-at-least-32-characters", CODE_PEPPER: "weather-test-only-pepper-at-least-32-characters", WEATHER_ENABLED: enabled, GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: "ignore" }); servers.push(server);
+    const server = spawn(process.execPath, ["--import", fileURLToPath(new URL("./fixtures/weather/provider-stub.mjs", import.meta.url)), "node_modules/next/dist/bin/next", "start", "-p", String(port)], { env: { ...process.env, NODE_ENV: "production", DATABASE_URL: connectionString, BETTER_AUTH_URL: origin, BETTER_AUTH_SECRET: "weather-test-only-secret-at-least-32-characters", CODE_PEPPER: "weather-test-only-pepper-at-least-32-characters", WEATHER_ENABLED: enabled, GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }, stdio: "ignore" }); servers.push(server);
     for (let i = 0; i < 150; i++) { try { if ((await fetch(`${origin}/acceso`)).status === 200) return origin; } catch {} await delay(100); }
     throw new Error("Weather test server did not start");
   };
@@ -38,12 +39,19 @@ test("weather real routes: flag, membership, persisted cache and stale fallback"
     const response = await get(); assert.equal(response.status, 200); assert.match(response.headers.get("cache-control"), /no-store/);
     const data = await response.json(); assert.equal(data.place.id, 3843123); assert.equal(data.stale, false); assert.equal(data.forecast.hours.length, 168);
     assert.equal(data.forecast.hours[0].pressureMsl, 1009.96);
-    // A legacy cached payload without pressure remains usable.
+    // A fresh legacy payload is renewed immediately through the real atomic lease.
     const legacy = structuredClone(forecast); legacy.hours.forEach(h => delete h.pressureMsl);
     await pool.query("update weather_cache set payload=$1::jsonb where key='open-meteo:v1:3843123'", [JSON.stringify(legacy)]);
     const legacyResponse = await get().then(r => r.json());
-    assert.equal(legacyResponse.forecast.hours[0].pressureMsl, undefined);
-    assert.equal(legacyResponse.forecast.hours[0].temperature, forecast.hours[0].temperature);
+    assert.equal(legacyResponse.forecast.hours[0].pressureMsl, 1015.4);
+    assert.equal(legacyResponse.stale, false);
+    const upgradedFetchedAt = legacyResponse.fetchedAt;
+    assert.equal((await get().then(r => r.json())).fetchedAt, upgradedFetchedAt, "already upgraded forecast keeps normal freshness");
+    // If the previous refresh failed, retry throttling still preserves old data.
+    await pool.query("update weather_cache set payload=$1::jsonb,retry_at=now()+interval '5 minutes' where key='open-meteo:v1:3843123'", [JSON.stringify(legacy)]);
+    const throttledLegacy = await get().then(r => r.json());
+    assert.equal(throttledLegacy.forecast.hours[0].pressureMsl, undefined);
+    assert.equal(throttledLegacy.forecast.hours[0].temperature, forecast.hours[0].temperature);
     await pool.query("update weather_cache set fetched_at=now()-interval '4 hours',retry_at=now()+interval '5 minutes' where key='open-meteo:v1:3843123'");
     assert.equal((await get().then(r => r.json())).stale, true);
     await pool.query("update weather_cache set fetched_at=now()-interval '25 hours' where key='open-meteo:v1:3843123'");

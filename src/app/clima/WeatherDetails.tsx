@@ -40,17 +40,20 @@ export function WeatherSummary({ summary, isToday, pressure, timezone }: { summa
     </section>
     <section className={`${styles.card} ${styles.pressureCard}`} aria-labelledby="pressure-title">
       <h3 id="pressure-title" tabIndex={-1}>Presión atmosférica</h3>
-      <p className={styles.hint}>{isToday ? `Estimación de la hora en curso${pressure.currentTime === null ? "" : ` · ${localTime(pressure.currentTime, timezone).clock} h`}` : "Mediana del día"}</p>
+      <p className={styles.hint}>{isToday ? `Estimación de esta hora${pressure.currentTime === null ? "" : ` · ${localTime(pressure.currentTime, timezone).clock} h`}` : "Valor central del día"}</p>
       <p className={styles.pressureValue}>{pressure.reading?.text ?? "Sin datos"}</p>
-      {pressure.reading ? <><PressureBadge reading={pressure.reading} />{isToday ? <p className={styles.pressureLegend}>{pressure.reading.legend}</p> : null}</> : null}
+      {pressure.reading ? <><PressureBadge reading={pressure.reading} />{isToday ? <p className={styles.pressureDescription}>{pressure.reading.description}</p> : null}</> : null}
       <dl className={styles.metrics}>
         <div><dt>Mínima{isToday ? " restante" : " del día"}</dt><dd>{pressure.min?.text ?? "Sin datos"}</dd></div>
         <div><dt>Máxima{isToday ? " restante" : " del día"}</dt><dd>{pressure.max?.text ?? "Sin datos"}</dd></div>
       </dl>
-      {pressure.available === 0 ? <p className={styles.hint}>Sin datos de presión.</p> : pressure.partial ? <p className={styles.hint}>Cobertura parcial de presión: {pressure.available}/{pressure.expected} horas. Rango{isToday ? "" : " y mediana"} con datos disponibles.</p> : null}
-      <details className={styles.moreAdvice}><summary>Cómo se interpreta la presión</summary>
-        <p className={styles.hint}>Presión ajustada al nivel del mar. Rangos orientativos: baja por debajo de 1010 hPa; normal entre 1010 y 1020 hPa inclusive; alta por encima de 1020 hPa. El número y el badge usan el mismo valor redondeado a un decimal. Los sistemas de alta y baja presión también dependen del entorno meteorológico; este valor no determina por sí solo lluvia o buen tiempo.</p>
-        <p className={styles.hint}>La meteorosensibilidad se refiere a la sensibilidad percibida ante cambios del tiempo. Podés observar tu descanso, concentración o sensación de pesadez sin atribuirlos automáticamente a la presión. Estas observaciones no predicen energía ni ánimo; son información general de bienestar, no médica.</p>
+      {pressure.available === 0 ? <p className={styles.hint}>No hay valores de presión disponibles en esta consulta. El resto del pronóstico sigue disponible.</p> : pressure.partial ? <p className={styles.hint}>Cobertura parcial de presión: {pressure.available}/{pressure.expected} horas. Rango{isToday ? "" : " y mediana"} con datos disponibles.</p> : null}
+      <details className={styles.moreAdvice}><summary>Qué significa la presión</summary>
+        <p className={styles.hint}>La presión es la fuerza que ejerce el aire. Se mide en hPa (hectopascales).</p>
+        <p className={styles.hint}>Las bajas presiones suelen acompañar tiempo más inestable; las altas, condiciones más estables. Es una orientación general: para decidir si salir, mirá también lluvia y viento.</p>
+        <p className={styles.hint}>En esta app, «baja» es menos de 1010 hPa; «normal», entre 1010 y 1020 hPa; y «alta», más de 1020 hPa. Son referencias sencillas, no garantías de lluvia o sol. Usamos presión ajustada al nivel del mar para comparar lugares de distinta altura.</p>
+        <p className={styles.hint}>En los próximos días, el «valor central» resume las estimaciones horarias: es su mediana. La mínima y la máxima muestran cuánto varía durante el día.</p>
+        <a className={styles.pressureSource} href="https://weather.metoffice.gov.uk/learn-about/weather/how-weather-works/high-and-low-pressure" target="_blank" rel="noreferrer">Más sobre altas y bajas presiones · Met Office</a>
       </details>
     </section>
     <section className={`${styles.card} ${styles.clothing}`} aria-labelledby="clothes-title">
