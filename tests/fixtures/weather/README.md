@@ -40,3 +40,9 @@ Respuestas íntegras del catálogo, `countryCode=AR&count=100&language=es`:
 Endpoint: `https://geocoding-api.open-meteo.com/v1/search`. No se editaron datos
 ni se utilizaron coordenadas privadas. Los tres lugares cuentan dentro del máximo
 de 20; Neuquén sigue siendo la selección inicial y el retorno predeterminado.
+
+`provider-stub.mjs` es exclusivo de los procesos de integración de rutas de Clima.
+Intercepta únicamente el pronóstico Open-Meteo, alinea horarios al reloj de prueba
+y añade presión ficticia de 1015,4 hPa. Permite ensayar la renovación de cachés
+anteriores sin datos productivos ni consultas externas. No se importa desde la app
+ni altera los registros JSON originales del proveedor.

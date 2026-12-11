@@ -111,7 +111,7 @@ test("family places: search cancellation, add, personal selection and admin remo
 });
 
 
-test("pressure: first screen, neutral copy only today, keyboard details and old caches", async ({page},testInfo) => {
+test("pressure: first screen, clear ranges only today, keyboard details and old caches", async ({page},testInfo) => {
   const now = Date.parse("2026-12-11T15:30:00Z");
   await page.clock.install({time:new Date(now)});
   const place = {id:3843123,name:"Ciudad de Neuquén",province:"Neuquén",country:"Argentina",countryCode:"AR",latitude:-38.95,longitude:-68.06,timezone:"America/Argentina/Salta"};
@@ -121,7 +121,12 @@ test("pressure: first screen, neutral copy only today, keyboard details and old 
   await page.route("**/api/weather",route=>route.fulfill({json:{place,forecast:{timezone:place.timezone,hours:oldCache?hours.map(h=>Object.fromEntries(Object.entries(h).filter(([key])=>key!=="pressureMsl"))):hours},fetchedAt:new Date(now).toISOString(),stale:false}}));
   await page.goto("/clima");
   const pressure = page.getByRole("region",{name:"Presión atmosférica",exact:true});
-  await expect(pressure).toContainText("Rango intermedio de referencia");
+  await expect(pressure).toContainText("Entre 1010 y 1020 hPa en nuestra escala de referencia.");
+  await pressure.getByText("Qué significa la presión",{exact:true}).click();
+  await expect(pressure).toContainText("para decidir si salir, mirá también lluvia y viento");
+  await expect(pressure).not.toContainText("¿Cómo te sentís?");
+  await expect(pressure).not.toContainText("meteorosensibilidad");
+  await pressure.getByText("Qué significa la presión",{exact:true}).click();
   const quick = page.getByRole("navigation",{name:"Resumen rápido del día"});
   for (const width of [360,390]) {
     await page.setViewportSize({width,height:844});
@@ -139,13 +144,13 @@ test("pressure: first screen, neutral copy only today, keyboard details and old 
   await expect(page).toHaveURL(/#pressure-title$/);
   await expect(page.locator("#pressure-title")).toBeFocused();
   await page.getByRole("navigation",{name:"Elegir día del pronóstico"}).getByRole("button").nth(1).click();
-  await expect(pressure).toContainText("Mediana del día");
-  await expect(pressure).not.toContainText("Rango intermedio de referencia");
+  await expect(pressure).toContainText("Valor central del día");
+  await expect(pressure).not.toContainText("Entre 1010 y 1020 hPa en nuestra escala de referencia.");
   const row = page.locator("details").filter({has:page.locator("summary").filter({hasText:/00:00/})}).first();
   await row.locator("summary").focus(); await page.keyboard.press("Enter");
   await expect(row).toHaveAttribute("open", "");
   await expect(row).toContainText("1.015,0 hPa");
-  await expect(row).not.toContainText("Rango intermedio de referencia");
+  await expect(row).not.toContainText("Entre 1010 y 1020 hPa en nuestra escala de referencia.");
   expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
   await page.locator("html").evaluate(el=>el.style.fontSize="200%");
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -153,7 +158,7 @@ test("pressure: first screen, neutral copy only today, keyboard details and old 
   await page.locator("html").evaluate(el=>el.style.fontSize="");
   oldCache=true;
   await page.getByRole("button",{name:"Volver a consultar"}).click();
-  await expect(pressure).toContainText("Sin datos de presión");
+  await expect(pressure).toContainText("No hay valores de presión disponibles");
   await expect(page.getByRole("heading",{name:"Hora por hora",exact:true})).toBeVisible();
-  await expect(pressure).not.toContainText("Rango intermedio de referencia");
+  await expect(pressure).not.toContainText("Entre 1010 y 1020 hPa en nuestra escala de referencia.");
 });

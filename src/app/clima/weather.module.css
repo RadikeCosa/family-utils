@@ -86,8 +86,8 @@
 .page .dayTitle { margin: 12px 0 4px; font-size: 1.25rem; }
 .dayTitle + .hint { margin: 4px 0 8px; }
 .pressureCard { grid-column: 1 / -1; }
-.pressureValue { font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.pressureLegend { max-width: 48ch; overflow-wrap: anywhere; }
+.page .pressureValue { font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pressureDescription { max-width: 48ch; overflow-wrap: anywhere; }
 .pressureBadge { display: inline-block; width: fit-content; max-width: 100%; border-radius: 8px; padding: 4px 8px; font-size: .8rem; line-height: 1.4; font-weight: 600; color: #243b32; overflow-wrap: anywhere; }
 .low { background: #eee7f2; }
 .normal { background: #e7eee5; }
@@ -116,3 +116,5 @@
   .places summary { font-size: .9rem; padding-block: 8px; }
   .days button { padding: 8px 10px; }
 }
+
+.pressureSource { display: inline-flex; align-items: center; min-height: 44px; color: #254f3c; text-decoration: underline; text-underline-offset: 3px; font-size: .85rem; }

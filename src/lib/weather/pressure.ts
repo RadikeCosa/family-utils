@@ -6,9 +6,9 @@ export function validPressure(value: unknown): number | null {
 }
 
 export const pressureStates = {
-  low: { label: "Baja presión", legend: "¿Notás algo distinto? Es solo una observación" },
-  normal: { label: "Presión normal", legend: "Rango intermedio de referencia" },
-  high: { label: "Alta presión", legend: "¿Cómo te sentís? Es solo una observación" },
+  low: { label: "Baja presión", description: "Menos de 1010 hPa en nuestra escala de referencia." },
+  normal: { label: "Presión normal", description: "Entre 1010 y 1020 hPa en nuestra escala de referencia." },
+  high: { label: "Alta presión", description: "Más de 1020 hPa en nuestra escala de referencia." },
 } as const;
 
 const formatter = new Intl.NumberFormat("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });

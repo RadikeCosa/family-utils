@@ -115,16 +115,16 @@ test("provider rejects an otherwise valid archived response instead of overwriti
 });
 
 import { pressureReading, pressureStates, pressureSummary } from "./pressure.ts";
-test("pressure rounds the displayed value before classifying, with exact neutral legends", () => {
+test("pressure rounds the displayed value before classifying, with useful meteorological range descriptions", () => {
   for (const [raw, value, state] of [[1009.94,1009.9,"low"],[1009.96,1010,"normal"],[1010,1010,"normal"],[1020,1020,"normal"],[1020.04,1020,"normal"],[1020.06,1020.1,"high"]] as const) {
     const reading = pressureReading(raw)!;
     assert.equal(reading.value, value); assert.equal(reading.state, state);
     assert.equal(reading.label, pressureStates[state].label);
   }
   assert.equal(pressureReading(1009.96)!.text, "1.010,0 hPa");
-  assert.equal(pressureStates.low.legend, "¿Notás algo distinto? Es solo una observación");
-  assert.equal(pressureStates.normal.legend, "Rango intermedio de referencia");
-  assert.equal(pressureStates.high.legend, "¿Cómo te sentís? Es solo una observación");
+  assert.equal(pressureStates.low.description, "Menos de 1010 hPa en nuestra escala de referencia.");
+  assert.equal(pressureStates.normal.description, "Entre 1010 y 1020 hPa en nuestra escala de referencia.");
+  assert.equal(pressureStates.high.description, "Más de 1020 hPa en nuestra escala de referencia.");
   for (const raw of [undefined,null,NaN,Infinity,-Infinity,0,-1,"1015"]) assert.equal(pressureReading(raw), null);
 });
 test("pressure today uses current hour and remaining range, counts missing hours without substitution", () => {

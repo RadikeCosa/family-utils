@@ -51,3 +51,31 @@ test("waiters stop after five seconds when another process never finishes", asyn
   const result = await loadForecast(place, store, async () => { throw Error("must not fetch"); }, deps());
   assert.equal(result.stale, true); assert.equal(result.forecast, payload);
 });
+
+test("fresh legacy payload upgrades pressure once and concurrent readers wait for the renewed forecast", async () => {
+  const legacy = structuredClone(payload);
+  Reflect.deleteProperty(legacy.hours[0], "pressureMsl");
+  const updated = structuredClone(payload); updated.hours[0].pressureMsl = 1015.4;
+  const store = memory({payload:legacy,fetchedAt:new Date(now-1000),retryAt:null});
+  let calls=0;
+  const fetcher=async()=>{calls++;await new Promise(r=>setTimeout(r,10));return updated;};
+  const results=await Promise.all(Array.from({length:8},()=>loadForecast(place,store,fetcher,deps())));
+  assert.equal(calls,1); assert.ok(results.every(r=>r.forecast?.hours[0].pressureMsl===1015.4));
+  await loadForecast(place,store,fetcher,deps()); assert.equal(calls,1);
+});
+test("legacy pressure upgrade failure preserves the fresh forecast and throttles retries", async () => {
+  const legacy=structuredClone(payload); Reflect.deleteProperty(legacy.hours[0],"pressureMsl");
+  const store=memory({payload:legacy,fetchedAt:new Date(now-1000),retryAt:null});
+  let calls=0;
+  const fetcher=async()=>{calls++;throw Error("provider unavailable");};
+  const first=await loadForecast(place,store,fetcher,deps());
+  const second=await loadForecast(place,store,fetcher,deps());
+  assert.equal(first.forecast,legacy); assert.equal(second.forecast,legacy);
+  assert.equal(first.fetchedAt,new Date(now-1000).toISOString()); assert.equal(calls,1);
+});
+test("explicitly missing pressure in a new payload does not cause continuous provider refreshes", async () => {
+  let calls=0;
+  const store=memory({payload,fetchedAt:new Date(now-1000),retryAt:null});
+  await loadForecast(place,store,async()=>{calls++;return payload;},deps());
+  assert.equal(calls,0);
+});

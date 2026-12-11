@@ -154,7 +154,12 @@ normalizada añade `pressureMsl: number | null`. Un valor ausente, no numérico,
 no finito o no positivo se convierte en null solo para esa hora. Una serie
 malformada, desalineada o con unidad distinta de hPa degrada solo la presión de
 todas las horas; conserva las demás variables. Cachés anteriores sin esta
-propiedad siguen funcionando hasta la renovación habitual, sin cambiar su clave.
+propiedad se renuevan en la primera consulta, aunque todavía sean recientes,
+sin cambiar su clave. La concesión atómica evita consultas duplicadas entre
+personas/familias. Si la renovación falla, conserva el pronóstico anterior y
+espera al menos cinco minutos antes de reintentar. Una respuesta nueva con
+presión explícitamente null conserva las tres horas habituales: no dispara
+renovaciones continuas.
 
 La lógica central redondea a un decimal y clasifica ese mismo valor: baja <1010;
 normal 1010–1020 inclusive; alta >1020 hPa. Se muestra siempre un decimal es-AR.
@@ -170,18 +175,21 @@ aclaración de que rango/mediana usan los datos disponibles. Sin válidas: «Sin
 datos de presión», sin badge clasificatorio ni leyenda. Una hora actual ausente
 puede convivir con rango restante disponible.
 
-Solo Hoy muestra una microleyenda en el bloque de presión:
+Solo Hoy muestra una descripción corta del rango, con sus límites numéricos:
+menos de 1010, entre 1010 y 1020, o más de 1020 hPa. Se retiran las preguntas
+ambiguas sobre cómo se siente la persona y las referencias a bienestar. Los días
+futuros, accesos rápidos y horas conservan valor y badge sin descripción.
+El valor futuro se presenta como «Valor central del día» y se explica que es
+la mediana horaria. Si falta presión, se aclara que los demás datos siguen
+disponibles; no se promete una renovación exitosa ni se inventan valores.
 
-- Baja: «¿Notás algo distinto? Es solo una observación».
-- Normal: «Rango intermedio de referencia».
-- Alta: «¿Cómo te sentís? Es solo una observación».
-
-Los días futuros, accesos rápidos y horas muestran valor y badge sin leyenda.
-No son alertas de peligro ni predicciones de energía o ánimo. «Cómo se interpreta
-la presión» explica los rangos orientativos y la sensibilidad percibida ante
-cambios del tiempo, sin atribuir automáticamente descanso, concentración o
-pesadez a la presión. Es información general de bienestar, no médica; no se
-incluye la cita NBK189566 ni una afirmación causal.
+«Qué significa la presión» explica hPa, la utilidad como contexto meteorológico,
+los rangos propios de la app, el ajuste por altura y el valor central del día.
+La asociación general entre bajas presiones y tiempo más inestable, y entre
+altas y condiciones más estables, está respaldada por la página abierta y revisada
+de [Met Office](https://weather.metoffice.gov.uk/learn-about/weather/how-weather-works/high-and-low-pressure).
+No convierte los rangos fijos de esta app en predicciones de lluvia o sol.
+Para decisiones cotidianas, se indica consultar también lluvia y viento.
 
 Encabezado y selector compactos; siete días desplazables y accesos rápidos a
 lluvia/viento/ropa/presión, dos columnas móviles. Presión enlaza a

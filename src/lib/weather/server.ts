@@ -17,7 +17,7 @@ export const forecastStore: ForecastStore = {
   async acquire(key, placeId, token) {
     const result = await getPool().query(`INSERT INTO weather_cache(key,place_id,lease_until,lease_token) VALUES($1,$2,now()+interval '15 seconds',$3)
       ON CONFLICT(key) DO UPDATE SET lease_until=now()+interval '15 seconds',lease_token=$3
-      WHERE (weather_cache.lease_until IS NULL OR weather_cache.lease_until <= now()) AND (weather_cache.retry_at IS NULL OR weather_cache.retry_at <= now()) AND (weather_cache.fetched_at IS NULL OR weather_cache.fetched_at <= now()-interval '3 hours') RETURNING key`, [key, placeId, token]);
+      WHERE (weather_cache.lease_until IS NULL OR weather_cache.lease_until <= now()) AND (weather_cache.retry_at IS NULL OR weather_cache.retry_at <= now()) AND (weather_cache.fetched_at IS NULL OR weather_cache.fetched_at <= now()-interval '3 hours' OR NOT (coalesce(weather_cache.payload->'hours'->0,'{}'::jsonb) ? 'pressureMsl')) RETURNING key`, [key, placeId, token]);
     return result.rowCount === 1;
   },
   async success(key, token, payload: Forecast) {
