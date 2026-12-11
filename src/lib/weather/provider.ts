@@ -1,8 +1,9 @@
+import { validPressure } from "./pressure.ts";
 import { forecastDates } from "./rules.ts";
 import { FRESH_MS } from "./cache.ts";
 import type { Forecast, WeatherHour, WeatherPlace } from "./types.ts";
 const fields = { temperature: "temperature_2m", apparent: "apparent_temperature", probability: "precipitation_probability", precipitation: "precipitation", wind: "wind_speed_10m", gusts: "wind_gusts_10m" } as const;
-export const HOURLY_FIELDS = Object.values(fields).join(",");
+export const HOURLY_FIELDS = [...Object.values(fields), "pressure_msl"].join(",");
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid provider response");
   return value as Record<string, unknown>;
@@ -20,9 +21,11 @@ export function normalizeForecast(raw: unknown): Forecast {
     if (!Array.isArray(values) || values.length !== hourly.time.length || units[field] !== expected[key as keyof typeof expected]) throw new Error(`Invalid hourly field: ${field}`);
   }
   if (units.time !== "unixtime") throw new Error("Unix timestamp units required");
+  // Pressure is optional: malformed pressure must never discard the other variables.
+  const pressure = units.pressure_msl === "hPa" && Array.isArray(hourly.pressure_msl) && hourly.pressure_msl.length === hourly.time.length ? hourly.pressure_msl : [];
   const hours = hourly.time.map((time: unknown, i: number): WeatherHour => {
     if (typeof time !== "number" || !Number.isSafeInteger(time) || !Number.isFinite(new Date(time * 1000).getTime())) throw new Error("Unix timestamps required");
-    const hour = { time } as WeatherHour;
+    const hour = { time, pressureMsl: validPressure(pressure[i]) } as WeatherHour;
     for (const [key, field] of Object.entries(fields)) {
       const value = (hourly[field] as unknown[] | undefined)?.[i] ?? null;
       if (value !== null && (typeof value !== "number" || !Number.isFinite(value))) throw new Error("Invalid hourly value");

@@ -39,7 +39,10 @@ test("weather mobile: seven days, history, keyboard, stale state and accessible 
   const originalViewport = page.viewportSize()!;
   for (const width of [360,390,768,1024,1440]) {
     await page.setViewportSize({width,height:900});
-    expect(await page.getByRole("region",{name:"Detalle horario desplazable"}).evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+    if (width <= 600) {
+      await expect(page.getByRole("region",{name:"Detalle horario desplazable"})).toHaveCount(0);
+      await expect(page.locator("details").filter({has:page.locator("summary").filter({hasText:/\d{2}:\d{2}/})}).first()).toBeVisible();
+    } else expect(await page.getByRole("region",{name:"Detalle horario desplazable"}).evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
     await page.screenshot({path:testInfo.outputPath(`clima-${width}.png`),fullPage:true});
   }
   await page.setViewportSize(originalViewport);
@@ -105,4 +108,52 @@ test("family places: search cancellation, add, personal selection and admin remo
     await pool.query("delete from weather_cache where place_id=$1", [id]);
     await pool.query("delete from weather_places where id=$1", [id]);
   }
+});
+
+
+test("pressure: first screen, neutral copy only today, keyboard details and old caches", async ({page},testInfo) => {
+  const now = Date.parse("2026-12-11T15:30:00Z");
+  await page.clock.install({time:new Date(now)});
+  const place = {id:3843123,name:"Ciudad de Neuquén",province:"Neuquén",country:"Argentina",countryCode:"AR",latitude:-38.95,longitude:-68.06,timezone:"America/Argentina/Salta"};
+  const start = Date.parse("2026-12-11T03:00:00Z")/1000;
+  const hours = Array.from({length:192},(_,i)=>({time:start+i*3600,temperature:20+i%8,apparent:18+i%10,probability:i%5===0?40:10,precipitation:i%5===0?0.2:0,wind:12,gusts:25,pressureMsl:1015+(i%4)*0.1}));
+  let oldCache = false;
+  await page.route("**/api/weather",route=>route.fulfill({json:{place,forecast:{timezone:place.timezone,hours:oldCache?hours.map(h=>Object.fromEntries(Object.entries(h).filter(([key])=>key!=="pressureMsl"))):hours},fetchedAt:new Date(now).toISOString(),stale:false}}));
+  await page.goto("/clima");
+  const pressure = page.getByRole("region",{name:"Presión atmosférica",exact:true});
+  await expect(pressure).toContainText("Rango intermedio de referencia");
+  const quick = page.getByRole("navigation",{name:"Resumen rápido del día"});
+  for (const width of [360,390]) {
+    await page.setViewportSize({width,height:844});
+    await page.evaluate(()=>scrollTo(0,0));
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    expect(await quick.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length)).toBe(2);
+    if(width===390){
+      for(const locator of [page.getByLabel("Lugar que querés mirar"),page.getByRole("heading",{name:"Lo que queda de hoy"}),quick]) {
+        expect(await locator.evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})).toBe(true);
+      }
+    }
+    await page.screenshot({path:testInfo.outputPath(`presion-hoy-${width}.png`),fullPage:true});
+  }
+  await quick.getByRole("link",{name:/Presión/}).click();
+  await expect(page).toHaveURL(/#pressure-title$/);
+  await expect(page.locator("#pressure-title")).toBeFocused();
+  await page.getByRole("navigation",{name:"Elegir día del pronóstico"}).getByRole("button").nth(1).click();
+  await expect(pressure).toContainText("Mediana del día");
+  await expect(pressure).not.toContainText("Rango intermedio de referencia");
+  const row = page.locator("details").filter({has:page.locator("summary").filter({hasText:/00:00/})}).first();
+  await row.locator("summary").focus(); await page.keyboard.press("Enter");
+  await expect(row).toHaveAttribute("open", "");
+  await expect(row).toContainText("1.015,0 hPa");
+  await expect(row).not.toContainText("Rango intermedio de referencia");
+  expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
+  await page.locator("html").evaluate(el=>el.style.fontSize="200%");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.screenshot({path:testInfo.outputPath("presion-texto-ampliado.png"),fullPage:true});
+  await page.locator("html").evaluate(el=>el.style.fontSize="");
+  oldCache=true;
+  await page.getByRole("button",{name:"Volver a consultar"}).click();
+  await expect(pressure).toContainText("Sin datos de presión");
+  await expect(page.getByRole("heading",{name:"Hora por hora",exact:true})).toBeVisible();
+  await expect(pressure).not.toContainText("Rango intermedio de referencia");
 });

@@ -32,11 +32,18 @@ test("weather real routes: flag, membership, persisted cache and stale fallback"
     const forecast = normalizeForecast(JSON.parse(readFileSync(new URL("./fixtures/weather/neuquen-live-unix.json", import.meta.url), "utf8")));
     // Synthetic clock alignment only: recorded numeric weather values remain unchanged.
     const delta = Math.floor(Date.now() / 3600000) * 3600 - forecast.hours[0].time;
-    forecast.hours.forEach(h => h.time += delta);
+    forecast.hours.forEach((h, i) => { h.time += delta; h.pressureMsl = i % 2 ? 1020.04 : 1009.96; });
     await pool.query("insert into weather_cache(key,place_id,payload,fetched_at) values('open-meteo:v1:3843123',3843123,$1::jsonb,now()) on conflict(key) do update set payload=$1::jsonb,fetched_at=now(),lease_token=NULL,lease_until=NULL,retry_at=NULL", [JSON.stringify(forecast)]);
     const get = () => fetch(`${origin}/api/weather`, { headers: { Cookie: cookie } });
     const response = await get(); assert.equal(response.status, 200); assert.match(response.headers.get("cache-control"), /no-store/);
     const data = await response.json(); assert.equal(data.place.id, 3843123); assert.equal(data.stale, false); assert.equal(data.forecast.hours.length, 168);
+    assert.equal(data.forecast.hours[0].pressureMsl, 1009.96);
+    // A legacy cached payload without pressure remains usable.
+    const legacy = structuredClone(forecast); legacy.hours.forEach(h => delete h.pressureMsl);
+    await pool.query("update weather_cache set payload=$1::jsonb where key='open-meteo:v1:3843123'", [JSON.stringify(legacy)]);
+    const legacyResponse = await get().then(r => r.json());
+    assert.equal(legacyResponse.forecast.hours[0].pressureMsl, undefined);
+    assert.equal(legacyResponse.forecast.hours[0].temperature, forecast.hours[0].temperature);
     await pool.query("update weather_cache set fetched_at=now()-interval '4 hours',retry_at=now()+interval '5 minutes' where key='open-meteo:v1:3843123'");
     assert.equal((await get().then(r => r.json())).stale, true);
     await pool.query("update weather_cache set fetched_at=now()-interval '25 hours' where key='open-meteo:v1:3843123'");

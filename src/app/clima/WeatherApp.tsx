@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigationQuery, updateNavigation } from "@/components/platform/navigation";
 import { forecastDates, localTime, maximum, remainingHours, summarize } from "@/lib/weather/rules";
+import { pressureSummary } from "@/lib/weather/pressure";
 import { FALLBACK_MS, FRESH_MS } from "@/lib/weather/cache";
 import type { WeatherResult } from "@/lib/weather/types";
 import { placeLabel } from "@/lib/weather/places";
@@ -56,10 +57,10 @@ export default function WeatherApp() {
   return <main data-app-frame className={styles.page} aria-busy={busy}>
     <header className={styles.header}>
       <Link data-legacy-chrome href="/">← Aplicaciones</Link>
-      <p className={styles.eyebrow}>PARA ORGANIZAR EL DÍA</p><h1>Clima</h1>
-      <h2>{data ? placeLabel(data.place) : "Neuquén"}</h2>
-      <p className={styles.locationContext}>{data ? `${data.place.province}, ${data.place.country}` : "Argentina"}</p>
-      <div className={styles.updated}><p>{data?.fetchedAt ? `Consultado ${new Intl.DateTimeFormat("es-AR", { timeZone: timezone, dateStyle: "short", timeStyle: "short", hourCycle: "h23" }).format(new Date(data.fetchedAt))} · hora local` : "Pronóstico por hora"}</p>
+      <h1>Clima</h1>
+      <div className={styles.location}><h2>{data ? placeLabel(data.place) : "Neuquén"}</h2>
+      <p className={styles.locationContext}>{data ? `${data.place.province}, ${data.place.country}` : "Argentina"}</p></div>
+      <div className={styles.updated}><p>{data?.fetchedAt ? `Consultado ${new Intl.DateTimeFormat("es-AR", { timeZone: timezone, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(data.fetchedAt))} · hora local` : "Pronóstico por hora"}</p>
         <button type="button" disabled={busy} onClick={() => void refresh()}>{busy ? "Consultando…" : "Volver a consultar"}</button></div>
     </header>
     <Places onChange={placeChanged} />
@@ -68,15 +69,14 @@ export default function WeatherApp() {
     {stale && forecast ? <p role="status" className={styles.notice}>Datos desactualizados. No pudimos renovar el pronóstico; las recomendaciones pueden haber cambiado.</p> : null}
     {!forecast ? <p role="status">{busy ? "Cargando pronóstico…" : "Pronóstico no disponible. Podés reintentar en unos minutos."}</p> : <>
       <div className={styles.sectionHeading}><h2 className={styles.sectionTitle}>Próximos 7 días</h2><a href="#hourly-title">Ver hora por hora ↓</a></div>
-      <p className={styles.hint}>Elegí un día para ver sus horarios y recomendaciones. Hoy incluye solo las horas que quedan.</p>
       <nav className={styles.days} aria-label="Elegir día del pronóstico">{dayOptions.map(({date, min, max, probability, gusts}) => {
         return <button type="button" key={date} aria-pressed={day === date} onClick={() => updateNavigation({ fecha: date === today ? null : date }, "push")}>
           <strong>{date === today ? "Hoy" : dateLabel(date)}</strong><span>Mín {number(min, "°")} · Máx {number(max, "°")}</span><span>Precip.: {number(probability, "%")} · Ráf. {number(gusts)} km/h</span>
         </button>;
       })}</nav>
-      <h2>{day === today ? "Lo que queda de hoy" : day ? dateLabel(day) : "Sin horas disponibles"}</h2>
-      <p className={styles.hint}>{day === today ? "Desde la hora actual hasta medianoche." : "Resumen del día completo."} Temperatura: mínima {number(summary.min, "°")}, máxima {number(summary.max, "°")}.</p>
-      <WeatherSummary summary={summary} isToday={day === today} />
+      <h2 className={styles.dayTitle}>{day === today ? "Lo que queda de hoy" : day ? dateLabel(day) : "Sin horas disponibles"}</h2>
+      <p className={styles.hint}>{day === today ? "Horas restantes" : "Día completo"} · Mín {number(summary.min, " °C")} · Máx {number(summary.max, " °C")}</p>
+      <WeatherSummary summary={summary} isToday={day === today} pressure={pressureSummary(forecast.hours, day ?? today, timezone, now)} timezone={timezone} />
       <HourlyForecast hours={selectedHours} timezone={timezone} />
     </>}
     <footer className={styles.footer}>Pronóstico: <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Lugares: <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a>. Horarios aproximados. Recomendaciones generales calculadas por Family Utils.</footer>
