@@ -141,3 +141,61 @@ externas por minuto e integrante, límite persistente atómico; resultados en ca
 24 h no cuentan. Respuestas con hasta 100 candidatos; si se alcanza ese límite no
 se presume unicidad. Catálogo y caché de búsqueda son públicos compartidos, nunca
 contienen pertenencias o preferencias. Lugares basados en GeoNames, atribuido.
+
+## Presión y revisión de lectura móvil
+
+Preparación de código: no acredita publicación. No se añaden dependencias,
+servicios, migraciones ni variación de tres horas. El selector de lugares conserva
+sus permisos y preferencias. La base de esta entrega no contiene `/clima/comparar`;
+si otra entrega incorpora presión en esa vista, reutiliza la lógica compartida.
+
+El proveedor solicita `pressure_msl` en hPa, ajustada al nivel del mar. Cada hora
+normalizada añade `pressureMsl: number | null`. Un valor ausente, no numérico,
+no finito o no positivo se convierte en null solo para esa hora. Una serie
+malformada, desalineada o con unidad distinta de hPa degrada solo la presión de
+todas las horas; conserva las demás variables. Cachés anteriores sin esta
+propiedad siguen funcionando hasta la renovación habitual, sin cambiar su clave.
+
+La lógica central redondea a un decimal y clasifica ese mismo valor: baja <1010;
+normal 1010–1020 inclusive; alta >1020 hPa. Se muestra siempre un decimal es-AR.
+Hoy usa la hora en curso, sin sustituir una ausente por otra, y el rango de las
+horas restantes incluida la actual hasta su fin. Días futuros usan mediana de
+valores originales válidos del día completo; después se redondea y clasifica.
+Los extremos también se muestran con un decimal. Se respeta el día civil del
+lugar, incluidas diferencias de zona horaria y cambios estacionales de hora.
+
+Cobertura completa: todas las horas esperadas del intervalo tienen presión
+válida. Parcial: alguna válida y alguna faltante, con disponible/esperada y
+aclaración de que rango/mediana usan los datos disponibles. Sin válidas: «Sin
+datos de presión», sin badge clasificatorio ni leyenda. Una hora actual ausente
+puede convivir con rango restante disponible.
+
+Solo Hoy muestra una microleyenda en el bloque de presión:
+
+- Baja: «¿Notás algo distinto? Es solo una observación».
+- Normal: «Rango intermedio de referencia».
+- Alta: «¿Cómo te sentís? Es solo una observación».
+
+Los días futuros, accesos rápidos y horas muestran valor y badge sin leyenda.
+No son alertas de peligro ni predicciones de energía o ánimo. «Cómo se interpreta
+la presión» explica los rangos orientativos y la sensibilidad percibida ante
+cambios del tiempo, sin atribuir automáticamente descanso, concentración o
+pesadez a la presión. Es información general de bienestar, no médica; no se
+incluye la cita NBK189566 ni una afirmación causal.
+
+Encabezado y selector compactos; siete días desplazables y accesos rápidos a
+lluvia/viento/ropa/presión, dos columnas móviles. Presión enlaza a
+`#pressure-title`, enfocable y con margen de desplazamiento, sin modificar lugar
+ni fecha. Explicaciones generales plegadas; recomendaciones y faltantes visibles.
+Hasta 600 px, detalle horario en filas nativas expandibles: hora, temperatura y
+probabilidad visibles; las demás variables al abrir. En escritorio, tabla con
+presión. La variante oculta usa display:none y no duplica el recorrido accesible.
+
+Aceptación de primera pantalla: 390×844 CSS px, texto predeterminado, datos
+vigentes, Hoy cargado, sin avisos, desplegables cerrados y scroll inicial cero.
+Ciudad/selector, fecha de consulta, tarjeta Hoy seleccionada, título «Lo que queda
+de hoy» y cuatro accesos rápidos completos (presión con valor y badge) deben
+quedar en el viewport. Avisos y texto ampliado pueden aumentar la altura; nunca
+se ocultan para cumplir esa métrica. Controles ≥44 px. Comparar capturas antes y
+después con el mismo reloj, fixtures ficticios y presentación a 360/390 px, además
+de 768/1024/1440; verificar teclado, texto ampliado, axe y desbordamiento.

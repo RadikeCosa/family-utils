@@ -62,7 +62,7 @@ export default function Places({ onChange }: { onChange: () => void }) {
     finally { mutating.current = false; if (mounted.current) setBusy(false); }
   }
   return <section className={styles.places} aria-labelledby="places-title">
-    <h2 id="places-title" className={styles.sectionTitle}>Elegí el lugar</h2>
+    <h2 id="places-title" className={styles.srOnly}>Elegí el lugar</h2>
     {state ? <>
       <label className={styles.srOnly} htmlFor="weather-place">Lugar que querés mirar</label><select id="weather-place" name="weather-place" className={styles.placeSelect} disabled={busy} value={state.selectedId} onChange={e => void mutate("selection", "PUT", Number(e.target.value))}>{state.places.map(p => <option key={p.id} value={p.id}>{p.id === 3862883 ? "Canals (Córdoba)" : p.id === 3843123 || p.id === 3860259 ? placeLabel(p) : [placeLabel(p),p.province,p.country].filter(Boolean).join(", ")}</option>)}</select>
       {state.selectedId !== NEUQUEN_ID ? <button type="button" disabled={busy} onClick={() => void mutate("selection", "PUT", NEUQUEN_ID)}>Volver a Neuquén</button> : null}

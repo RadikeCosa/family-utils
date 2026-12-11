@@ -188,3 +188,18 @@ La persona usuaria pidió un modo de elección más común: desplegable en lugar
 de accesos directos. El seguimiento de la misma revisión UX cambia el control
 por un select nativo visible. Conserva los tres lugares, preferencias y permisos;
 «Agregar o administrar lugares» queda separado. Sin migración ni nuevas banderas.
+
+## Preparación de revisión UX y presión: 11 de diciembre de 2026
+
+Base `6be555beff6b6c1bbe4f3cf1cedd82dbeee9c6b8`: selector nativo existente;
+sin presión ni `/clima/comparar`. Rama de trabajo `codex/clima-presion`.
+Presión horaria opcional con degradación independiente, clasificación tras
+redondear, resumen de Hoy y mediana futura, microleyendas neutras solo Hoy.
+Filas horarias expandibles móviles, accesos rápidos en dos columnas y encabezado
+compacto. Sin migraciones ni cambios de permisos, servicios o dependencias.
+
+Estado: en preparación, pendiente de publicar. No se declara terminada hasta
+PR integrado, despliegue autorizado y verificado, CI correcto y limpieza de ramas
+propias sin tocar trabajo ajeno. Autorización explícita antes de integrar si el
+merge publica automáticamente. Recuperación: despliegue anterior compatible;
+conservar caché, tablas y configuración de lugares.

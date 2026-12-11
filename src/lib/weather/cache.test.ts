@@ -4,7 +4,7 @@ import { cachedResult, FRESH_MS, FALLBACK_MS, loadForecast, type CacheEntry, typ
 import type { Forecast, WeatherPlace } from "./types.ts";
 const now = Date.parse("2026-12-05T12:00:00Z");
 const place: WeatherPlace = { id: 3843123, name: "Neuquén", province: "Neuquén", country: "Argentina", countryCode: "AR", latitude: -38.95, longitude: -68.05, timezone: "America/Argentina/Salta" };
-const payload: Forecast = { timezone: place.timezone, hours: [{ time: now / 1000, temperature: 20, apparent: 20, wind: 0, gusts: 0, probability: 0, precipitation: 0 }] };
+const payload: Forecast = { timezone: place.timezone, hours: [{ time: now / 1000, temperature: 20, apparent: 20, wind: 0, gusts: 0, pressureMsl: null, probability: 0, precipitation: 0 }] };
 function memory(entry: CacheEntry | null = null) {
   let current = entry, owner: string | null = null;
   const store: ForecastStore = {
