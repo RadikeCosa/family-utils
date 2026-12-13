@@ -10,6 +10,7 @@ export type AppId =
   | "training"
   | "weather"
   | "kitchen"
+  | "geography"
   | "family";
 export type Section = { label: string; href: string };
 export type AppDefinition = {
@@ -20,6 +21,7 @@ export type AppDefinition = {
   sections: Section[];
 };
 export type Capabilities = {
+  geography?: boolean;
   weather?: boolean;
   recipes: boolean;
   library: boolean;
@@ -132,6 +134,7 @@ export function appCatalog(c: Capabilities): AppDefinition[] {
           },
         ]
       : []),
+    ...(c.geography ? [{ id: "geography" as const, name: "Geografía", href: "/geografia", accent: "lavender" as const, sections: [{ label: "Sudamérica", href: "/geografia" }] }] : []),
     ...(c.weather ? [{ id: "weather" as const, name: "Clima", href: "/clima", accent: "mint" as const, sections: [] }] : []),
     {
       id: "kitchen",

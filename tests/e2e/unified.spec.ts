@@ -610,3 +610,11 @@ test("recipe filter numbered pages preserve page and scroll through contextual r
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });
+
+test("geography remains hidden and inaccessible with its capability disabled", async ({ page }) => {
+  const response = await page.goto(`${base}/geografia`);
+  expect(response?.status()).toBe(404);
+  expect((await page.request.get(`${base}/geografia/ar`)).status()).toBe(404);
+  await page.goto(base);
+  await expect(page.getByRole('link', {name:'Abrir Geografía',exact:true})).toHaveCount(0);
+});
