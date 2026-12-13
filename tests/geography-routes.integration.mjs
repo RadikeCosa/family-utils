@@ -18,7 +18,7 @@ async function stop(server){server.kill();if(server.exitCode===null)await once(s
 
 test('geography gates, ownership, resumable modes, correction and idempotency',{timeout:180_000},async t=>{
  const disabled=await start(3370,false);
- try{for(const path of ['/geografia','/geografia/ar','/geografia/jugar','/geografia/intentos/'+randomUUID(),'/api/geografia','/api/geografia/intentos/'+randomUUID()])assert.equal((await fetch(disabled.origin+path)).status,404);
+ try{for(const path of ['/geografia','/geografia/ar','/geografia/jugar','/geografia/intentos/'+randomUUID(),'/api/geografia','/api/geografia/familia','/geografia/familia','/api/geografia/intentos/'+randomUUID()])assert.equal((await fetch(disabled.origin+path)).status,404);
  assert.equal((await fetch(disabled.origin+'/api/geografia/intentos',{method:'POST'})).status,404);
  }finally{await stop(disabled.server);}
  const{origin,server}=await start(3371,true);const pool=new pg.Pool({connectionString});const families=[],users=[];
@@ -55,16 +55,28 @@ test('geography gates, ownership, resumable modes, correction and idempotency',{
    assert.ok(practice.questions[0].feedback);assert.ok(practice.questions.slice(1).every(q=>!q.feedback));
    assert.equal((await req(secondDevice)).body.practice.answers[practice.questions[0].id],practice.answers[practice.questions[0].id]);
   });
-  async function complete(attempt,wrongCount){
+  async function complete(attempt,wrongCount,person=owner){
    const stored=(await pool.query('SELECT questions FROM geography_attempts WHERE id=$1',[attempt.id])).rows[0].questions;
-   for(let i=0;i<stored.length;i++){const q=stored[i],optionId=i<wrongCount?q.options.find(o=>o.id!==q.correctOptionId).id:q.correctOptionId;const r=await req(owner,`/intentos/${attempt.id}/respuestas`,'POST',{operationId:randomUUID(),version:attempt.version,questionId:q.id,optionId});assert.equal(r.status,200,JSON.stringify(r.body));attempt=r.body.attempt;assert.ok(attempt.questions.every(q=>!q.feedback));}
-   const body={operationId:randomUUID(),version:attempt.version};const r=await req(owner,`/intentos/${attempt.id}/finalizar`,'POST',body);assert.equal(r.status,200);const replay=await req(secondDevice,`/intentos/${attempt.id}/finalizar`,'POST',body);assert.deepEqual(replay.body,r.body);return r.body.attempt;
+   for(let i=0;i<stored.length;i++){const q=stored[i],optionId=i<wrongCount?q.options.find(o=>o.id!==q.correctOptionId).id:q.correctOptionId;const r=await req(person,`/intentos/${attempt.id}/respuestas`,'POST',{operationId:randomUUID(),version:attempt.version,questionId:q.id,optionId});assert.equal(r.status,200,JSON.stringify(r.body));attempt=r.body.attempt;assert.ok(attempt.questions.every(q=>!q.feedback));}
+   const body={operationId:randomUUID(),version:attempt.version};const r=await req(person,`/intentos/${attempt.id}/finalizar`,'POST',body);assert.equal(r.status,200);const replay=await req(person,`/intentos/${attempt.id}/finalizar`,'POST',body);assert.deepEqual(replay.body,r.body);return r.body.attempt;
   }
   await t.test('23/24 fails, 24/24 passes and later attempts never erase approval',async()=>{
    exam=await complete(exam,1);assert.equal(exam.score,23);assert.equal(exam.passed,false);assert.ok(exam.questions.every(q=>q.feedback));
    let retry=(await req(owner,'/intentos','POST',create())).body.attempt;assert.notEqual(retry.id,exam.id);retry=await complete(retry,0);assert.equal(retry.passed,true);
    const progress=await req(owner);assert.equal(progress.body.approved,true);
    const another=(await req(owner,'/intentos','POST',create())).body.attempt;await complete(another,2);assert.equal((await req(owner)).body.approved,true);
+  });
+  await t.test('family board reveals states only, preserves approval and excludes archived or foreign profiles',async()=>{
+   let board=await req(owner,'/familia');assert.equal(board.status,200);assert.equal(board.cache,'private, no-store');
+   assert.deepEqual(board.body.members.map(m=>m.id).sort(),[owner.memberId,peer.memberId].sort());
+   assert.equal(board.body.members.find(m=>m.id===owner.memberId).state,'approved');assert.equal(board.body.members.find(m=>m.id===peer.memberId).state,'not-started');
+   assert.equal(board.body.allApproved,false);assert.ok(board.body.members.every(m=>Object.keys(m).sort().join(',')==='id,name,state'));
+   const peerAttempt=(await req(peer,'/intentos','POST',create())).body.attempt;
+   assert.equal((await req(owner,'/familia')).body.members.find(m=>m.id===peer.memberId).state,'in-progress');
+   await complete(peerAttempt,0,peer);assert.equal((await req(owner,'/familia')).body.allApproved,true);
+   await pool.query('UPDATE members SET archived_at=now() WHERE id=$1',[peer.memberId]);
+   board=await req(owner,'/familia');assert.deepEqual(board.body.members.map(m=>m.id),[owner.memberId]);assert.equal(board.body.allApproved,true);
+   const foreign=await req(outsider,'/familia');assert.deepEqual(foreign.body.members.map(m=>m.id),[outsider.memberId]);assert.equal((await req(null,'/familia')).status,403);
   });
   await t.test('archived profiles and revoked devices cannot read or write old attempts',async()=>{
    await pool.query('UPDATE member_devices SET revoked_at=now() WHERE auth_user_id=$1',[secondDevice.userId]);assert.equal((await req(secondDevice)).status,403);

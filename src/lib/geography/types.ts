@@ -26,3 +26,8 @@ export type GeographyProgress = {
   latestExam: GeographyAttempt | null;
   approved: boolean;
 };
+
+export type GeographyFamilyBoard = {
+  members: { id: string; name: string; state: "not-started" | "in-progress" | "approved" }[];
+  allApproved: boolean;
+};

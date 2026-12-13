@@ -31,3 +31,5 @@
 @media(max-width:760px) { .question,.modes { grid-template-columns: 1fr; } .illustration { max-height: 260px; } .modes article { padding: 20px; } }
 
 .feedbackWrong { padding: 18px; background: #f0ecf7; border-radius: 14px; }
+
+.familyLink { display: inline-flex; align-items: center; min-height: 44px; color: #315c43; text-decoration: underline; text-underline-offset: 3px; }

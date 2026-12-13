@@ -1,6 +1,6 @@
 # Geografía familiar — contrato v1
 
-Estado: entrega A en [PR #127](https://github.com/RadikeCosa/family-utils/pull/127); entrega B en desarrollo y C pendiente. Este documento no acredita publicación ni activación.
+Estado: entrega A en [PR #127](https://github.com/RadikeCosa/family-utils/pull/127); B en [PR #128](https://github.com/RadikeCosa/family-utils/pull/128) y C en desarrollo. Este documento no acredita publicación ni activación.
 
 ## Alcance y experiencia
 
@@ -145,3 +145,10 @@ A, B y C deben estar implementadas y verificadas antes de autorizar la habilitac
 Esto no concede autorización para ninguno de los merges que publiquen ni para la
 migración de producción. El tablero debe incluir a todos los integrantes activos y
 la práctica y prueba deben funcionar entre dispositivos antes del pedido de activación.
+
+## Tablero y publicación de C
+
+Contrato, aceptación, autorizaciones, recuperación y cierre en
+[Geografía: publicación](geografia-publicacion.md). La implementación del tablero no
+activa la utilidad. Todos los activos se cuentan; el perfil usado para el smoke de
+producción se archiva al terminar y se comprueba su ausencia del tablero.

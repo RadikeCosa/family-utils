@@ -16,7 +16,7 @@
       "dependsOn": [],
       "nodeTests": ["src/lib/geography/content.test.ts", "src/lib/geography/questions.test.ts", "tests/postgres-geography.integration.test.mjs"],
       "routeTests": ["tests/geography-routes.integration.mjs"],
-      "browser": [{"kind":"default","files":["tests/e2e/geography.spec.ts", "tests/e2e/geography-game.spec.ts"]}]
+      "browser": [{"kind":"default","files":["tests/e2e/geography.spec.ts", "tests/e2e/geography-game.spec.ts", "tests/e2e/geography-family.spec.ts"]}]
     },
     "tasks": {
       "paths": ["src/app/tareas/", "src/app/api/tasks/", "src/lib/tasks/"],

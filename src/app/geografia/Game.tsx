@@ -42,6 +42,7 @@ export function GeographyGames() {
   }
   return <section className={styles.games} aria-labelledby="games-title">
     <Link className={styles.secondary} href="/geografia">← Explorar Sudamérica</Link>
+    <p><Link className={styles.familyLink} href="/geografia/familia">Ver el avance familiar →</Link></p>
     <p className={styles.kicker}>Sudamérica · A tu ritmo</p><h1 id="games-title">De conocer a recordar</h1><p>Practicá cuanto quieras. Cuando estés listo, buscá las 24 respuestas correctas en la prueba final.</p>
     {error?<p role="alert" className={styles.error}>{error} <button onClick={()=>void load()}>Volver a cargar</button></p>:null}
     {!progress&&!error?<p role="status">Buscando tu avance…</p>:null}
