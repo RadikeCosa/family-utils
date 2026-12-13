@@ -26,7 +26,7 @@ test('saved exam, second device, practice feedback, final correction and error r
   expect(exam.questions.every(q=>!q.feedback&&!('correctOptionId'in q))).toBe(true);
   await expect(page.getByRole('radio')).toHaveCount(4);
   await page.route('**/api/geografia/intentos/*/respuestas',route=>route.abort('failed'),{times:1});
-  await page.getByRole('radio').first().check();await page.getByRole('button',{name:'Confirmar respuesta',exact:true}).click();await expect(page.getByRole('alert')).toBeVisible();
+  await page.getByRole('radio').first().check();await page.getByRole('button',{name:'Confirmar respuesta',exact:true}).click();await expect(page.getByRole('main').getByRole('alert')).toBeVisible();
   await expect(page.getByRole('radio').first()).toBeChecked();await page.getByRole('button',{name:'Confirmar respuesta',exact:true}).click();await expect(page.getByText('Respuesta guardada',{exact:true})).toBeVisible();
   await page.getByRole('link',{name:'Pausar y volver',exact:true}).click();await expect(page.getByText('1 de 24 respuestas guardadas.',{exact:true})).toBeVisible();
   const secondPage=await second.newPage();await secondPage.goto(`/geografia/intentos/${examId}`);await expect(secondPage.getByText('Pregunta 2 de 24',{exact:false})).toBeVisible();
