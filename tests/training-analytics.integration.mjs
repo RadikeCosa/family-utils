@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { performance } from "node:perf_hooks";
+import { mkdir, writeFile } from "node:fs/promises";
+import { connectionString, diaryDatabase, diaryServer, diaryProfile, diaryCall } from "./training-diary-fixture.mjs";
+test("activity analytics: scope, coverage, query plans and HTTP performance", { skip: !connectionString && "requires isolated PostgreSQL", timeout: 300000 }, async t => {
+  const db = await diaryDatabase(); let server;
+  try {
+    server = await diaryServer(db.url, false);
+    const owner = await diaryProfile(server, "Activity owner", db.pool), peer = await diaryProfile(server, "Peer", db.pool, owner.familyId), admin = await diaryProfile(server, "Admin", db.pool, owner.familyId, "administrator"), other = await diaryProfile(server, "Other family", db.pool);
+    assert.equal((await diaryCall(server, owner, "analytics")).status, 404);
+    await db.pool.query("SELECT training_diary_transition()");
+    const today = (await diaryCall(server, owner, "analytics")).body.today;
+    await db.pool.query(`INSERT INTO training_entries(family_id,owner_member_id,date,kind,result) VALUES ($1,$2,$3,'training','{"text":"Synthetic","durationSeconds":61,"effort":3}'),($1,$2,$3,'training','{"text":"Synthetic no duration"}')`, [owner.familyId, owner.id, today]);
+    await db.pool.query(`INSERT INTO training_entries(family_id,owner_member_id,date,kind,plan) VALUES ($1,$2,$3,'training','{"text":"Plan only","durationSeconds":900}')`, [owner.familyId, owner.id, today]);
+    await db.pool.query(`INSERT INTO training_entries(family_id,owner_member_id,date,kind,result) VALUES ($1,$2,$3,'rest','{}')`, [owner.familyId, owner.id, today]);
+    await db.pool.query(`INSERT INTO training_entries(family_id,owner_member_id,date,kind,result,archived_at) VALUES ($1,$2,$3,'training','{"text":"Archived","durationSeconds":999}',now())`, [owner.familyId, owner.id, today]);
+    await t.test("sessions, dates, missing values, exact seconds and no text leakage", async () => {
+      const result = await diaryCall(server, owner, "analytics?period=todo"); assert.equal(result.status, 200);
+      assert.deepEqual(result.body.metrics, { sessions: 2, activeDays: 1, durationSessions: 1, durationSeconds: 61, averageSeconds: 61 });
+      assert.equal(result.body.comparison, null); assert.equal(result.body.firstActivity, today);
+      assert.ok(!JSON.stringify(result.body).includes("Synthetic")); assert.equal(result.body.writable, false);
+      assert.equal((await diaryCall(server, owner, "analytics")).body.comparisonOmitted, "insufficient-history");
+    });
+    await t.test("administrator sees only own activity; no client identity or shared caching", async () => {
+      for (const person of [peer, admin, other]) assert.equal((await diaryCall(server, person, "analytics")).body.metrics.sessions, 0);
+      for (const path of [`analytics?memberId=${owner.id}`, "analytics?period=bad"]) assert.equal((await diaryCall(server, admin, path)).status, 400);
+      for (const headers of [{ Cookie: owner.cookie, "X-Training-Contract": "3" }, {}]) {
+        const res = await fetch(`${server.origin}/api/training/analytics`, { headers });
+        assert.equal(res.headers.get("cache-control"), "private, no-store"); assert.equal(res.headers.get("vary"), "Cookie");
+      }
+      assert.equal((await diaryCall(server, owner, "analytics", "GET", undefined, "2")).status, 409);
+    });
+    await t.test("100k synthetic history, bounded payload, EXPLAIN and p95 under 500ms", async () => {
+      await db.pool.query(`INSERT INTO training_entries(family_id,owner_member_id,date,kind,result) SELECT $1,$2,DATE '2020-01-01'+((g-1)/100)::int,'training',jsonb_build_object('text','Synthetic','durationSeconds',61,'effort',5) FROM generate_series(1,100000) g`, [owner.familyId, owner.id]);
+      await db.pool.query("ANALYZE training_entries");
+      const plans = [];
+      for (const [projection, suffix] of [["date::text", "ORDER BY date LIMIT 1"], ["count(*),count(DISTINCT date),count(result->>'durationSeconds'),sum((result->>'durationSeconds')::bigint)", "AND date BETWEEN '2026-01-01' AND '2026-12-31'"], ["count(*),count(DISTINCT date),sum((result->>'durationSeconds')::bigint)", ""]]) plans.push((await db.pool.query(`EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) SELECT ${projection} FROM training_entries WHERE owner_member_id=$1 AND family_id=$2 AND kind='training' AND result IS NOT NULL AND archived_at IS NULL AND date <= $3::date ${suffix}`, [owner.id, owner.familyId, today])).rows);
+      const measurements = {};
+      for (const period of ["4-semanas", "semana", "mes", "todo"]) {
+        const times = [];
+        for (let n=0;n<25;n++) { const start = performance.now(); const res = await diaryCall(server, owner, `analytics?period=${period}`); assert.equal(res.status,200); assert.ok(JSON.stringify(res.body).length < 30000); times.push(performance.now()-start); }
+        const p95 = times.sort((a,b)=>a-b)[23]; measurements[period] = { p95, samples: 25 }; assert.ok(p95<=500, `${period}: ${p95}ms`);
+      }
+      await mkdir("test-results-training-diary", { recursive: true }); await writeFile("test-results-training-diary/analytics-performance.json", JSON.stringify({ measurements, plans }, null, 2));
+    });
+    await t.test("revocation denies access", async () => {
+      await db.pool.query("UPDATE member_devices SET revoked_at=now() WHERE member_id=$1", [owner.id]); assert.equal((await diaryCall(server, owner, "analytics")).status,403);
+    });
+  } finally { await server?.close(); await db.close(); }
+});
