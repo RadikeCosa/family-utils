@@ -34,3 +34,5 @@
 @media(prefers-reduced-motion:no-preference) { .card { transition: background-color .15s,border-color .15s; } }
 
 .detail > * { min-width: 0; margin: 0; }
+
+.studyLink { color: #315c43; text-decoration: underline; display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
