@@ -38,10 +38,11 @@ test('regional study, all country cards, accessible maps and mobile navigation',
       await page.screenshot({path:test.info().outputPath(`region-${width}.png`),fullPage:true});
     }
     for (const country of countries) {
-      await page.goto(`/geografia/${country.id}`);
-      await expect(page.getByRole('heading',{name:country.name,exact:true})).toBeVisible();
-      await expect(page.getByAltText(country.flagDescription,{exact:true})).toBeVisible();
-      await expect(page.getByText(country.capital,{exact:true})).toBeVisible();
+      const response = await page.goto(`/geografia/${country.id}`);
+      expect(response?.status(), `Ficha ${country.id}: respuesta HTTP`).toBe(200);
+      await expect(page.getByRole('heading',{name:country.name,exact:true}), `Ficha ${country.id}: título visible`).toBeVisible();
+      await expect(page.getByAltText(country.flagDescription,{exact:true}), `Ficha ${country.id}: bandera visible`).toBeVisible();
+      await expect(page.getByText(country.capital,{exact:true}), `Ficha ${country.id}: capital visible`).toBeVisible();
       expect(await page.locator('img').evaluateAll(images=>images.every(img=>(img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth>0))).toBe(true);
       await page.setViewportSize({width:390,height:844});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -54,8 +55,14 @@ test('regional study, all country cards, accessible maps and mobile navigation',
     await expect(page).toHaveURL(/\/geografia\/br$/);
     await page.getByRole('link',{name:'← Países de Sudamérica',exact:true}).click();
     await expect(page).toHaveURL(/\/geografia#paises$/);
+    // A URL change can precede the destination commit/focus restoration.
+    // Start keyboard traversal from a known rendered card, not a detached link.
+    const firstCard = page.locator('#paises').getByRole('link', {name:/Argentina/});
+    const secondCard = page.locator('#paises').getByRole('link', {name:/Bolivia/});
+    await expect(firstCard, 'Índice de países listo después del regreso').toBeVisible();
+    await firstCard.focus();
     await page.keyboard.press('Tab');
-    await expect(page.locator(':focus')).toBeVisible();
+    await expect(secondCard, 'Tab avanza de Argentina a Bolivia').toBeFocused();
     const invalid = await context.request.get('/geografia/unknown');
     expect(invalid.status()).toBe(404);
     await pool.query('UPDATE members SET archived_at=now() WHERE id=$1',[memberId]);
