@@ -34,3 +34,5 @@
 @media(prefers-reduced-motion:no-preference) { .card { transition: background-color .15s,border-color .15s; } }
 
 .detail > * { min-width: 0; margin: 0; }
+
+.sources a { display: inline-flex; align-items: center; min-height: 44px; }
