@@ -1,0 +1,21 @@
+{
+  "naturalEarthRevision": "ca96624a56bd078437bca8184e78163e5039ad19",
+  "flagIconsRevision": "be7326a805e1b9fbcc0afcce17cbe4fc5782ec57",
+  "sourceSha256": {
+    "countries.json": "6866c877d39cba9c357620878839b336d569f8c662d3cfab4cb1dbe2d39c977f",
+    "places.json": "a86028b083182b68c7620fc6e1a8a47ee547cb9cd2fb62ccbb78bea786440899",
+    "LICENSE": "8f1195d55a2fd315a07d812328470ca9ba2abb78c8d317ff19619d5125e00cea",
+    "ar.svg": "da39bfbe83fd35fae781f605c4a297b632f03ccf72d4cb0499e86dac8370663d",
+    "bo.svg": "cd78404a8b5afe2df9ffa86ef45cbf076f4c9b5fcb5a1603e5d3ac1db53065c1",
+    "br.svg": "b0a912826c3ffd7287435ebed66e18fe058e992309c00dc10b430dd41a29ba91",
+    "cl.svg": "bcf0ccdf0999a1cd82061202988e1f6088c2070e3e76794d67cb375ef325ef76",
+    "co.svg": "78c7f9ab5e00c4a9930f44b8c773724678821a1cbe02e14ef3fdfdc8e339f887",
+    "ec.svg": "3625ded1d9f748cdbfa07e000ff739116d933f7053ad7b4b98f0bdcf941af00c",
+    "gy.svg": "9ab19c0dd49c1ce959bd157c6184d16909b89df633e493d61ce65c7ac8912935",
+    "py.svg": "fe0968470b7910543b23f7621b00cdeeebde8d90cffbd4fbcbfa97783a01cc04",
+    "pe.svg": "dbcb666ecb50f85dc3b78f21e4778edce1c11031c753e53c2100e8fa98964419",
+    "sr.svg": "5194a6af4e0d8a350ba7c1f66873725a9e1c91f2054fb9e85fc59cf7f7f2c0f2",
+    "uy.svg": "47656c0bf4961a1f7233841eb78756cd45d074e7d4061b8a1217bba7754a30fe",
+    "ve.svg": "5712f1c63ba0bfa25a853c100cdebfd6698cce98fc2e0ba8d3fab35df541efa1"
+  }
+}

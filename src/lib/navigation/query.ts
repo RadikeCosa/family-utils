@@ -22,6 +22,7 @@ const keys: Record<string, string[]> = {
   kitchen: ["temperatura"],
   home: [],
   family: [],
+  geography: [],
 };
 const enums: Record<string, string[]> = {
   seccion: ["historial", "plantillas", "temporizador", "resumen"],

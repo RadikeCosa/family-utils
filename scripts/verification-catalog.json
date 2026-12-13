@@ -11,6 +11,13 @@
   ],
   "sharedUiPrefixes": ["src/app/", "src/components/"],
   "domains": {
+    "geografia": {
+      "paths": ["src/app/geografia/", "src/lib/geography/", "public/geografia/", "sources/geografia/", "scripts/generate-geography-assets.py"],
+      "dependsOn": [],
+      "nodeTests": ["src/lib/geography/content.test.ts"],
+      "routeTests": [],
+      "browser": [{"kind":"default","files":["tests/e2e/geography.spec.ts"]}]
+    },
     "tasks": {
       "paths": ["src/app/tareas/", "src/app/api/tasks/", "src/lib/tasks/"],
       "dependsOn": [],
@@ -94,7 +101,7 @@
     },
     "plataforma": {
       "paths": ["src/app/page.tsx", "src/app/familia/", "src/app/api/families/"],
-      "dependsOn": ["cinemateca", "comidas", "deportes", "entrenamiento", "galeria", "clima"],
+      "dependsOn": ["cinemateca", "comidas", "deportes", "entrenamiento", "galeria", "clima", "geografia"],
       "nodeTests": [],
       "routeTests": [],
       "browser": []
