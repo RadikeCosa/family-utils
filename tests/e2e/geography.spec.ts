@@ -45,6 +45,7 @@ test('regional study, all country cards, accessible maps and mobile navigation',
       await expect(page.getByText(country.capital,{exact:true}), `Ficha ${country.id}: capital visible`).toBeVisible();
       expect(await page.locator('img').evaluateAll(images=>images.every(img=>(img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth>0))).toBe(true);
       await page.setViewportSize({width:390,height:844});
+      expect(await page.locator('main footer a').evaluateAll(links=>links.every(link=>link.getBoundingClientRect().height>=44)), `Ficha ${country.id}: fuentes con área táctil mínima`).toBe(true);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
       await page.screenshot({path:test.info().outputPath(`country-${country.id}.png`),fullPage:true});
