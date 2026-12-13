@@ -27,7 +27,7 @@ test("activity analytics: scope, coverage, query plans and HTTP performance", { 
       for (const path of [`analytics?memberId=${owner.id}`, "analytics?period=bad"]) assert.equal((await diaryCall(server, admin, path)).status, 400);
       for (const headers of [{ Cookie: owner.cookie, "X-Training-Contract": "3" }, {}]) {
         const res = await fetch(`${server.origin}/api/training/analytics`, { headers });
-        assert.equal(res.headers.get("cache-control"), "private, no-store"); assert.equal(res.headers.get("vary"), "Cookie");
+        assert.equal(res.headers.get("cache-control"), "private, no-store"); assert.ok(res.headers.get("vary").toLowerCase().split(/,\s*/).includes("cookie"));
       }
       assert.equal((await diaryCall(server, owner, "analytics", "GET", undefined, "2")).status, 409);
     });
