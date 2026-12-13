@@ -1,6 +1,6 @@
 # Geografía familiar — contrato v1
 
-Estado: entrega A en [PR #127](https://github.com/RadikeCosa/family-utils/pull/127); B en [PR #128](https://github.com/RadikeCosa/family-utils/pull/128) y C en desarrollo. Este documento no acredita publicación ni activación.
+Estado: entrega A en [PR #127](https://github.com/RadikeCosa/family-utils/pull/127); B en [PR #128](https://github.com/RadikeCosa/family-utils/pull/128) y C en [PR #129](https://github.com/RadikeCosa/family-utils/pull/129). Este documento no acredita publicación ni activación.
 
 ## Alcance y experiencia
 

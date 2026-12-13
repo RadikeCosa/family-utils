@@ -50,7 +50,11 @@ antes de habilitar Geografía. Mantener `GEOGRAPHY_ENABLED=false` o ausente hast
   restauración y preflight `schema` según [deployment.md](deployment.md).
 - Pedir autorización específica para aplicar **0078** en la base productiva confirmada,
   mediante conexión directa. Verificar historial y hashes, conservación y compatibilidad;
-  no modificar `.env.local` ni cambiar de proyecto Neon. Detenerse ante discrepancias.
+  no modificar `.env.local` ni cambiar de proyecto Neon. Confirmar que el rol de
+  respaldo existente puede leer ambas tablas nuevas por sus permisos predeterminados.
+  No inferirlo de registros históricos: si falta SELECT, detenerse y preparar una
+  migración posterior de permisos para revisión y autorización, sin editar 0078
+  aplicada ni otorgar permisos incidentalmente. Detenerse ante discrepancias.
 - Con esquema verificado y capacidad todavía apagada, pedir autorización para el merge
   y publicación de B. Verificar SHA y disponibilidad normal de las utilidades existentes.
 - Retargetear C a main e incorporar main vigente. Verificar completamente su candidato;
