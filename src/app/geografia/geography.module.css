@@ -13,7 +13,7 @@
 .facts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; margin: 24px 0 40px; }
 .fact { padding: 20px; background: #fffdf8; border: 1px solid #e1e3da; border-radius: 18px; }
 .fact h3 { font-size: 1.12rem; margin: 12px 0; }
-.fact a,.sources a { color: #315c43; text-underline-offset: 3px; }
+.fact a,.sources a { color: #315c43; text-decoration: underline; text-underline-offset: 3px; }
 .fact a { display: inline-flex; align-items: center; min-height: 44px; }
 .grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; padding: 0; list-style: none; }
 .card { display: flex; gap: 16px; align-items: center; padding: 20px; height: 100%; min-height: 96px; text-decoration: none; color: #28372e; border: 1px solid #dce3d8; border-radius: 16px; background: #fffdf8; }
