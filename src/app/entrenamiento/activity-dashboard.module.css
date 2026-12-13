@@ -2,7 +2,7 @@
 .heading { display:flex; justify-content:space-between; align-items:start; flex-wrap:wrap; gap:16px; }
 .dashboard h2 { margin:8px 0; color:#f1f6f1; font:800 clamp(1.8rem,6vw,2.7rem)/1.15 Manrope,sans-serif; letter-spacing:-.04em; }
 .heading p { margin:8px 0; color:#c6d3c9; }
-.heading .eyebrow { color:#b9e6bd; font-size:.7rem; font-weight:700; letter-spacing:.12em; }
+.heading .kicker { color:#b9e6bd; font-size:.7rem; font-weight:700; letter-spacing:.12em; }
 .badge { border:1px solid #57705e; padding:8px 12px; border-radius:99px; color:#c6e6ca; font-size:.8rem; }
 .periods { display:flex; flex-wrap:wrap; gap:8px; }
 .dashboard button { min-height:44px; border:1px solid #526b5b; border-radius:12px; background:#23372b; color:#eef5ee; padding:10px 14px; cursor:pointer; font:inherit; }

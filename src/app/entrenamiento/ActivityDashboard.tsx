@@ -32,7 +32,7 @@ export default function ActivityDashboard() {
   const m = data?.metrics, prev = data?.comparison?.metrics;
   const coverage = m ? `${m.durationSessions} de ${m.sessions} sesiones con duración` : "";
   return <section className={styles.dashboard} aria-labelledby="activity-dashboard-title">
-    <header className={styles.heading}><div><p className={styles.eyebrow}>TU ACTIVIDAD, EN PERSPECTIVA</p><h2 id="activity-dashboard-title">Cada día suma</h2><p>Una mirada a lo que venís haciendo.</p></div><span className={styles.badge}>Solo tu actividad</span></header>
+    <header className={styles.heading}><div><p className={styles.kicker}>TU ACTIVIDAD, EN PERSPECTIVA</p><h2 id="activity-dashboard-title">Cada día suma</h2><p>Una mirada a lo que venís haciendo.</p></div><span className={styles.badge}>Solo tu actividad</span></header>
     <div className={styles.periods} role="group" aria-label="Período del resumen">{PERIODS.map(item => <button key={item} aria-pressed={period === item} onClick={() => updateNavigation({ periodo: item }, "replace")}>{periodLabels[item]}</button>)}</div>
     {loading && <p role="status">Cargando tu resumen…</p>}
     {error && <div role="alert"><p>{error}</p><button onClick={() => setRefresh(value => value + 1)}>Reintentar</button></div>}
