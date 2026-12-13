@@ -15,6 +15,8 @@ test("activity analytics: scope, coverage, query plans and HTTP performance", { 
     await db.pool.query(`INSERT INTO training_entries(family_id,owner_member_id,date,kind,plan) VALUES ($1,$2,$3,'training','{"text":"Plan only","durationSeconds":900}')`, [owner.familyId, owner.id, today]);
     await db.pool.query(`INSERT INTO training_entries(family_id,owner_member_id,date,kind,result) VALUES ($1,$2,$3,'rest','{}')`, [owner.familyId, owner.id, today]);
     await db.pool.query(`INSERT INTO training_entries(family_id,owner_member_id,date,kind,result,archived_at) VALUES ($1,$2,$3,'training','{"text":"Archived","durationSeconds":999}',now())`, [owner.familyId, owner.id, today]);
+    // Direct synthetic fixture models a future-dated historical row; reads must exclude it.
+    await db.pool.query(`INSERT INTO training_entries(family_id,owner_member_id,date,kind,result) VALUES ($1,$2,$3::date+1,'training','{"text":"Future fixture","durationSeconds":888}')`, [owner.familyId, owner.id, today]);
     await t.test("sessions, dates, missing values, exact seconds and no text leakage", async () => {
       const result = await diaryCall(server, owner, "analytics?period=todo"); assert.equal(result.status, 200);
       assert.deepEqual(result.body.metrics, { sessions: 2, activeDays: 1, durationSessions: 1, durationSeconds: 61, averageSeconds: 61 });
