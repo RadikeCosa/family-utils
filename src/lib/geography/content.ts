@@ -1,4 +1,4 @@
-import content from "./content.json";
+import content from "./content.json" with { type: "json" };
 
 export const geographyContent = content;
 export const countries = content.countries;

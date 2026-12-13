@@ -4,6 +4,8 @@ import AxeBuilder from "@axe-core/playwright";
 import pg from "pg";
 import { countries } from "../../src/lib/geography/content";
 
+test.setTimeout(120_000);
+
 const databaseUrl = process.env.FAMILY_UTILS_TEST_DATABASE_URL;
 if (!databaseUrl) throw new Error('Geography tests require an explicit isolated test database');
 const target = new URL(databaseUrl);

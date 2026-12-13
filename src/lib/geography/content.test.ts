@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { geographyEnabled } from "./config.ts";
 import { appCatalog } from "../navigation/catalog.ts";
 
-const { countries } = JSON.parse(readFileSync(new URL("./content.json", import.meta.url), "utf8")) as { countries: { id: string; name: string; capital: string; flag: string; flagDescription: string; coordinates: number[] }[] };
+import { countries } from "./content.ts";
 
 test("12 sovereign countries, unique descriptive flags and complete static resources", () => {
   assert.equal(countries.length, 12);
