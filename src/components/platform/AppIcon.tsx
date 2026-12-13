@@ -12,6 +12,7 @@ const paths: Record<AppId, string> = {
   training: "M3 9v6m3-9v12m12-12v12m3-9v6M6 12h12",
   weather: "M5 16a4 4 0 1 1 1-8 6 6 0 0 1 11 2 3 3 0 1 1 1 6H5Zm3 3-1 2m6-2-1 2m6-2-1 2",
   kitchen: "M5 3h14v18H5Zm3 4h8m-8 4h2m4 0h2m-8 4h2m4 0h2m-8 3h2m4 0h2",
+  geography: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM3 12h18M12 3a18 18 0 0 1 0 18 18 18 0 0 1 0-18Z",
   family:
     "M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8-7a3 3 0 0 1 0 6M2 21v-3a6 6 0 0 1 12 0v3m3-7a5 5 0 0 1 5 5v2",
 };
