@@ -24,7 +24,7 @@ const keys: Record<string, string[]> = {
   family: [],
 };
 const enums: Record<string, string[]> = {
-  seccion: ["historial", "plantillas", "temporizador", "resumen"],
+  seccion: ["historial", "temporizador", "resumen"],
   periodo: ["4-semanas", "semana", "mes", "todo"],
   medidaSerie: ["dias", "sesiones", "tiempo"],
   estado: ["completed", "archived"],

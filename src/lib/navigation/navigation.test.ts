@@ -90,7 +90,7 @@ test("gallery navigation is present only when its capability is enabled", () => 
   assert.equal(gallery?.href, "/galeria");
   assert.equal(gallery?.sections[0]?.href, "/galeria");
 });
-test("training sidebar highlights the active diary, templates, or HIIT section", () => {
+test("training sidebar highlights the diary for retired template links", () => {
   const withHiit = appCatalog({
     recipes: false,
     library: false,
@@ -101,8 +101,8 @@ test("training sidebar highlights the active diary, templates, or HIIT section",
     trainingHiit: true,
   }).find((app) => app.id === "training")!;
   assert.equal(activeSection(withHiit, "/entrenamiento", new URLSearchParams()), 0);
-  assert.equal(activeSection(withHiit, "/entrenamiento", new URLSearchParams("seccion=plantillas")), 1);
-  assert.equal(activeSection(withHiit, "/entrenamiento", new URLSearchParams("seccion=temporizador")), 3);
+  assert.equal(activeSection(withHiit, "/entrenamiento", new URLSearchParams("seccion=plantillas")), 0);
+  assert.equal(activeSection(withHiit, "/entrenamiento", new URLSearchParams("seccion=temporizador")), 2);
 });
 test("destinations reject external URLs, unknown routes and malformed paths", () => {
   for (const target of [
@@ -270,4 +270,8 @@ test("activity summary preserves valid period, calendar, measure and pagination 
     const cleaned = normalizeNavigationSearch("/entrenamiento", new URLSearchParams(invalid), apps);
     assert.equal(cleaned, "");
   }
+});
+
+test("retired template links normalize back to the diary", () => {
+  assert.equal(normalizeNavigationSearch("/entrenamiento", new URLSearchParams("seccion=plantillas&fecha=2026-11-10"), apps), "fecha=2026-11-10");
 });

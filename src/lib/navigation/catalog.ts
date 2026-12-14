@@ -126,7 +126,7 @@ export function appCatalog(c: Capabilities): AppDefinition[] {
             accent: "mint" as const,
             sections: [
               { label: c.trainingDiary ? "Diario" : "Mis rutinas", href: "/entrenamiento" },
-              { label: c.trainingDiary ? "Plantillas" : "Historial", href: c.trainingDiary ? "/entrenamiento?seccion=plantillas" : "/entrenamiento?seccion=historial" },
+              ...(!c.trainingDiary ? [{ label: "Historial", href: "/entrenamiento?seccion=historial" }] : []),
               ...(c.trainingDiary ? [{ label: "Resumen", href: "/entrenamiento?seccion=resumen" }] : []),
               ...(c.trainingHiit ? [{ label: "Temporizador", href: "/entrenamiento?seccion=temporizador" }] : []),
             ],

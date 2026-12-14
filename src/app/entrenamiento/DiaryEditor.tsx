@@ -3,26 +3,24 @@ import { useEffect, useRef, useState } from "react";
 import { diaryContent, DIARY_MAX, DIARY_MIN, entryTitle, validateDiary, type DiaryContent, type DiaryEntry, type DiaryInput, type DiaryKind } from "@/lib/training/diary";
 import { diaryRequest, type EntryResponse } from "@/lib/training/diary-client";
 import { clearTrainingHandoffs } from "@/lib/training/drafts";
-import type { TrainingRoutine } from "@/lib/training/types";
 import { formatActivityDuration as formatDuration } from "@/lib/training/timing";
 import BlockFields from "./BlockFields";
-import { BlockSummary, trainingRequest } from "./TrainingEditor";
+import { BlockSummary } from "./TrainingEditor";
 import styles from "./training.module.css";
-export type DiaryEditorTarget = { mode: "create" | "edit" | "result" | "copy" | "reschedule"; date: string; kind?: DiaryKind; destination?: "plan" | "result"; entry?: DiaryEntry; template?: TrainingRoutine; restored?: DiaryInput; initialContent?: DiaryContent; operationKey?: string };
+export type DiaryEditorTarget = { mode: "create" | "edit" | "result" | "copy" | "reschedule"; date: string; kind?: DiaryKind; destination?: "plan" | "result"; entry?: DiaryEntry; restored?: DiaryInput; initialContent?: DiaryContent; operationKey?: string };
 export default function DiaryEditor({ target, today, activityFormEnabled = false, onClose, onSaved, onUncertainChange }: { target: DiaryEditorTarget; today: string; activityFormEnabled?: boolean; onClose: () => void; onSaved: (entry: DiaryEntry) => void; onUncertainChange?: (uncertain: boolean) => void }) {
   const [entry, setEntry] = useState(target.entry);
   const kind = entry?.kind ?? target.kind ?? "training";
   const [copySource, setCopySource] = useState<"plan" | "result">(entry?.result != null ? "result" : "plan");
   const [destination, setDestination] = useState<"plan" | "result">(target.destination ?? (target.mode === "result" || entry?.result != null ? "result" : "plan"));
   const restored = target.restored;
-  const initial = target.initialContent ?? (restored ? restored.result ?? restored.plan : target.template ? { title: target.template.name, blocks: target.template.blocks } : target.mode === "result" ? entry?.result ?? (entry?.plan ? { title: entry.plan.title, text: entry.plan.text, blocks: entry.plan.blocks } : null) : entry?.result ?? entry?.plan);
+  const initial = target.initialContent ?? (restored ? restored.result ?? restored.plan : target.mode === "result" ? entry?.result ?? (entry?.plan ? { title: entry.plan.title, text: entry.plan.text, blocks: entry.plan.blocks } : null) : entry?.result ?? entry?.plan);
   const [content, setContent] = useState<DiaryContent>(initial ?? {}), [date, setDate] = useState(restored?.date ?? target.date);
   const [minutes, setMinutes] = useState(initial?.durationSeconds == null ? "" : String(target.initialContent ? Math.max(1, Math.ceil(initial.durationSeconds / 60)) : Math.round(initial.durationSeconds / 60)));
   const [durationTouched, setDurationTouched] = useState(false);
-  const [sourceRoutineId, setSourceRoutineId] = useState(restored?.sourceRoutineId ?? entry?.sourceRoutineId ?? target.template?.id ?? null);
+  const sourceRoutineId = restored?.sourceRoutineId ?? entry?.sourceRoutineId ?? null;
   const [error, setError] = useState(""), [busy, setBusy] = useState(false), [uncertain, setUncertain] = useState(false), [conflict, setConflict] = useState(false);
   const [latest, setLatest] = useState<DiaryEntry | null>(null), [expectedVersion, setExpectedVersion] = useState(entry?.version);
-  const [templates, setTemplates] = useState<TrainingRoutine[]>([]), [templateCursor, setTemplateCursor] = useState<string | null>(null), [templateLoading, setTemplateLoading] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null), errorRef = useRef<HTMLDivElement>(null), submitted = useRef<{ path: string; method: string; payload: string } | null>(null), mounted = useRef(true);
   const sending = useRef(false);
   const operationKey = useRef<string | null>(target.operationKey ?? null), dirty = useRef(false);
@@ -36,17 +34,6 @@ export default function DiaryEditor({ target, today, activityFormEnabled = false
   }, [uncertain]);
   function change(patch: Partial<DiaryContent>) { dirty.current = true; setContent(current => ({ ...current, ...patch })); }
   function close() { if (uncertain) { setError("No se puede confirmar el guardado. Reintentá esta misma operación antes de cerrar el formulario."); return; } if (dirty.current && !window.confirm("¿Descartar los cambios de este formulario?")) return; clearTrainingHandoffs(); onClose(); }
-  async function loadTemplates(after?: string) {
-    setTemplateLoading(true); setError("");
-    try { const data = await trainingRequest(`routines?archived=false${after ? `&cursor=${encodeURIComponent(after)}` : ""}`); setTemplates(current => after ? [...current, ...data.items] : data.items); setTemplateCursor(data.nextCursor); }
-    catch (error) { setError((error as Error).message); } finally { setTemplateLoading(false); }
-  }
-  async function applyTemplate(id: string) {
-    if ((content.title || content.text || content.blocks?.length) && !window.confirm(`¿Reemplazar título y ejercicios de ${destination === "plan" ? "lo planificado" : "lo realizado"} con esta rutina? Tu comentario y duración se conservan.`)) return;
-    setBusy(true); setError("");
-    try { const { item } = await trainingRequest(`routines/${id}`); if (item.archivedAt) throw new Error("La plantilla fue archivada."); setContent(current => ({ ...current, title: item.name, blocks: item.blocks })); if (!entry) setSourceRoutineId(item.id); dirty.current = true; }
-    catch (error) { setError((error as Error).message); } finally { setBusy(false); }
-  }
   async function save(e: React.FormEvent) {
     e.preventDefault(); if (busy || sending.current) return; sending.current = true; setError(""); setConflict(false);
     let sent = false;
@@ -110,7 +97,6 @@ export default function DiaryEditor({ target, today, activityFormEnabled = false
         <label>{destination === "plan" ? "¿Qué tenés previsto?" : "¿Qué hiciste?"}<textarea rows={4} maxLength={2000} value={content.text ?? ""} onChange={e => change({ text: e.target.value })} /></label>
         <label>Título (opcional)<input value={content.title ?? ""} maxLength={120} onChange={e => change({ title: e.target.value })} /></label>
         {kind === "training" && <>
-          <details className={styles.adjustments}><summary onClick={() => { if (!templates.length) void loadTemplates(); }}>{activityFormEnabled ? "Usar una rutina guardada (opcional)" : `Usar una plantilla en ${destination === "plan" ? "lo planificado" : "lo realizado"}`}</summary>{templateLoading && <p role="status">Cargando rutinas…</p>}{!templateLoading && !templates.length && <p>No hay rutinas activas. Podés registrar la actividad con texto libre.</p>}{templates.map(template => <button key={template.id} type="button" onClick={() => void applyTemplate(template.id)}>{template.name}</button>)}{templateCursor && <button type="button" disabled={templateLoading} onClick={() => void loadTemplates(templateCursor)}>Ver más rutinas</button>}</details>
           <>
             <label>Duración (minutos, opcional)<input type="number" inputMode="numeric" min="1" max="1440" step="1" value={minutes} onChange={event => { dirty.current = true; setDurationTouched(true); setMinutes(event.target.value); }} /></label>
             {!durationTouched && content.durationSeconds != null && content.durationSeconds % 60 !== 0 && <p className={styles.muted}>Duración exacta guardada: {formatDuration(content.durationSeconds)}. Se conservará si no cambiás este campo.</p>}

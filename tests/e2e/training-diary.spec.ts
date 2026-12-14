@@ -8,14 +8,17 @@ test.skip(!connectionString, "requires explicit isolated PostgreSQL");
 test.beforeAll(async () => { db = await diaryDatabase(); server = await diaryServer(db.url, true); });
 test.afterAll(async () => { await server?.close(); await db?.close(); });
 test.beforeEach(async ({ context }, testInfo) => {
-  if (!testInfo.title.startsWith("legacy form")) await db.pool.query("SELECT public.training_diary_transition()");
+  if (!testInfo.title.startsWith("legacy form") && !testInfo.title.startsWith("legacy session")) await db.pool.query("SELECT public.training_diary_transition()");
   profile = await diaryProfile(server, "Alex", db.pool);
   const cookies = profile.cookie.split("; ").map((item: string) => { const [name, ...rest] = item.split("="); return { name, value: rest.join("="), url: server.origin }; });
   await context.addCookies(cookies);
 });
-test("legacy form survives the explicit cutover through a scoped temporary handoff", async ({ page }) => {
+test("legacy form and API sessions survive the cutover with routine links intact", async ({ page }) => {
   const routine = await diaryCall(server, profile, "routines", "POST", { name: "Circuito previo", blocks: [{ name: "", rounds: 1, exercises: [{ name: "Plancha", mode: "time", seconds: 30 }] }], operationKey: randomUUID() }, "2");
   expect(routine.status).toBe(201);
+  const today = (await diaryCall(server, profile, "routines")).body.today;
+  const session = await diaryCall(server, profile, "sessions", "POST", { name: "Sesión heredada", blocks: routine.body.item.blocks, sourceRoutineId: routine.body.item.id, performedOn: today, durationSeconds: 900, effort: 5, note: "Antes del Diario", operationKey: randomUUID() }, "2");
+  expect(session.status).toBe(201);
   await page.goto(`${server.origin}/entrenamiento`);
   await page.getByRole("button", { name: "Registrar entrenamiento", exact: true }).click();
   await page.getByLabel("Nota (opcional)").fill("Formulario conservado al actualizar");
@@ -28,6 +31,22 @@ test("legacy form survives the explicit cutover through a scoped temporary hando
   await page.getByRole("button", { name: "Guardar anotación", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Circuito previo", exact: true }).first()).toBeVisible();
   expect(await page.evaluate(() => Object.keys(sessionStorage).filter(key => key.startsWith("family-training-handoff:")).length)).toBe(0);
+  expect((await diaryCall(server, profile, "sessions", "GET", undefined, "2")).status).toBe(409);
+  await page.goto(`${server.origin}/entrenamiento?seccion=plantillas&fecha=${today}`);
+  const nav = page.getByRole("navigation", { name: "Entrenamiento", exact: true });
+  await expect(nav.getByRole("button", { name: "Diario", exact: true })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Plantillas", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Sesión heredada", exact: true }).first()).toBeVisible();
+  await page.locator("article").filter({ has: page.getByRole("heading", { name: "Sesión heredada", exact: true }) }).getByRole("button", { name: "Ver anotación" }).click();
+  await expect(page.getByRole("heading", { name: "Sesión heredada", exact: true })).toBeVisible();
+  await expect(page.getByText("Antes del Diario")).toBeVisible();
+  await page.getByRole("button", { name: "Corregir lo realizado", exact: true }).click();
+  await expect(page.getByText(/Usar una plantilla|Usar una rutina guardada/)).toHaveCount(0);
+  await page.getByLabel("¿Qué hiciste?").fill("Corregido desde el Diario");
+  await page.getByRole("button", { name: "Guardar anotación", exact: true }).click();
+  await expect(page.getByText("Corregido desde el Diario")).toBeVisible();
+  const saved = await db.pool.query("SELECT source_routine_id, result->>'text' AS result_text FROM training_entries WHERE id=$1", [session.body.item.id]);
+  expect(saved.rows[0]).toEqual({ source_routine_id: routine.body.item.id, result_text: "Corregido desde el Diario" });
 });
 test("diary mobile story: phrase, rest, planned versus actual, private search and archive", async ({ page }) => {
   page.on("dialog", dialog => dialog.accept());
@@ -64,26 +83,20 @@ test("diary mobile story: phrase, rest, planned versus actual, private search an
   await page.getByRole("button", { name: "Restaurar anotación", exact: true }).click();
   await expect(page.getByRole("button", { name: "Archivar anotación", exact: true })).toBeVisible();
 });
-test("accessible week, keyboard dates, invalid URL, templates, copy and response loss", async ({ page }, testInfo) => {
+test("accessible week, keyboard dates, invalid URL, copy and response loss", async ({ page }, testInfo) => {
   await page.goto(`${server.origin}/entrenamiento?fecha=2026-02-30`);
   await expect(page).not.toHaveURL(/fecha=/);
   await expect(page.getByRole("list", { name: "Semana de entrenamiento" }).getByRole("button")).toHaveCount(7);
   expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
-  await page.getByRole("navigation", { name: "Entrenamiento", exact: true }).getByRole("button", { name: "Plantillas", exact: true }).click();
-  await page.getByRole("button", { name: "Nueva plantilla", exact: true }).click();
-  await page.getByLabel("Nombre", { exact: true }).fill("Fuerza personal");
-  await page.getByLabel("Nombre del ejercicio", { exact: true }).fill("Sentadilla");
-  await page.getByLabel("Repeticiones por vuelta", { exact: true }).fill("10");
-  await page.getByRole("button", { name: "Guardar plantilla", exact: true }).click();
-  await page.getByRole("button", { name: "Usar plantilla", exact: true }).click();
-  await expect(page.getByLabel("Título (opcional)")).toHaveValue("Fuerza personal");
+  await page.getByRole("button", { name: "Registrar lo realizado", exact: true }).click();
+  await page.getByLabel("¿Qué hiciste?").fill("Caminé por el parque");
   let dropped = false;
   await page.route("**/api/training/entries", async route => {
     if (!dropped && route.request().method() === "POST") { dropped = true; await route.fetch(); await route.abort("failed"); } else await route.continue();
   });
   await page.getByRole("button", { name: "Guardar anotación", exact: true }).click();
   await page.getByRole("button", { name: "Reintentar guardado", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Fuerza personal", exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Caminé por el parque", exact: true }).first()).toBeVisible();
   const rows = await db.pool.query("SELECT count(*)::int AS n FROM training_entries WHERE owner_member_id=$1", [profile.id]); expect(rows.rows[0].n).toBe(1);
   await page.getByRole("button", { name: "Copiar a otra fecha", exact: true }).click();
   await expect(page.getByText("Se creará un plan nuevo. Vista previa:")).toBeVisible();
