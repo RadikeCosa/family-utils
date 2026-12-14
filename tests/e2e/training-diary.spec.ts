@@ -38,8 +38,9 @@ test("legacy form and API sessions survive the cutover with routine links intact
   await expect(nav.getByRole("button", { name: "Plantillas", exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Sesión heredada", exact: true }).first(), "the API-created legacy session should appear in the diary").toBeVisible();
   await page.locator("article").filter({ has: page.getByRole("heading", { name: "Sesión heredada", exact: true }) }).getByRole("button", { name: "Ver anotación" }).click();
-  await expect(page.getByRole("heading", { name: "Sesión heredada", exact: true }), "the legacy API session detail should open from the diary").toBeVisible();
-  await expect(page.getByText("Antes del Diario"), "the legacy session note should remain visible").toBeVisible();
+  const detail = page.locator('section[aria-labelledby="entry-detail-title"]');
+  await expect(detail.getByRole("heading", { name: "Sesión heredada", exact: true }), "the legacy API session detail should open from the diary").toBeVisible();
+  await expect(detail.getByText("Antes del Diario", { exact: true }), "the legacy session note should remain visible").toBeVisible();
   await page.getByRole("button", { name: "Corregir lo realizado", exact: true }).click();
   await expect(page.getByText(/Usar una plantilla|Usar una rutina guardada/)).toHaveCount(0);
   await page.getByLabel("¿Qué hiciste?").fill("Corregido desde el Diario");

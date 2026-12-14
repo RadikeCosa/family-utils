@@ -13,7 +13,7 @@ test("summary periods, accessibility and direct navigation", async ({ page }, in
   await expect(dashboard.getByRole("heading", { name: "Días activos" }), "dashboard should render its active days metric").toBeVisible();
   await expect(dashboard.getByRole("button",{name:"Días",exact:true})).toHaveAttribute("aria-pressed","true");
   expect(await page.getByTestId("activity-series-bars").locator("li").count()).toBeLessThanOrEqual(6);
-  await expect(dashboard.getByRole("button",{name:"Ver valores con sus rangos"}), "series should expose its textual accessible values").toBeVisible();
+  await expect(dashboard.locator("summary").filter({hasText:"Ver valores con sus rangos"}), "series should expose its textual accessible values").toBeVisible();
   await expect(dashboard.getByText("30 min 1 s", { exact:true }).first(), "summary should show accumulated duration and per-session average").toBeVisible();
   await dashboard.getByRole("button", { name:"Todo",exact:true }).click(); await expect(page).toHaveURL(/periodo=todo/);
   await expect(dashboard.getByText("1 de 2 sesiones con duración").first(), "all-time summary should show partial duration coverage").toBeVisible();
