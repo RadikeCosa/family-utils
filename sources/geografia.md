@@ -152,3 +152,30 @@ Contrato, aceptación, autorizaciones, recuperación y cierre en
 [Geografía: publicación](geografia-publicacion.md). La implementación del tablero no
 activa la utilidad. Todos los activos se cuentan; el perfil usado para el smoke de
 producción se archiva al terminar y se comprueba su ausencia del tablero.
+
+## Comportamiento de la experiencia
+
+- En práctica, cada tramo incluye hasta seis preguntas y se considera completo
+  cuando todas tienen respuesta guardada. Se puede avanzar aunque queden preguntas
+  sin responder; la navegación anterior/siguiente permite volver a ellas. Al
+  retomar, se abre la primera pregunta pendiente.
+- «Dejar para después» vuelve a modalidades sin finalizar el intento. Una elección
+  todavía no confirmada requiere confirmar que se descarta; las respuestas ya
+  guardadas permanecen en servidor. «Ver resultado» solo se muestra cuando todo el
+  intento tiene respuestas guardadas y usa el cierre existente.
+- En el desafío, la revisión identifica preguntas respondidas y pendientes. No se
+  puede terminar con pendientes. Desde la revisión se puede editar una respuesta;
+  al guardarla se vuelve a la revisión. Navegar con una elección sin guardar pide
+  confirmar que se descarte.
+- Un conflicto de versión explica que cambió la partida y que la elección local no
+  se guardó. Al actualizar, se muestra el estado del servidor y se conserva una
+  elección local rechazada para que la persona pueda volver explícitamente a esa
+  pregunta y elegirla otra vez.
+- Resultado no aprobado: «Conseguiste 20 de 24. Repasá estas 4 preguntas; en el
+  próximo desafío necesitás acertar las 24». Para un único error: «Conseguiste 23
+  de 24. Repasá esta pregunta; en el próximo desafío necesitás acertar las 24».
+- Las fichas del modo práctica se abren en un diálogo con foco inicial, cierre con
+  Escape, foco atrapado dentro mientras está abierto y devolución del foco al botón
+  que lo abrió. Los enlaces de ficha siguen navegando normalmente.
+- Estos cambios son de interfaz y wording: conservan endpoints, contrato de
+  persistencia, reglas de versión y migraciones actuales.
