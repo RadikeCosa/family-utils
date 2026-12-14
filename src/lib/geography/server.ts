@@ -61,7 +61,7 @@ async function remember(tx:PoolClient,actor:MemberContext,attemptId:string,key:s
   await tx.query('INSERT INTO geography_operations(family_id,owner_member_id,attempt_id,operation_id,fingerprint) VALUES($1,$2,$3,$4,$5)',[actor.familyId,actor.memberId,attemptId,key,hash]);
 }
 
-export async function geographyRequest(request:Request,action:'progress'|'create'|'read'|'answer'|'finish',attemptId?:string) {
+export async function geographyRequest(request:Request,action:'progress'|'family'|'create'|'read'|'answer'|'finish',attemptId?:string) {
   if (!geographyEnabled()) return reply({error:'No encontrado.',code:'NOT_FOUND'},404);
   let tx:PoolClient|undefined;
   try {
@@ -71,6 +71,16 @@ export async function geographyRequest(request:Request,action:'progress'|'create
     const body=write?await bodyFor(request):{};
     if (attemptId) identifier(attemptId);
     tx=await getPool().connect();await tx.query('BEGIN');await lockActor(tx,actor,write);
+    if (action==='family') {
+      const {rows}=await tx.query<{id:string;name:string;state:'not-started'|'in-progress'|'approved'}>(`
+        SELECT m.id,m.name,CASE
+          WHEN EXISTS(SELECT 1 FROM geography_attempts a WHERE a.family_id=m.family_id AND a.owner_member_id=m.id AND a.region='south-america' AND a.mode='exam' AND a.status='completed' AND a.score=24) THEN 'approved'
+          WHEN EXISTS(SELECT 1 FROM geography_attempts a WHERE a.family_id=m.family_id AND a.owner_member_id=m.id AND a.region='south-america') THEN 'in-progress'
+          ELSE 'not-started' END AS state
+        FROM members m WHERE m.family_id=$1 AND m.archived_at IS NULL ORDER BY lower(m.name),m.id`,[actor.familyId]);
+      await tx.query('COMMIT');
+      return reply({members:rows,allApproved:rows.length>0&&rows.every(member=>member.state==='approved')});
+    }
     if (action==='progress') {
       const {rows}=await tx.query<AttemptData>(`SELECT DISTINCT ON(mode,status) * FROM geography_attempts WHERE owner_member_id=$1 AND family_id=$2 AND region='south-america' ORDER BY mode,status,created_at DESC,id DESC`,[actor.memberId,actor.familyId]);
       const {rows:approvals}=await tx.query(`SELECT EXISTS(SELECT 1 FROM geography_attempts WHERE owner_member_id=$1 AND family_id=$2 AND region='south-america' AND mode='exam' AND status='completed' AND score=24) AS approved`,[actor.memberId,actor.familyId]);
