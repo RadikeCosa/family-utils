@@ -16,6 +16,7 @@ test("summary periods, accessibility and direct navigation", async ({ page }, in
   await expect(dashboard.getByText("1 de 2 sesiones con duración").first()).toBeVisible();
   const result = await new AxeBuilder({ page }).include('section[aria-labelledby="activity-dashboard-title"]').analyze(); expect(result.violations).toEqual([]);
   for (const width of [360,390,768,1440]) { await page.setViewportSize({ width,height:1000 }); expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true); await page.screenshot({path:`test-results-training-diary/analytics-${info.project.name}-${width}.png`,fullPage:true}); }
+  await dashboard.getByRole("button",{name:"Tiempo",exact:true}).press("Space"); await expect(dashboard.getByRole("button",{name:"Tiempo",exact:true})).toHaveAttribute("aria-pressed","true");
   await page.reload(); await expect(dashboard.getByRole("button", {name:"Todo",exact:true})).toHaveAttribute("aria-pressed","true");
 });
 
@@ -24,7 +25,7 @@ test("calendar and return paths preserve period and month", async ({page})=>{
  await page.getByRole("button",{name:"Mes anterior del calendario"}).click();
  const month=historicalDate.slice(0,7); await expect(page).toHaveURL(new RegExp(`mes=${month}`));
  const label=new Intl.DateTimeFormat("es-AR",{timeZone:"UTC",day:"numeric",month:"short",year:"numeric"}).format(new Date(`${historicalDate}T12:00:00Z`));
- await page.getByRole("button",{name:`${label}: 1 sesiones realizadas. Abrir Diario`,exact:true}).click();
+ await page.getByRole("button",{name:`${label}: 1 sesión realizada. Abrir Diario`,exact:true}).click();
  await expect(page.getByRole("button",{name:"Volver al resumen",exact:true})).toBeVisible();
  expect(new URL(page.url()).searchParams.get("periodo")).toBe("todo");expect(new URL(page.url()).searchParams.get("mes")).toBe(month);
  await page.getByRole("button",{name:"Volver al resumen",exact:true}).click(); await expect(page.getByRole("heading",{name:"Tus días en movimiento"})).toBeVisible();
@@ -44,5 +45,5 @@ test("invalid URL, rapid filters, retry and missing intensity",async({page})=>{
  await expect(page.getByRole("article").filter({has:page.getByRole("heading",{name:"Días activos"})})).not.toContainText("999");
  await page.unrouteAll({behavior:"wait"});
  let fail=true;await page.route("**/api/training/analytics?**",async route=>{if(fail){fail=false;await route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({error:"Fallo sintético"})});}else await route.continue();});
- await page.getByRole("button",{name:"Esta semana",exact:true}).click();await expect(page.getByRole("alert")).toContainText("Fallo sintético");await page.getByRole("button",{name:"Reintentar",exact:true}).click();await expect(page.getByRole("heading",{name:"Cómo se sintió"})).toBeVisible();
+ await page.getByRole("button",{name:"Esta semana",exact:true}).click();await expect(page.getByRole("region",{name:"Cada día suma"}).getByRole("alert")).toContainText("Fallo sintético");await page.getByRole("button",{name:"Reintentar",exact:true}).click();await expect(page.getByRole("heading",{name:"Cómo se sintió"})).toBeVisible();
 });

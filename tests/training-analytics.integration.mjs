@@ -40,6 +40,12 @@ test("activity analytics: scope, coverage, query plans and HTTP performance", { 
       }
       assert.equal((await diaryCall(server, owner, "analytics", "GET", undefined, "2")).status, 409);
     });
+    await t.test("effort category boundaries and missing coverage", async () => {
+      const person=await diaryProfile(server,"Synthetic effort",db.pool);
+      await db.pool.query(`INSERT INTO training_entries(family_id,owner_member_id,date,kind,result) SELECT $1,$2,$3::date,'training',jsonb_build_object('text','Synthetic effort','effort',CASE WHEN g<=6 THEN (ARRAY[1,3,4,7,8,10])[g] ELSE null END) FROM generate_series(1,7) g`,[person.familyId,person.id,today]);
+      const result=(await diaryCall(server,person,"analytics?period=todo")).body;
+      assert.equal(result.metrics.sessions,7);assert.deepEqual(result.details.effort,{soft:2,moderate:2,hard:2,recorded:6});assert.equal(result.details.longestSeconds,null);
+    });
     await t.test("100k synthetic history, bounded payload, EXPLAIN and p95 under 500ms", async () => {
       await db.pool.query(`INSERT INTO training_entries(family_id,owner_member_id,date,kind,result) SELECT $1,$2,DATE '2020-01-01'+((g-1)/100)::int,'training',jsonb_build_object('text','Synthetic','durationSeconds',61,'effort',5) FROM generate_series(1,100000) g`, [owner.familyId, owner.id]);
       await db.pool.query("ANALYZE training_entries");

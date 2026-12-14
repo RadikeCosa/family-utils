@@ -27,7 +27,7 @@
 .panelHeader span { color:#c6d3c9; font-size:.8rem; }
 .dashboard button:disabled { opacity:.55; cursor:default; }
 .bars { padding:0; margin:24px 0; list-style:none; display:grid; gap:18px; }
-.bars li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 12px; content-visibility:auto; contain-intrinsic-size:auto 80px; }
+.bars li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 12px; }
 .barLabel { display:flex; align-items:center; flex-wrap:wrap; gap:6px; grid-column:1/-1; color:#dbe9dc; font-size:.8rem; }
 .barLabel small { border:1px solid #58725e; border-radius:6px; padding:2px 6px; }
 .bars strong { font-size:.85rem; font-variant-numeric:tabular-nums; }
