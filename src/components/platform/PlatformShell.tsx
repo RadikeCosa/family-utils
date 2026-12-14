@@ -217,6 +217,15 @@ export default function PlatformShell({
     }
   }
   function sectionDestination(destination: string) {
+    if (app.id === "training") {
+      const next = new URL(destination, "https://family.invalid");
+      if (next.searchParams.get("seccion") === "resumen") {
+        for (const key of ["periodo", "mes", "paginaSerie"]) {
+          const value = search.get(key); if (value) next.searchParams.set(key,value);
+        }
+        return `${next.pathname}${next.search}`;
+      }
+    }
     if (app.id !== "menus") return destination;
     const next = new URL(destination, "https://family.invalid");
     const date = search.get("fecha");

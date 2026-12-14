@@ -1,4 +1,4 @@
-import { addCivilDays, civilWeekStart } from "../calendar/civil.ts";
+import { addCivilDays, civilWeekStart, isCivilDate } from "../calendar/civil.ts";
 import { TrainingValidationError } from "./rules.ts";
 import type { DiaryContext } from "./diary.ts";
 export const PERIODS = ["4-semanas", "semana", "mes", "todo"] as const;
@@ -28,4 +28,43 @@ export function analyticsRanges(period: AnalyticsPeriod, today: string, first: s
 export function activityMetrics(row: Record<string, unknown>): ActivityMetrics {
   const sessions = Number(row.sessions ?? 0), activeDays = Number(row.active_days ?? 0), durationSessions = Number(row.duration_sessions ?? 0), durationSeconds = Number(row.duration_seconds ?? 0);
   return { sessions, activeDays, durationSessions, durationSeconds, averageSeconds: durationSessions ? durationSeconds / durationSessions : null };
+}
+
+export type ActivityDetails = { longestSeconds: number | null; lastActivity: string | null; effort: { soft: number; moderate: number; hard: number; recorded: number } };
+export type SeriesBucket = DateRange & { key: string; partial: boolean; metrics: ActivityMetrics };
+export type AnalyticsDetailResponse = AnalyticsResponse & { details: ActivityDetails; series: { unit: "week" | "month"; page: number; pageCount: number; items: SeriesBucket[] }; calendar: { month: string; previous: string | null; next: string | null; days: { date: string; inRange: boolean; sessions: number }[] } };
+export const MONTH_PAGE_SIZE = 12;
+export function monthStart(day: string) { return `${day.slice(0, 7)}-01`; }
+export function shiftMonth(day: string, amount: number) {
+  const date = new Date(`${monthStart(day)}T12:00:00Z`); date.setUTCMonth(date.getUTCMonth() + amount); return date.toISOString().slice(0, 10);
+}
+export function requestedMonth(value: unknown): string | null {
+  if (value == null) return null;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}$/.test(value) || !isCivilDate(`${value}-01`) || value < "1900-01" || value > "2200-12") throw new TrainingValidationError("Mes inválido.");
+  return value;
+}
+export function requestedSeriesPage(value: unknown): number {
+  if (value == null) return 0;
+  if (typeof value !== "string" || !/^(0|[1-9]\d{0,2})$/.test(value) || Number(value) > 300) throw new TrainingValidationError("Página de evolución inválida.");
+  return Number(value);
+}
+export function analyticsSeries(range: DateRange, requestedPage = 0) {
+  const unit = dayCount(range) > 182 ? "month" as const : "week" as const;
+  const monthCount = (Number(range.end.slice(0, 4)) - Number(range.start.slice(0, 4))) * 12 + Number(range.end.slice(5, 7)) - Number(range.start.slice(5, 7)) + 1;
+  const pageCount = unit === "month" ? Math.ceil(monthCount / MONTH_PAGE_SIZE) : 1, page = Math.min(requestedPage, pageCount - 1);
+  const windowEnd = unit === "month" ? [range.end, addCivilDays(shiftMonth(range.end, 1 - page * MONTH_PAGE_SIZE), -1)].sort()[0] : range.end;
+  const windowStart = unit === "month" ? [range.start, shiftMonth(range.end, 1 - (page + 1) * MONTH_PAGE_SIZE)].sort().at(-1)! : range.start;
+  const items: Omit<SeriesBucket, "metrics">[] = [];
+  for (let key = unit === "month" ? monthStart(windowStart) : civilWeekStart(windowStart); key <= windowEnd; key = unit === "month" ? shiftMonth(key, 1) : addCivilDays(key, 7)) {
+    const last = unit === "month" ? addCivilDays(shiftMonth(key, 1), -1) : addCivilDays(key, 6), start = key < windowStart ? windowStart : key, end = last > windowEnd ? windowEnd : last;
+    items.push({ key, start, end, partial: key !== start || last !== end });
+  }
+  return { unit, page, pageCount, range: { start: windowStart, end: windowEnd }, items };
+}
+export function analyticsCalendar(range: DateRange, requested: string | null) {
+  const lower = range.start.slice(0,7), upper = range.end.slice(0,7), month = requested && requested >= lower && requested <= upper ? requested : upper;
+  const first = `${month}-01`, last = addCivilDays(shiftMonth(first,1),-1), end = addCivilDays(civilWeekStart(last),6);
+  const days = [];
+  for (let date = civilWeekStart(first); date <= end; date = addCivilDays(date,1)) days.push({ date, inRange: date >= range.start && date <= range.end && date.slice(0,7) === month, sessions: 0 });
+  return { month, previous: month > lower ? shiftMonth(first,-1).slice(0,7) : null, next: month < upper ? shiftMonth(first,1).slice(0,7) : null, days };
 }

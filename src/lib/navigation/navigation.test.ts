@@ -259,3 +259,14 @@ test("recipe numbered pages survive navigation normalization and contextual retu
   for (const raw of ["1", "0", "-1", "abc", "Infinity"]) assert.equal(new URLSearchParams(normalizeNavigationSearch("/recetas", new URLSearchParams(`page=${raw}`), apps)).has("page"), false);
   assert.equal(normalizeNavigationSearch("/recetas/recipe-id", new URLSearchParams("page=2"), apps), "");
 });
+
+test("activity summary preserves valid period, calendar and pagination without private search", () => {
+  const search = normalizeNavigationSearch("/entrenamiento", new URLSearchParams("seccion=resumen&periodo=todo&mes=2024-02&paginaSerie=2"), apps);
+  assert.equal(new URLSearchParams(search).get("mes"), "2024-02");
+  assert.equal(new URLSearchParams(search).get("paginaSerie"), "2");
+  assert.equal(validDestination(`/entrenamiento?${search}#q=private`,apps), `/entrenamiento?${search}`);
+  for(const invalid of ["mes=2024-13", "mes=1899-12", "paginaSerie=-1", "paginaSerie=301", "periodo=unknown"]) {
+    const cleaned = normalizeNavigationSearch("/entrenamiento", new URLSearchParams(invalid), apps);
+    assert.equal(cleaned, "");
+  }
+});
