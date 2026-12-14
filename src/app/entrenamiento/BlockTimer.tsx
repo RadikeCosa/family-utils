@@ -16,7 +16,7 @@ import { blockFocus } from "@/lib/training/focus-presentation";
 import DiaryEditor, { type DiaryEditorTarget } from "./DiaryEditor";
 import styles from "./training.module.css";
 
-type Props = { client: TimerClient; active: boolean; timeZone: string; today: string; writable: boolean; activityFormEnabled: boolean; onSaved: (entry: EntryResponse["item"]) => void; onUncertainChange: (uncertain: boolean) => void; onExit: () => void };
+type Props = { onRoutine?: () => void; client: TimerClient; active: boolean; timeZone: string; today: string; writable: boolean; activityFormEnabled: boolean; onSaved: (entry: EntryResponse["item"]) => void; onUncertainChange: (uncertain: boolean) => void; onExit: () => void };
 type View = "setup" | "run" | "summary";
 function executedDuration(milliseconds: number) { return milliseconds > 0 && milliseconds < 1000 ? "menos de 1 s" : milliseconds === 0 ? "0 s" : formatActivityDuration(Math.floor(milliseconds / 1000)); }
 function tone(context: AudioContext | null, kind: string) {
@@ -25,7 +25,7 @@ function tone(context: AudioContext | null, kind: string) {
   oscillator.frequency.value = kind === "finish" ? 880 : kind === "rest" ? 440 : 660; gain.gain.value = .08;
   oscillator.start(); oscillator.stop(context.currentTime + (kind === "finish" ? .32 : .12));
 }
-export default function BlockTimer({ client, active, timeZone, today, writable, activityFormEnabled, onSaved, onUncertainChange, onExit }: Props) {
+export default function BlockTimer({ client, active, timeZone, today, writable, activityFormEnabled, onSaved, onUncertainChange, onExit, onRoutine }: Props) {
   const { state, sound, setSound } = useTimerConfiguration(client);
   const [view, setView] = useState<View>("setup"), phase = useRef<View>("setup");
   const [session, setSession] = useState<{ phases: BlockRun["phases"]; rounds: number } | null>(null);
@@ -126,7 +126,7 @@ export default function BlockTimer({ client, active, timeZone, today, writable, 
     {editorError && <p role="alert" className={styles.error}>{editorError}</p>}
     {editor ? <div className={styles.timerDiary} data-testid="timer-diary"><DiaryEditor key={`timer-${editor.operationKey}`} target={editor} today={today} activityFormEnabled={activityFormEnabled} onClose={() => { setEditor(null); requestAnimationFrame(() => opener.current?.focus()); }} onSaved={saved} onUncertainChange={uncertainChange} /></div> : view === "setup" ? <>
       <TimerFeedback client={client} onResolved={closeLibrary} />
-      <div ref={setup} hidden={!!library}><TimerSequenceEditor key={state.loadRevision} client={client} onStart={start} onLibrary={() => setLibrary("browse")} onSave={() => setLibrary("save")} /></div>
+      <div ref={setup} hidden={!!library}><TimerSequenceEditor onRoutine={onRoutine} key={state.loadRevision} client={client} onStart={start} onLibrary={() => setLibrary("browse")} onSave={() => setLibrary("save")} /></div>
       {library && <TimerLibrary client={client} creating={library === "save"} onClose={closeLibrary} onLoaded={closeLibrary} />}
     </> : view === "run" && focusModel ? <TimerFocus model={focusModel} unified readOnly={!writable} sound={sound} capability={capability} onPause={pause} onResume={() => void resume()} onSound={() => setSound(value => !value)} actions={[{ label: "Terminar y revisar", onClick: finishPartial }, { label: "Descartar sesión", onClick: discard, destructive: true }]} /> : display ? <section className={styles.sequenceSummary} aria-label="Resumen del temporizador">
       <h2 ref={title} tabIndex={-1}>{registered ? "Sesión registrada" : display.workMs < 1000 ? "Sesión finalizada" : display.complete ? "Sesión completa" : "Sesión parcial"}</h2>

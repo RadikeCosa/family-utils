@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { HANDOFF_TTL, clearTrainingHandoffs, readTrainingHandoff, saveTrainingHandoff } from "./drafts.ts";
+import { HANDOFF_TTL, clearTrainingHandoffs, readTrainingHandoff, saveTrainingHandoff, notifyTrainingIdentity } from "./drafts.ts";
 test("handoff is scoped, expires absolutely, and is cleared after use without local storage", t => {
   const data: Record<string, string> = {};
   const storage = new Proxy({ getItem: (key: string) => data[key] ?? null, setItem: (key: string, value: string) => { data[key] = value; }, removeItem: (key: string) => { delete data[key]; } }, { ownKeys: () => Object.keys(data), getOwnPropertyDescriptor: () => ({ configurable: true, enumerable: true }) });
@@ -14,4 +14,19 @@ test("handoff is scoped, expires absolutely, and is cleared after use without lo
   now++; assert.equal(readTrainingHandoff("family:a"), null); assert.equal(Object.keys(data).length, 0);
   saveTrainingHandoff("family:a", input); assert.equal(readTrainingHandoff("family:b"), null); assert.equal(Object.keys(data).length, 0);
   saveTrainingHandoff("family:b", input); clearTrainingHandoffs(); assert.equal(Object.keys(data).length, 0);
+});
+
+
+test("sign out clears routine recovery and notifies the mounted timer before navigation", t => {
+  const data = new Map([["family-training-routine:v2:session", "old-session"]]);
+  const events: string[] = [];
+  Object.defineProperty(globalThis, "window", { configurable: true, value: {
+    localStorage: { removeItem: (key: string) => { data.delete(key); } },
+    dispatchEvent: (event: Event) => { events.push(event.type); return true; },
+  } });
+  Object.defineProperty(globalThis, "sessionStorage", { configurable: true, value: {} });
+  t.after(() => { Reflect.deleteProperty(globalThis, "window"); Reflect.deleteProperty(globalThis, "sessionStorage"); });
+  notifyTrainingIdentity(null);
+  assert.equal(data.size, 0);
+  assert.deepEqual(events, ["family-training-identity"]);
 });

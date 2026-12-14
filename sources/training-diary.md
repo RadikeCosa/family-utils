@@ -615,3 +615,15 @@ porcentajes entre las sesiones informadas y cobertura sobre todas las sesiones.
 No se calcula promedio de intensidad ni tiempo promedio por día. Sesión más larga
 y última actividad pertenecen al período seleccionado. Sin registros no significa
 descanso. Respuestas atrasadas no cambian el filtro actual ni su mes/página.
+
+
+## Temporizador de rutinas v2 — entrega A
+
+Extensión separada documentada en [Temporizador de rutinas](training-routine-timer.md).
+La plantilla fija no usa las configuraciones v1, no reemplaza sus borradores ni
+registra en el Diario durante A. Reutiliza audio, Wake Lock y reloj monotónico.
+Como excepción limitada al contrato anterior, la sesión v2 se recupera desde
+almacenamiento local versionado y ligado al perfil, siempre en pausa tras recargar.
+Se borra al cerrar sesión o cambiar de perfil. No guarda notas personales en A.
+La persistencia v2 y el registro idempotente recuperable llegan en B; no se cambia
+la API del Diario, la API v1 ni el esquema en A.

@@ -6,9 +6,9 @@ export const FOCUS_COLORS = {
   ink: "#101820", paper: "#FFFFFF", hover: "#283845", pressed: "#354B5C", disabled: "#455766",
 } as const;
 export type FocusStage = "preparation" | "warmup" | "work" | "rest" | "change";
-export type FocusActivity = { name: string; group?: string; side?: "Derecho" | "Izquierdo" | "Ambos lados" };
+export type FocusActivity = { name: string; description?: string; instruction?: string; group?: string; side?: "Derecho" | "Izquierdo" | "Ambos lados" };
 export type FocusPresentation = {
-  stage: FocusStage; phaseKey: string; paused: boolean; round: number; rounds: number; roundLabel: "Ronda" | "Vuelta" | "Repetición";
+  contextLabel?: string; stage: FocusStage; phaseKey: string; paused: boolean; round: number; rounds: number; roundLabel: "Ronda" | "Vuelta" | "Repetición";
   current: FocusActivity; next: FocusActivity | null; remainingMs: number; elapsedMs: number; totalMs: number;
   phaseElapsedMs: number; phaseDurationMs: number;
 };
@@ -41,6 +41,7 @@ export function hiitFocus(snapshot: HiitSnapshot, rounds: number, totalMs: numbe
   };
 }
 export function focusContext(model: FocusPresentation) {
+  if (model.contextLabel) return model.contextLabel;
   return model.stage === "warmup" || model.round === 0 ? "Entrada en calor" : model.stage === "preparation" ? "Preparate" : `${model.roundLabel} ${model.round} de ${model.rounds}`;
 }
 export function spokenSide(side: FocusActivity["side"]) {
@@ -54,6 +55,7 @@ export function focusAnnouncement(model: FocusPresentation, previous?: Pick<Focu
   if (model.paused || previous?.paused) return [model.paused ? "Sesión pausada" : "Sesión reanudada", label, ...current, context].join(". ") + ".";
   const newRound = previous && previous.round !== model.round && model.round > 0 && model.stage !== "preparation";
   if (model.stage === "change") return [...(newRound ? [context] : []), "Cambio", `Preparate para ${spokenActivity(model.current)}`, ...(newRound ? [] : [context])].join(". ") + ".";
+  if (model.current.instruction) current.push(model.current.instruction);
   const next = model.next ? `Después, ${spokenActivity(model.next)}` : "Última etapa";
   return (newRound ? [context, label, ...current, next] : [label, ...current, context, next]).join(". ") + ".";
 }

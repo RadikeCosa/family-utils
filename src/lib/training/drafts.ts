@@ -1,3 +1,4 @@
+import { clearRoutineRecovery, pruneRoutineRecovery } from "./routine-recovery.ts";
 import type { DiaryInput } from "./diary";
 const PREFIX = "family-training-handoff:v1:", CHANNEL = "family-training-identity:v1";
 export const HANDOFF_TTL = 30 * 60_000;
@@ -8,18 +9,22 @@ export function clearTrainingHandoffs() {
 }
 export function notifyTrainingIdentity(scope: string | null) {
   clearTrainingHandoffs();
+  clearRoutineRecovery();
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") window.dispatchEvent(new CustomEvent("family-training-identity", { detail: { scope } }));
   try { const channel = new BroadcastChannel(CHANNEL); channel.postMessage({ scope }); channel.close(); } catch { /* Optional browser capability. */ }
 }
 export function announceTrainingIdentity(scope: string | null) {
+  pruneRoutineRecovery(scope);
   if (typeof window === "undefined") return;
   try { for (const key of Object.keys(sessionStorage)) if (key.startsWith(PREFIX) && JSON.parse(sessionStorage.getItem(key)!).scope !== scope) sessionStorage.removeItem(key); } catch { clearTrainingHandoffs(); }
   try { const channel = new BroadcastChannel(CHANNEL); channel.postMessage({ scope }); channel.close(); } catch { /* Optional browser capability. */ }
 }
 export function watchTrainingIdentity(scope: string): () => void {
+  pruneRoutineRecovery(scope);
   let channel: BroadcastChannel | undefined;
   const cleanup = () => { try { for (const key of Object.keys(sessionStorage)) if (key.startsWith(PREFIX)) { const saved = JSON.parse(sessionStorage.getItem(key)!); if (saved.scope !== scope || saved.expiresAt <= Date.now()) sessionStorage.removeItem(key); } } catch { clearTrainingHandoffs(); } };
   cleanup(); const timer = setInterval(cleanup, 15_000);
-  try { channel = new BroadcastChannel(CHANNEL); channel.onmessage = e => { if (e.data?.scope !== scope) clearTrainingHandoffs(); }; channel.postMessage({ scope }); } catch { /* Storage still works within this tab. */ }
+  try { channel = new BroadcastChannel(CHANNEL); channel.onmessage = e => { if (e.data?.scope !== scope) { clearTrainingHandoffs(); clearRoutineRecovery(); } }; channel.postMessage({ scope }); } catch { /* Storage still works within this tab. */ }
   return () => { clearInterval(timer); channel?.close(); };
 }
 export function saveTrainingHandoff(scope: string, input: DiaryInput, entryId?: string): boolean {
