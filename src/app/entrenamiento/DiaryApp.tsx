@@ -13,9 +13,11 @@ import TrainingApp from "./TrainingApp";
 import { BlockSummary } from "./TrainingEditor";
 import styles from "./training.module.css";
 import TimerModes from "./TimerModes";
+import ActivityDashboard from "./ActivityDashboard";
 type Summary = DiaryContext & { days: { date: string; counts: DayCounts }[] };
 export default function DiaryApp({ initialContext, memberName, scope }: { initialContext: DiaryContext; memberName: string; scope: string }) {
   const params = useNavigationQuery(), hash = useNavigationHash();
+  const dashboard = params.get("seccion") === "resumen";
   const requested = params.get("fecha"), detailId = params.get("detalle"), templates = params.get("seccion") === "plantillas", hiit = params.get("seccion") === "temporizador" && !!initialContext.hiitEnabled, archived = params.get("archived") === "true";
   const [ctx, setContext] = useState(initialContext), [dateNotice, setDateNotice] = useState("");
   let date = ctx.today, invalid = false;
@@ -53,12 +55,12 @@ export default function DiaryApp({ initialContext, memberName, scope }: { initia
     } catch (error) { if (sequence === generation.current) setError((error as Error).message); }
     finally { if (sequence === generation.current) setLoading(false); }
   }, [date, week, search, searching, archived]);
-  useEffect(() => { let active = true; const tracker = generation; queueMicrotask(() => { if (active && !templates) void load(); }); return () => { active = false; tracker.current++; }; }, [load, templates, refreshToken]);
+  useEffect(() => { let active = true; const tracker = generation; queueMicrotask(() => { if (active && !templates && !hiit && !dashboard) void load(); }); return () => { active = false; tracker.current++; }; }, [load, templates, hiit, dashboard, refreshToken]);
   useEffect(() => {
     let active = true;
-    queueMicrotask(() => { if (active) { setDetail(null); if (detailId && !templates) { setBusy(true); void diaryRequest<EntryResponse>(`entries/${detailId}`).then(data => { if (active) { setDetail(data.item); setContext(data); } }).catch(error => { if (active) setError(error.message); }).finally(() => { if (active) setBusy(false); }); } } });
+    queueMicrotask(() => { if (active) { setDetail(null); if (detailId && !templates && !dashboard) { setBusy(true); void diaryRequest<EntryResponse>(`entries/${detailId}`).then(data => { if (active) { setDetail(data.item); setContext(data); } }).catch(error => { if (active) setError(error.message); }).finally(() => { if (active) setBusy(false); }); } } });
     return () => { active = false; };
-  }, [detailId, templates, refreshToken]);
+  }, [detailId, templates, dashboard, refreshToken]);
   useEffect(() => {
     const refresh = () => { if (document.visibilityState === "visible") setRefreshToken(value => value + 1); };
     window.addEventListener("focus", refresh); document.addEventListener("visibilitychange", refresh);
@@ -90,7 +92,7 @@ export default function DiaryApp({ initialContext, memberName, scope }: { initia
       openEditor({ mode: entry ? "edit" : "create", date: current.input.date, kind: current.input.kind, destination: current.input.result !== null ? "result" : "plan", restored: current.input, entry }); setHandoff(null);
     } catch (error) { setError((error as Error).message); } finally { setBusy(false); }
   }
-  const nav = <nav data-legacy-sections={hiit ? "true" : undefined} className={styles.tabs} aria-label="Entrenamiento"><button aria-current={!templates && !hiit ? "page" : undefined} onClick={() => { if (hiitSaveUncertain) return; if (hiit && document.querySelector('[data-timer-unsaved="true"]') && !window.confirm("¿Salir del temporizador? La sesión sin guardar se descartará.")) return; updateNavigation({ seccion: null, detalle: null }, "push"); }}>Diario</button><button aria-current={templates ? "page" : undefined} onClick={() => { if (hiitSaveUncertain) return; if (hiit && document.querySelector('[data-timer-unsaved="true"]') && !window.confirm("¿Salir del temporizador? La sesión sin guardar se descartará.")) return; updateNavigation({ seccion: "plantillas", detalle: null }, "push"); }}>Plantillas</button>{initialContext.hiitEnabled && <button aria-current={hiit ? "page" : undefined} onClick={() => updateNavigation({ seccion: "temporizador", detalle: null }, "push")}>Temporizador</button>}</nav>;
+  const nav = <nav data-legacy-sections={hiit ? "true" : undefined} className={styles.tabs} aria-label="Entrenamiento"><button aria-current={!templates && !hiit && !dashboard ? "page" : undefined} onClick={() => { if (hiitSaveUncertain) return; if (hiit && document.querySelector('[data-timer-unsaved="true"]') && !window.confirm("¿Salir del temporizador? La sesión sin guardar se descartará.")) return; updateNavigation({ seccion: null, detalle: null }, "push"); }}>Diario</button><button aria-current={templates ? "page" : undefined} onClick={() => { if (hiitSaveUncertain) return; if (hiit && document.querySelector('[data-timer-unsaved="true"]') && !window.confirm("¿Salir del temporizador? La sesión sin guardar se descartará.")) return; updateNavigation({ seccion: "plantillas", detalle: null }, "push"); }}>Plantillas</button><button aria-current={dashboard ? "page" : undefined} onClick={() => { if (hiitSaveUncertain) return; if (hiit && document.querySelector('[data-timer-unsaved="true"]') && !window.confirm("¿Salir del temporizador? La sesión sin guardar se descartará.")) return; updateNavigation({ seccion: "resumen", detalle: null }, "push"); }}>Resumen</button>{initialContext.hiitEnabled && <button aria-current={hiit ? "page" : undefined} onClick={() => updateNavigation({ seccion: "temporizador", detalle: null }, "push")}>Temporizador</button>}</nav>;
   if (templates && !editor) return <><div className={styles.page}>{nav}</div><TrainingApp today={ctx.today} memberName={memberName} optionalMetrics asTemplates readOnly={!ctx.writable} onUseRoutine={template => openEditor({ mode: "create", date, destination: date > ctx.today ? "plan" : "result", template })} /></>;
   return <main data-app-frame data-timer-active={hiit ? "true" : undefined} className={styles.page}>
     <header data-legacy-chrome className={styles.header}><Link href="/" className={styles.back} onClick={event => { if (hiitSaveUncertain) { event.preventDefault(); return; } if (hiit && document.querySelector('[data-timer-unsaved="true"]') && !window.confirm("¿Salir del temporizador? La sesión sin guardar se descartará.")) event.preventDefault(); }}>← Aplicaciones</Link><span className={styles.private}>Espacio personal</span></header>
@@ -99,7 +101,7 @@ export default function DiaryApp({ initialContext, memberName, scope }: { initia
     {!ctx.writable && <p data-timer-readonly-notice className={styles.notice}>Modo de consulta. Tus anotaciones se conservan y se pueden consultar.</p>}
     {hiitSaveUncertain && <p role="status" className={styles.notice}>El guardado del temporizador es incierto. Reintentá la misma operación antes de salir.</p>}
     <TimerModes scope={scope} active={hiit} timeZone={ctx.timeZone} today={ctx.today} writable={ctx.writable} activityFormEnabled={!!ctx.activityFormEnabled} onSaved={saved} onUncertainChange={setHiitSaveUncertain} />
-    {editor ? <DiaryEditor key={`${editor.mode}-${editor.entry?.id ?? "new"}`} target={editor} today={ctx.today} activityFormEnabled={ctx.activityFormEnabled} onClose={closeEditor} onSaved={saved} /> : hiit ? null : <>
+    {editor ? <DiaryEditor key={`${editor.mode}-${editor.entry?.id ?? "new"}`} target={editor} today={ctx.today} activityFormEnabled={ctx.activityFormEnabled} onClose={closeEditor} onSaved={saved} /> : dashboard ? <ActivityDashboard /> : hiit ? null : <>
       {handoff && <section className={styles.confirm}><p>Hay un formulario conservado al actualizar. Se elimina a los 30 minutos.</p><button disabled={busy || !ctx.writable} onClick={() => void restoreHandoff()}>Recuperar formulario</button><button onClick={() => { clearTrainingHandoffs(); setHandoff(null); }}>Descartar formulario</button></section>}
       <DateNavigation date={date} today={ctx.today} min={DIARY_MIN} max={DIARY_MAX} step={7} className={styles.dateNavigation} onSelect={selectDate} />
       <ol className={styles.week} aria-label="Semana de entrenamiento">{weekDates(week).map(day => {
