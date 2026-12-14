@@ -71,17 +71,17 @@ test("planning cannot become a result; future days offer planning", async ({ pag
   await page.getByText("Lo planificado", { exact: true }).click();
   await expect(page.getByText("Plan con duración futura", { exact: true }).first()).toBeVisible();
 });
-test("routine selection remains optional and snapshots are editable", async ({ page }) => {
-  const routine = await diaryCall(server, profile, "routines", "POST", { name: "Circuito guardado", blocks: [{ name: "", rounds: 1, exercises: [{ name: "Plancha", mode: "time", seconds: 30 }] }], operationKey: randomUUID() }, "2"); expect(routine.status).toBe(201);
+test("free activity entry has no routine selector and remains editable", async ({ page }) => {
   await page.goto(`${server.origin}/entrenamiento?fecha=2020-01-02`);
   await page.getByRole("button", { name: "Registrar actividad", exact: true }).click();
-  await page.getByLabel("¿Qué hiciste?").fill("Rutina con comentario propio");
-  await page.getByText("Usar una rutina guardada (opcional)", { exact: true }).click();
-  await page.getByRole("button", { name: "Circuito guardado", exact: true }).click();
-  await expect(page.getByLabel("¿Qué hiciste?")).toHaveValue("Rutina con comentario propio");
+  await expect(page.getByText(/Usar una plantilla|Usar una rutina guardada/)).toHaveCount(0);
+  await page.getByLabel("¿Qué hiciste?").fill("Actividad libre sin selector");
   await page.getByRole("button", { name: "Guardar actividad", exact: true }).click();
-  await expect(page.locator("#entry-detail-title")).toHaveText("Circuito guardado");
-  await expect(page.locator("section[aria-labelledby=entry-detail-title]")).toContainText("Plancha");
+  await expect(page.locator("#entry-detail-title")).toHaveText("Actividad libre sin selector");
+  await page.getByRole("button", { name: "Corregir lo realizado", exact: true }).click();
+  await page.getByLabel("¿Qué hiciste?").fill("Actividad libre editada");
+  await page.getByRole("button", { name: "Guardar actividad", exact: true }).click();
+  await expect(page.locator("#entry-detail-title")).toHaveText("Actividad libre editada");
 });
 test("compatibility interface edits timed entries with the new form switched off", async ({ page }) => {
   const compatible = await diaryServer(db.url, true, true, false);

@@ -35,7 +35,7 @@ test("activity analytics: scope, coverage, query plans and HTTP performance", { 
       assert.deepEqual(result.body.details,{longestSeconds:61,lastActivity:today,effort:{soft:1,moderate:0,hard:0,recorded:1}});
       assert.ok(result.body.calendar.days.length<=42); assert.equal(result.body.calendar.days.reduce((n,d)=>n+d.sessions,0),2);
       assert.equal(result.body.series.items.reduce((n,d)=>n+d.metrics.sessions,0),2);
-      for (const path of ["analytics?month=2026-13","analytics?seriesPage=-1","analytics?seriesPage=301"])assert.equal((await diaryCall(server,owner,path)).status,400);
+      for (const path of ["analytics?month=2026-13","analytics?seriesPage=-1","analytics?seriesPage=602"])assert.equal((await diaryCall(server,owner,path)).status,400);
     });
     await t.test("administrator sees only own activity; no client identity or shared caching", async () => {
       for (const person of [peer, admin, other]) assert.equal((await diaryCall(server, person, "analytics")).body.metrics.sessions, 0);
@@ -86,12 +86,12 @@ test("activity analytics: scope, coverage, query plans and HTTP performance", { 
         const p95 = times.sort((a,b)=>a-b)[23]; measurements[period] = { p95, samples: 25 }; assert.ok(p95<=500, `${period}: ${p95}ms`);
       }
       const first=(await diaryCall(server,owner,"analytics?period=todo")).body;
-      assert.equal(first.series.unit,"month");assert.ok(first.series.items.length<=12);
+      assert.equal(first.series.unit,"month");assert.equal(first.series.page,0);assert.equal(first.series.items.length,6);assert.equal(first.series.items.at(-1).end,first.range.end);
       let sessions=0,maxActiveDays=0,maxSessions=0,maxDurationSeconds=0;const dates=new Set();
       for(let page=0;page<first.series.pageCount;page++){
         const result=(await diaryCall(server,owner,`analytics?period=todo&seriesPage=${page}`)).body;
         for(const bucket of result.series.items){assert.ok(!dates.has(bucket.key));dates.add(bucket.key);sessions+=bucket.metrics.sessions;maxActiveDays=Math.max(maxActiveDays,bucket.metrics.activeDays);maxSessions=Math.max(maxSessions,bucket.metrics.sessions);maxDurationSeconds=Math.max(maxDurationSeconds,bucket.metrics.durationSeconds);}
-        assert.equal(result.metrics.sessions,100002);
+        assert.equal(result.metrics.sessions,100002);assert.deepEqual(result.series.scale,first.series.scale);
       }
       assert.equal(sessions,100002);
       assert.deepEqual(first.series.scale,{maxActiveDays,maxSessions,maxDurationSeconds});

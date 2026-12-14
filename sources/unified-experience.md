@@ -38,7 +38,7 @@ La URL prevalece sobre el almacenamiento local. Secciones y detalles crean entra
 | Compras | `archived=true`; detalle en la ruta |
 | Cinemateca | Parámetros existentes, incluida selección familiar, estados, género y búsqueda; detalle en la ruta |
 | Deportes | Deporte, evento y ronda existentes; filtro de integrante del tablero UFC |
-| Entrenamiento | Antes de transición: `seccion=historial`; diario: `fecha`, `seccion=plantillas`, `temporizador` o `resumen`, `periodo=4-semanas/semana/mes/todo`, `mes=YYYY-MM`, `paginaSerie`, `archived=true`, `detalle`; búsqueda privada en fragmento, excluida de recientes/orígenes |
+| Entrenamiento | Antes de transición: `seccion=historial`; diario: `fecha`, `temporizador` o `resumen`, `periodo=4-semanas/semana/mes/todo`, `mes=YYYY-MM`, `paginaSerie`, `medidaSerie=dias/sesiones/tiempo`, `archived=true`, `detalle`; enlaces viejos a Plantillas vuelven al Diario; búsqueda privada en fragmento, excluida de recientes/orígenes |
 | Conversor | `temperatura=true`; no se guardan cantidades ni ingredientes |
 
 No se restauran scroll, cursores, cantidad de páginas ni resultados anteriores. Las colecciones consultan datos actuales desde la primera página.
@@ -77,7 +77,7 @@ Cada entrada debe comprobar marco, selección, título, acción principal, ubica
 | Compras | Listas y detalle con edición de productos |
 | Cinemateca | Colección, detalle y edición de datos |
 | Deportes | River, UFC, Champions y las tres páginas de estadísticas/tablas |
-| Entrenamiento | Rutinas, historial, detalle de rutina/sesión y editor |
+| Entrenamiento | Diario, resumen y temporizador; la pantalla anterior conserva gestión de rutinas e historial solo antes de la transición |
 | Conversor | Medidas e ingredientes, temperatura y ambas presentaciones |
 | Mi familia | Integrantes y controles de acceso |
 
