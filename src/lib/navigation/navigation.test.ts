@@ -102,7 +102,7 @@ test("training sidebar highlights the active diary, templates, or HIIT section",
   }).find((app) => app.id === "training")!;
   assert.equal(activeSection(withHiit, "/entrenamiento", new URLSearchParams()), 0);
   assert.equal(activeSection(withHiit, "/entrenamiento", new URLSearchParams("seccion=plantillas")), 1);
-  assert.equal(activeSection(withHiit, "/entrenamiento", new URLSearchParams("seccion=temporizador")), 2);
+  assert.equal(activeSection(withHiit, "/entrenamiento", new URLSearchParams("seccion=temporizador")), 3);
 });
 test("destinations reject external URLs, unknown routes and malformed paths", () => {
   for (const target of [

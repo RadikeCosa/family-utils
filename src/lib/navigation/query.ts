@@ -17,7 +17,7 @@ const keys: Record<string, string[]> = {
     "withMember",
   ],
   sports: ["sport", "event", "round", "member"],
-  training: ["fecha", "seccion", "archived", "detalle"],
+  training: ["fecha", "seccion", "archived", "detalle", "periodo"],
   weather: ["fecha"],
   kitchen: ["temperatura"],
   home: [],
@@ -25,7 +25,8 @@ const keys: Record<string, string[]> = {
   geography: [],
 };
 const enums: Record<string, string[]> = {
-  seccion: ["historial", "plantillas", "temporizador"],
+  seccion: ["historial", "plantillas", "temporizador", "resumen"],
+  periodo: ["4-semanas", "semana", "mes", "todo"],
   estado: ["completed", "archived"],
   vista: ["dia", "semana"],
   archived: ["true"],

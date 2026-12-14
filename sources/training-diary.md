@@ -573,3 +573,24 @@ comprobantes; no modificar SQL/hashes aplicados ni borrar configuraciones. El
 código anterior no consume estas tablas. Volver al código nuevo permite recuperar
 los datos. Publicación, migración productiva y activación requieren autorización
 explícita posterior y evidencia completa del SHA candidato.
+
+## Resumen de actividad — primera entrega
+
+`seccion=resumen` muestra días activos, sesiones, tiempo acumulado y duración
+promedio. Sesión realizada: entrada training con resultado, sin archivar y con
+fecha hasta hoy familiar; no requiere rutina ni métricas. Ambas tarjetas de tiempo
+indican cobertura; no se sustituyen duraciones ausentes por cero ni por el plan.
+
+GET `/api/training/analytics?period=4-semanas|semana|mes|todo`, contrato 3,
+privado del integrante autenticado, incluidos administradores. No admite identidad
+del cliente. Respuestas y errores `private, no-store`, `Vary: Cookie`.
+
+Cuatro semanas abarca hoy y 27 días anteriores y compara con los 28 previos.
+Semana compara lunes–hoy con los mismos días anteriores. Mes compara 1–hoy con
+el mismo rango del mes anterior, recortado al último día si es más corto y
+aclarando longitudes distintas. Se omite comparación si comienza antes de la
+primera actividad vigente. Todo comienza en esa actividad y no compara.
+
+La entrega no requiere migración ni activa banderas o transición. Recuperación:
+volver al despliegue compatible anterior. Pruebas y mediciones usan solo datos
+sintéticos locales. Publicación y evidencia se registran por SHA en los PRs.
