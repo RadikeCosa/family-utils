@@ -37,3 +37,7 @@
 
 .studyLink { color: #315c43; text-decoration: underline; display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 .sources a { display: inline-flex; align-items: center; min-height: 44px; }
+.factsDisclosure { margin: 24px 0 40px; padding: 18px 20px; border: 1px solid #dce3d8; border-radius: 18px; background: #fffdf8; }
+.factsDisclosure summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; color: #315c43; }
+.factsDisclosure[open] .facts { margin-bottom: 0; }
+.content :is(a,summary,button):focus-visible { outline: 3px solid #315c43; outline-offset: 4px; }

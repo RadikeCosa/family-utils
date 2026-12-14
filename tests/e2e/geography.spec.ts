@@ -29,7 +29,7 @@ test('regional study, all country cards, accessible maps and mobile navigation',
     const memberId = (await pool.query("INSERT INTO members(family_id,name,role) VALUES($1,'Alex','member') RETURNING id",[familyId])).rows[0].id;
     await pool.query('INSERT INTO member_devices(member_id,auth_user_id) VALUES($1,$2)',[memberId,userId]);
     await page.goto('/geografia');
-    await expect(page.getByRole('heading',{name:'Descubramos Sudamérica'})).toBeVisible();
+    await expect(page.getByRole('heading',{name:'Descubrí Sudamérica'})).toBeVisible();
     await expect(page.locator('#paises li')).toHaveCount(12);
     for (const width of [360,390,768,1024,1440]) {
       await page.setViewportSize({width,height:900});

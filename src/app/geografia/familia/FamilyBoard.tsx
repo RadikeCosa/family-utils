@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { GeographyFamilyBoard } from "@/lib/geography/types";
 import game from "../game.module.css";
 import styles from "./family.module.css";
-const labels={'not-started':'Sin comenzar','in-progress':'En curso',approved:'Aprobado'};
+const labels={'not-started':'Por explorar','in-progress':'En camino',approved:'Sudamérica completada'};
 const clock=new Intl.DateTimeFormat('es-AR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Argentina/Buenos_Aires'});
 
 export default function GeographyFamily(){

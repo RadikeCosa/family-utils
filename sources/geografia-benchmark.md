@@ -20,3 +20,6 @@ a material promocional, no a una evaluación de usabilidad con participantes.
 - Anterior/siguiente y regreso al índice para recorrer sin depender del mapa táctil.
 - No importar publicidad, monedas, rankings, tiempo límite ni imágenes de terceros
   como decoración. No copiar código, marcas ni recursos de estas aplicaciones.
+- Para el público de 10 y 14 años, priorizar la acción de practicar y hacer optativa
+  la lectura regional. Usar lenguaje directo, mapas protagonistas y sellos por tramos;
+  no añadir puntos, rachas ni posiciones familiares.
