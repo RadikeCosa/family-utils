@@ -14,13 +14,14 @@ export function GeographyFrame({ children }: { children: React.ReactNode }) {
 export function RegionStudy() {
   return <GeographyFrame>
     <section className={styles.hero} aria-labelledby="region-title">
-      <div><span className={styles.kicker}>Geografía · Primera parada</span><h1 id="region-title">Descubramos Sudamérica</h1><p>Doce países, muchas historias. Explorá sus banderas, ubicá sus capitales y descubrí lo que nos conecta.</p><Link className={styles.primary} href="#paises">Explorar los 12 países <span aria-hidden="true"> →</span></Link></div>
+      <div><span className={styles.kicker}>Geografía · Primera parada</span><h1 id="region-title">Descubramos Sudamérica</h1><p>Doce países, muchas historias. Explorá sus banderas, ubicá sus capitales y descubrí lo que nos conecta.</p><Link className={styles.primary} href="#paises">Explorar los 12 países <span aria-hidden="true"> →</span></Link><p><Link className={styles.studyLink} href="/geografia/jugar">Ir a mis partidas →</Link></p></div>
       <Image className={styles.map} src="/geografia/maps/south-america.svg" width={640} height={480} priority alt="Mapa de Sudamérica con sus 12 países: Argentina, Bolivia, Brasil, Chile, Colombia, Ecuador, Guyana, Paraguay, Perú, Surinam, Uruguay y Venezuela. El norte está arriba." />
     </section>
     <section className={styles.facts} aria-label="Tres miradas sobre Sudamérica">{regionalFacts.map(fact => <article className={styles.fact} key={fact.category}><span className={styles.kicker}>{fact.category}</span><h2>{fact.title}</h2><p>{fact.text}</p><a href={fact.source}>Fuente: {fact.sourceName}</a></article>)}</section>
     <section id="paises" aria-labelledby="countries-title"><h2 id="countries-title">Un país a la vez</h2><p>Elegí una ficha para conocer su bandera y encontrar su capital en el mapa.</p>
       <ul className={styles.grid}>{countries.map(country => <li key={country.id}><Link className={styles.card} href={`/geografia/${country.id}`}><Image src={country.flag} width={64} height={48} alt="" /><span><strong>{country.name}</strong><span>{country.capital}</span></span></Link></li>)}</ul>
     </section>
+    <p><Link className={styles.primary} href="/geografia/jugar">Practicar y rendir la prueba →</Link></p>
     <Sources />
   </GeographyFrame>;
 }

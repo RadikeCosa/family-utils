@@ -12,11 +12,11 @@
   "sharedUiPrefixes": ["src/app/", "src/components/"],
   "domains": {
     "geografia": {
-      "paths": ["src/app/geografia/", "src/lib/geography/", "public/geografia/", "sources/geografia/", "scripts/generate-geography-assets.py"],
+      "paths": ["src/app/geografia/", "src/app/api/geografia/", "src/lib/geography/", "public/geografia/", "sources/geografia/", "scripts/generate-geography-assets.py"],
       "dependsOn": [],
-      "nodeTests": ["src/lib/geography/content.test.ts"],
-      "routeTests": [],
-      "browser": [{"kind":"default","files":["tests/e2e/geography.spec.ts"]}]
+      "nodeTests": ["src/lib/geography/content.test.ts", "src/lib/geography/questions.test.ts", "tests/postgres-geography.integration.test.mjs"],
+      "routeTests": ["tests/geography-routes.integration.mjs"],
+      "browser": [{"kind":"default","files":["tests/e2e/geography.spec.ts", "tests/e2e/geography-game.spec.ts"]}]
     },
     "tasks": {
       "paths": ["src/app/tareas/", "src/app/api/tasks/", "src/lib/tasks/"],
