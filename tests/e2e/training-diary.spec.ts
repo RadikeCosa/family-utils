@@ -47,7 +47,7 @@ test("legacy form and API sessions survive the cutover with routine links intact
   await page.getByRole("button", { name: "Guardar anotación", exact: true }).click();
   await expect(page.getByText("Corregido desde el Diario")).toBeVisible();
   const saved = await db.pool.query("SELECT source_routine_id, result->>'text' AS result_text FROM training_entries WHERE id=$1", [session.body.item.id]);
-  expect(saved.rows[0]).toEqual({ source_routine_id: routine.body.item.id, result_text: "Corregido desde el Diario" });
+  expect(saved.rows[0], `saved legacy diary row: ${JSON.stringify(saved.rows[0])}`).toEqual({ source_routine_id: routine.body.item.id, result_text: "Corregido desde el Diario" });
 });
 test("diary mobile story: phrase, rest, planned versus actual, private search and archive", async ({ page }) => {
   page.on("dialog", dialog => dialog.accept());
