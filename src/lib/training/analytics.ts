@@ -5,7 +5,10 @@ export const PERIODS = ["4-semanas", "semana", "mes", "todo"] as const;
 export type AnalyticsPeriod = typeof PERIODS[number];
 export type DateRange = { start: string; end: string };
 export type ActivityMetrics = { sessions: number; activeDays: number; durationSessions: number; durationSeconds: number; averageSeconds: number | null };
-export type AnalyticsResponse = DiaryContext & { period: AnalyticsPeriod; range: DateRange; firstActivity: string | null; metrics: ActivityMetrics; comparison: { range: DateRange; metrics: ActivityMetrics; differentLength: boolean } | null; comparisonOmitted: "all" | "insufficient-history" | null };
+export type ActivityStreaks = { currentWeeks: number; longestWeeks: number };
+export type BestWeek = DateRange & { activeDays: number };
+export type SeriesScale = { maxActiveDays: number; maxSessions: number; maxDurationSeconds: number | null };
+export type AnalyticsResponse = DiaryContext & { period: AnalyticsPeriod; range: DateRange; firstActivity: string | null; metrics: ActivityMetrics; comparison: { range: DateRange; metrics: ActivityMetrics; differentLength: boolean } | null; comparisonOmitted: "all" | "insufficient-history" | null; streaks: ActivityStreaks; bestWeek: BestWeek | null };
 export function analyticsPeriod(value: unknown): AnalyticsPeriod {
   if (value == null) return "4-semanas";
   if (!PERIODS.includes(value as AnalyticsPeriod)) throw new TrainingValidationError("Período inválido.");
@@ -32,7 +35,7 @@ export function activityMetrics(row: Record<string, unknown>): ActivityMetrics {
 
 export type ActivityDetails = { longestSeconds: number | null; lastActivity: string | null; effort: { soft: number; moderate: number; hard: number; recorded: number } };
 export type SeriesBucket = DateRange & { key: string; partial: boolean; metrics: ActivityMetrics };
-export type AnalyticsDetailResponse = AnalyticsResponse & { details: ActivityDetails; series: { unit: "week" | "month"; page: number; pageCount: number; items: SeriesBucket[] }; calendar: { month: string; previous: string | null; next: string | null; days: { date: string; inRange: boolean; sessions: number }[] } };
+export type AnalyticsDetailResponse = AnalyticsResponse & { details: ActivityDetails; series: { unit: "week" | "month"; page: number; pageCount: number; scale: SeriesScale; items: SeriesBucket[] }; calendar: { month: string; previous: string | null; next: string | null; days: { date: string; inRange: boolean; sessions: number }[] } };
 export const MONTH_PAGE_SIZE = 12;
 export function monthStart(day: string) { return `${day.slice(0, 7)}-01`; }
 export function shiftMonth(day: string, amount: number) {

@@ -585,6 +585,22 @@ GET `/api/training/analytics?period=4-semanas|semana|mes|todo`, contrato 3,
 privado del integrante autenticado, incluidos administradores. No admite identidad
 del cliente. Respuestas y errores `private, no-store`, `Vary: Cookie`.
 
+La respuesta agrega `streaks: { currentWeeks: number, longestWeeks: number }`,
+contando semanas lunes–domingo con actividad en al menos una fecha distinta.
+`currentWeeks` cuenta semanas consecutivas hacia atrás desde la última semana
+activa y vale cero si esta fue anterior a la semana pasada; así sigue vigente si
+la última actividad fue esta semana o la anterior. `longestWeeks` abarca todo el
+historial. `bestWeek` es `{ start: string, end: string, activeDays: number }` o
+`null` sin historial, se calcula sobre todo el historial sin depender del período
+y desempata a favor de la semana más reciente. Las fechas son civiles `YYYY-MM-DD`.
+
+`series.scale` agrega máximos por barra para la serie completa:
+`{ maxActiveDays: number, maxSessions: number, maxDurationSeconds: number | null }`.
+Usa la misma granularidad semanal o mensual que las barras;
+`maxDurationSeconds` es `null` si no hay duración registrada. Estos campos se
+calculan con agregados SQL y no cambian el contrato ni la presentación de la
+pantalla existente.
+
 Cuatro semanas abarca hoy y 27 días anteriores y compara con los 28 previos.
 Semana compara lunes–hoy con los mismos días anteriores. Mes compara 1–hoy con
 el mismo rango del mes anterior, recortado al último día si es más corto y
