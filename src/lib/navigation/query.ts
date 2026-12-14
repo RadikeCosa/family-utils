@@ -17,7 +17,7 @@ const keys: Record<string, string[]> = {
     "withMember",
   ],
   sports: ["sport", "event", "round", "member"],
-  training: ["fecha", "seccion", "archived", "detalle", "periodo", "mes", "paginaSerie"],
+  training: ["fecha", "seccion", "archived", "detalle", "periodo", "mes", "paginaSerie", "medidaSerie"],
   weather: ["fecha"],
   kitchen: ["temperatura"],
   home: [],
@@ -26,6 +26,7 @@ const keys: Record<string, string[]> = {
 const enums: Record<string, string[]> = {
   seccion: ["historial", "plantillas", "temporizador", "resumen"],
   periodo: ["4-semanas", "semana", "mes", "todo"],
+  medidaSerie: ["dias", "sesiones", "tiempo"],
   estado: ["completed", "archived"],
   vista: ["dia", "semana"],
   archived: ["true"],
@@ -71,7 +72,7 @@ export function normalizeNavigationSearch(
     )
       continue;
     if (key === "mes" && (!/^\d{4}-\d{2}$/.test(value) || !validDate(`${value}-01`) || value < "1900-01" || value > "2200-12")) continue;
-    if (key === "paginaSerie" && (!/^[1-9]\d{0,2}$/.test(value) || Number(value)>300)) continue;
+    if (key === "paginaSerie" && (!/^[1-9]\d{0,2}$/.test(value) || Number(value)>601)) continue;
     if (key === "fecha" && !validDate(value)) continue;
     if (
       ["detalle", "event", "round", "member"].includes(key) &&

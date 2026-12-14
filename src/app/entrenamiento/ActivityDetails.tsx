@@ -4,18 +4,47 @@ import { type AnalyticsDetailResponse } from "@/lib/training/analytics";
 import { duration, rangeLabel, shortDate } from "./activity-format";
 import styles from "./activity-dashboard.module.css";
 const number = new Intl.NumberFormat("es-AR"), percent = new Intl.NumberFormat("es-AR", { style:"percent",maximumFractionDigits:0 });
-export default function ActivityDetails({ data, measure, onMeasureChange, onNavigate }: { data: AnalyticsDetailResponse; measure:"days"|"time"; onMeasureChange:(measure:"days"|"time")=>void; onNavigate:(values:Record<string,string|null>, target:"calendar"|"series")=>void }) {
+type Measure = "days" | "sessions" | "time";
+function shortBucketLabel(start: string, unit: "week" | "month") {
+  return new Intl.DateTimeFormat("es-AR", { timeZone:"UTC", ...(unit === "month" ? { month:"short" as const } : { day:"numeric" as const, month:"short" as const }) }).format(new Date(`${start}T12:00:00Z`)).replaceAll(".","");
+}
+function compactDuration(seconds: number) {
+  if (seconds === 0) return "0m";
+  if (seconds >= 3600) return `${Math.floor(seconds/3600)}h`;
+  if (seconds >= 60) return `${Math.round(seconds/60)}m`;
+  return `${seconds}s`;
+}
+function exactValue(item: AnalyticsDetailResponse["series"]["items"][number], measure: Measure) {
+  const m=item.metrics;
+  if(measure==="days") return `${number.format(m.activeDays)} ${m.activeDays===1 ? "día activo" : "días activos"}`;
+  if(measure==="sessions") return `${number.format(m.sessions)} ${m.sessions===1 ? "sesión" : "sesiones"}`;
+  if(!m.durationSessions) return m.sessions ? `Sin duración registrada en ${m.sessions} ${m.sessions===1 ? "sesión" : "sesiones"}` : "Sin actividad";
+  return `${duration(m.durationSeconds)}; duración en ${m.durationSessions} de ${m.sessions} sesiones`;
+}
+export default function ActivityDetails({ data, measure, onMeasureChange, onNavigate }: { data: AnalyticsDetailResponse; measure:Measure; onMeasureChange:(measure:Measure)=>void; onNavigate:(values:Record<string,string|null>, target:"calendar"|"series")=>void }) {
   const {series,calendar,details} = data;
-  const maximum = Math.max(1,...series.items.map(item=>measure === "days" ? item.metrics.activeDays : item.metrics.durationSeconds));
+  const maximum = measure === "days" ? series.scale.maxActiveDays : measure === "sessions" ? series.scale.maxSessions : series.scale.maxDurationSeconds ?? 0;
   const monthLabel = new Intl.DateTimeFormat("es-AR", {timeZone:"UTC",month:"long",year:"numeric"}).format(new Date(`${calendar.month}-01T12:00:00Z`));
   return <>
-    <section className={styles.panel} aria-labelledby="activity-evolution-title"><div className={styles.panelHeader}><h3 id="activity-evolution-title" tabIndex={-1}>Tu ritmo {series.unit === "week" ? "semana a semana" : "mes a mes"}</h3><div className={styles.periods} role="group" aria-label="Medida del gráfico"><button aria-pressed={measure==="days"} onClick={()=>onMeasureChange("days")}>Días</button><button aria-pressed={measure==="time"} onClick={()=>onMeasureChange("time")}>Tiempo</button></div></div>
-      <p>Los tramos parciales incluyen solo las fechas del período. No se proyectan días ni minutos.</p>
-      <ol className={styles.bars} aria-label="Evolución de actividad">{series.items.map(item=>{
-        const m=item.metrics, value=measure==="days" ? m.activeDays : m.durationSeconds;
-        return <li key={item.key}><div className={styles.barLabel}><span>{rangeLabel(item)}</span>{item.partial && <small>Parcial</small>}</div><div className={styles.track} aria-hidden="true"><span style={{width:`${value/maximum*100}%`}} /></div><strong>{measure==="days" ? `${number.format(value)} ${value===1 ? "día" : "días"}` : m.durationSessions ? duration(value) : m.sessions ? "Sin duración" : "Sin actividad"}</strong>{measure==="time" && m.sessions>0 && <small>{m.durationSessions}/{m.sessions} sesiones con duración</small>}</li>;
-      })}</ol>
-      {series.pageCount>1 && <nav className={styles.panelHeader} aria-label="Páginas de evolución"><button disabled={series.page>=series.pageCount-1} onClick={()=>onNavigate({paginaSerie:String(series.page+1)},"series")}>Más antiguas</button><span>Página {series.page+1} de {series.pageCount}</span><button disabled={series.page===0} onClick={()=>onNavigate({paginaSerie:series.page===1 ? null : String(series.page-1)},"series")}>Más recientes</button></nav>}
+    <section className={styles.panel} aria-labelledby="activity-evolution-title"><div className={styles.panelHeader}><div><h3 id="activity-evolution-title" tabIndex={-1}>Tu ritmo {series.unit === "week" ? "semana a semana" : "mes a mes"}</h3><p className={styles.chartSubhead}>{series.unit === "week" ? "Cada barra representa una semana." : "Cada barra representa un mes."} Escala común a todo el período.</p></div><div className={styles.periods} role="group" aria-label="Medida del gráfico"><button aria-pressed={measure==="days"} onClick={()=>onMeasureChange("days")}>Días</button><button aria-pressed={measure==="sessions"} onClick={()=>onMeasureChange("sessions")}>Sesiones</button><button aria-pressed={measure==="time"} onClick={()=>onMeasureChange("time")}>Tiempo</button></div></div>
+      <figure className={styles.chart} aria-describedby="activity-chart-description">
+        <ol className={styles.barChart} data-testid="activity-series-bars" aria-hidden="true">{series.items.map(item=>{
+          const m=item.metrics,value=measure==="days"?m.activeDays:measure==="sessions"?m.sessions:m.durationSessions?m.durationSeconds:null;
+          const height=value===null||maximum===0?0:Math.max(value>0?3:0,value/maximum*100);
+          const valueLabel=measure==="days"?`${m.activeDays}d`:measure==="sessions"?String(m.sessions):value===null?(m.sessions?"s/d":"—"):compactDuration(value);
+          return <li key={item.key} title={`${rangeLabel(item)}: ${exactValue(item,measure)}${item.partial?"; tramo parcial":""}`}>
+            <strong className={styles.chartValue}>{valueLabel}</strong>
+            <div className={styles.barTrack}><span style={{height:`${height}%`}} /></div>
+            <span className={styles.chartLabel}>{shortBucketLabel(item.start,series.unit)}{item.partial&&<sup>*</sup>}</span>
+            {measure==="time"&&m.sessions>0&&<small className={styles.chartCoverage}>{m.durationSessions}/{m.sessions}</small>}
+          </li>;
+        })}</ol>
+        <figcaption id="activity-chart-description" className={styles.srOnly}>Evolución de actividad. {series.items.map(item=>`${rangeLabel(item)}: ${exactValue(item,measure)}${item.partial?", tramo parcial":""}.`).join(" ")}</figcaption>
+      </figure>
+      {measure==="time"&&<p className={styles.chartLegend}>s/d = sin duración registrada · x/y = sesiones con duración · 0m indica cero registrado.</p>}
+      {series.items.some(item=>item.partial)&&<p className={styles.chartLegend}>* Tramo parcial: solo incluye fechas dentro del período, sin proyección.</p>}
+      <details className={styles.textData}><summary>Ver valores con sus rangos</summary><ol>{series.items.map(item=><li key={item.key}><strong>{rangeLabel(item)}</strong>: {exactValue(item,measure)}{item.partial?" · tramo parcial":""}</li>)}</ol></details>
+      {series.pageCount>1 && <nav className={styles.seriesPagination} aria-label="Páginas de evolución"><button disabled={series.page>=series.pageCount-1} onClick={()=>onNavigate({paginaSerie:String(series.page+1)},"series")}>Más antiguas</button><span>Página {series.page+1} de {series.pageCount}</span><button disabled={series.page===0} onClick={()=>onNavigate({paginaSerie:series.page===1 ? null : String(series.page-1)},"series")}>Más recientes</button></nav>}
     </section>
     <section className={styles.calendarPanel} aria-labelledby="activity-calendar-title"><div className={styles.panelHeader}><h3 id="activity-calendar-title">Tus días en movimiento</h3><span>Una fecha, todas sus sesiones</span></div>
       <div className={styles.panelHeader}><button aria-label="Mes anterior del calendario" disabled={!calendar.previous} onClick={()=>onNavigate({mes:calendar.previous},"calendar")}>←</button><p id="activity-calendar-month" tabIndex={-1} aria-live="polite">{monthLabel}</p><button aria-label="Mes siguiente del calendario" disabled={!calendar.next} onClick={()=>onNavigate({mes:calendar.next},"calendar")}>→</button></div>
