@@ -40,12 +40,13 @@ export default function RoutineTimer({ scope, active, onExit }: Props) {
   function save() {
     if (!run.current || !sessionId.current) return;
     try {
-      const stored = writeRoutineCheckpoint(localStorage, checkpointRoutine(scope, sessionId.current, config.current, run.current, status.current));
+      const stored = writeRoutineCheckpoint(localStorage, checkpointRoutine(scope, sessionId.current, config.current, run.current, status.current, performance.now()));
       if (!stored) setStorageNotice("No se pudo guardar la recuperación local. Si recargás, podrías perder esta sesión.");
     } catch { setStorageNotice("La recuperación local no está disponible. Si recargás, podrías perder esta sesión."); }
   }
   function pause() {
     if (!run.current || status.current !== "run") return;
+    if (run.current.paused) { save(); return; }
     setSnapshot(routineSnapshot(pauseBlockRun(run.current, performance.now(), Date.now())));
     releaseWake(); save();
   }

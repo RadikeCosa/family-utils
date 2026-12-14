@@ -116,8 +116,8 @@ test("recovery retains frozen selection, identity and elapsed time; resumes paus
   assert.equal(recovered.snapshot.workMs, 35_000); assert.deepEqual(recovered.snapshot.sounds, []);
   assert.equal(recovered.run.firstWorkAt, run.firstWorkAt); assert.equal(saved.sessionId, sessionId);
   assert.equal(recovered.snapshot.phase?.movement, "Movilidad general");
-  resumeBlockRun(recovered.run, 900_000);
-  const next = tickRoutineRun(recovered.run, 901_000, 2_000_000);
+  resumeBlockRun(recovered.run, 500_000);
+  const next = tickRoutineRun(recovered.run, 501_000, 2_000_000);
   assert.equal(next.elapsedMs, 36_000); assert.deepEqual(next.sounds, []);
   assert.equal(next.pausedMs, 0);
 });
@@ -157,4 +157,16 @@ test("recovery drops unknown payload fields rather than carrying notes into the 
   assert.ok(restored);
   assert.equal(JSON.stringify(restored).includes("private"), false);
   assert.equal(JSON.stringify(restored).includes("not part of A"), false);
+});
+
+
+test("recovery preserves time paused before reload and excludes the time absent", () => {
+  const config = strengthRoutine(), run = createRoutineRun(config, 0);
+  tickRoutineRun(run, 1000, 1_001_000); pauseBlockRun(run, 1000, 1_001_000);
+  const saved = checkpointRoutine("profile:a", sessionId, config, run, "run", 11000);
+  assert.equal(saved.elapsedMs, 1000); assert.equal(saved.pausedMs, 10000);
+  const restored = restoreRoutineRun(saved, 900000);
+  resumeBlockRun(restored.run, 901000);
+  const snapshot = tickRoutineRun(restored.run, 902000, 2_000_000);
+  assert.equal(snapshot.elapsedMs, 2000); assert.equal(snapshot.pausedMs, 11000);
 });

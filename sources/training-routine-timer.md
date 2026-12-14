@@ -181,7 +181,7 @@ Smoke con datos ficticios y limpieza solo de sus registros, sin revertir tablas.
 
 Comprobaciones locales aprobadas el 14/12/2026:
 
-- 93 pruebas unitarias de entrenamiento, sin omisiones, incluida ejecución completa
+- 94 pruebas unitarias de entrenamiento, sin omisiones, incluida ejecución completa
   de 4800 s, multicircuito y recuperación estricta.
 - 16 recorridos nuevos en Chromium móvil/escritorio: recarga en pausa, lados,
   cierre independiente, doble pestaña también al descartar, cambio de perfil,

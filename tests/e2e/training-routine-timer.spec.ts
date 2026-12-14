@@ -61,13 +61,16 @@ test("reload offers recovery, returns paused at saved position and does not writ
   await expect(page.getByRole("button", { name: "Pausar", exact: true })).toBeVisible();
   await page.clock.runFor(3500);
   await page.getByRole("button", { name: "Pausar", exact: true }).click();
+  await page.clock.runFor(5000);
+  await page.evaluate(() => { window.dispatchEvent(new Event("pagehide")); });
   const before = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), ROUTINE_RECOVERY_KEY);
+  expect(before.pausedMs).toBeGreaterThanOrEqual(5000);
   await page.clock.resume();
   await page.reload();
   await page.getByRole("button", { name: "Recuperar en pausa", exact: true }).click();
   await expect(page.getByTestId("timer-focus")).toHaveAttribute("data-paused", "true");
   const after = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), ROUTINE_RECOVERY_KEY);
-  expect(after.sessionId).toBe(before.sessionId); expect(after.elapsedMs).toBe(before.elapsedMs);
+  expect(after.sessionId).toBe(before.sessionId); expect(after.elapsedMs).toBe(before.elapsedMs); expect(after.pausedMs).toBeGreaterThanOrEqual(before.pausedMs);
   await expect(page.getByRole("button", { name: "Registrar en mi diario", exact: true })).toHaveCount(0);
   expect((await db.pool.query("SELECT count(*)::int AS count FROM training_entries WHERE owner_member_id=$1", [profile.id])).rows[0].count).toBe(0);
 });

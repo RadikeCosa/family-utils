@@ -69,8 +69,8 @@ export function readRoutineCheckpoint(storage: StorageReader, scope: string): Ro
 export function writeRoutineCheckpoint(storage: StorageWriter, checkpoint: RoutineCheckpoint): boolean {
   try { storage.setItem(ROUTINE_RECOVERY_KEY, JSON.stringify(checkpoint)); return true; } catch { return false; }
 }
-export function checkpointRoutine(scope: string, sessionId: string, config: RoutineTimerConfig, run: BlockRun, status: RoutineCheckpoint["status"]): RoutineCheckpoint {
-  return { version: 2, scope, sessionId, config: structuredClone(config), elapsedMs: run.elapsedMs, pausedMs: run.pausedMs, firstWorkAt: run.firstWorkAt, status };
+export function checkpointRoutine(scope: string, sessionId: string, config: RoutineTimerConfig, run: BlockRun, status: RoutineCheckpoint["status"], monotonicNow?: number): RoutineCheckpoint {
+  return { version: 2, scope, sessionId, config: structuredClone(config), elapsedMs: run.elapsedMs, pausedMs: run.pausedMs + (run.paused && run.pausedAtMono !== null && monotonicNow !== undefined ? Math.max(0, monotonicNow - run.pausedAtMono) : 0), firstWorkAt: run.firstWorkAt, status };
 }
 export function restoreRoutineRun(checkpoint: RoutineCheckpoint, monotonicNow: number): { run: BlockRun; snapshot: RoutineSnapshot } {
   const run = createRoutineRun(checkpoint.config, monotonicNow);
@@ -78,6 +78,7 @@ export function restoreRoutineRun(checkpoint: RoutineCheckpoint, monotonicNow: n
   run.pausedMs = checkpoint.pausedMs; run.firstWorkAt = checkpoint.firstWorkAt;
   run.paused = true; run.anchorMono = null; run.pausedAtMono = null;
   run.complete = run.elapsedMs === run.phases.reduce((n, phase) => n + phase.durationMs, 0);
+  run.pausedAtMono = checkpoint.status === "run" && !run.complete ? monotonicNow : null;
   // Recompute accounting from the frozen timeline; never accrue wall time while away.
   let cursor = 0;
   for (const phase of run.phases) {
