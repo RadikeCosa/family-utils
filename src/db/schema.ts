@@ -1320,3 +1320,45 @@ export const trainingTimerOperations = pgTable("training_timer_operations", {
 }, t => [foreignKey({ columns: [t.ownerMemberId, t.familyId], foreignColumns: [members.id, members.familyId] }),
   uniqueIndex("training_timer_operation_unique").on(t.ownerMemberId, t.operationId), index("training_timer_operation_expiry_idx").on(t.ownerMemberId, t.familyId, t.acceptedAt),
   check("training_timer_operation_hash", sql`${t.fingerprint} ~ '^[0-9a-f]{64}$'`)]);
+
+// Geografía: server-owned question snapshots; only explicit DTOs reach clients.
+export const geographyAttempts = pgTable("geography_attempts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  familyId: uuid("family_id").notNull().references(() => families.id, { onDelete: "cascade" }),
+  ownerMemberId: uuid("owner_member_id").notNull(),
+  region: text("region").notNull().default("south-america"),
+  mode: text("mode").notNull().$type<"practice" | "exam">(),
+  status: text("status").notNull().default("active").$type<"active" | "completed">(),
+  contentVersion: text("content_version").notNull(),
+  questions: jsonb("questions").notNull().$type<import("@/lib/geography/questions").StoredQuestion[]>(),
+  answers: jsonb("answers").notNull().default({}).$type<Record<string, string>>(),
+  version: integer("version").notNull().default(1),
+  score: integer("score"),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, table => [
+  foreignKey({ columns: [table.ownerMemberId, table.familyId], foreignColumns: [members.id, members.familyId], name: "geography_attempt_member_family_fk" }).onDelete("cascade"),
+  uniqueIndex("geography_attempt_identity_unique").on(table.id, table.familyId, table.ownerMemberId),
+  uniqueIndex("geography_attempt_active_unique").on(table.familyId, table.ownerMemberId, table.region, table.mode).where(sql`${table.status}='active'`),
+  index("geography_attempt_owner_history_idx").on(table.familyId, table.ownerMemberId, table.mode, table.createdAt),
+  check("geography_attempt_mode_check", sql`${table.mode} IN ('practice','exam')`),
+  check("geography_attempt_status_check", sql`${table.status} IN ('active','completed')`),
+  check("geography_attempt_version_check", sql`${table.version}>0`),
+  check("geography_attempt_questions_check", sql`jsonb_typeof(${table.questions})='array' AND jsonb_array_length(${table.questions}) BETWEEN 1 AND 24 AND (${table.mode}<>'exam' OR jsonb_array_length(${table.questions})=24)`),
+  check("geography_attempt_answers_check", sql`jsonb_typeof(${table.answers})='object'`),
+  check("geography_attempt_completion_check", sql`(${table.status}='active' AND ${table.score} IS NULL AND ${table.completedAt} IS NULL) OR (${table.status}='completed' AND ${table.score} IS NOT NULL AND ${table.completedAt} IS NOT NULL AND ${table.score} BETWEEN 0 AND jsonb_array_length(${table.questions}))`),
+]);
+
+export const geographyOperations = pgTable("geography_operations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  familyId: uuid("family_id").notNull(),
+  ownerMemberId: uuid("owner_member_id").notNull(),
+  attemptId: uuid("attempt_id").notNull(),
+  operationId: uuid("operation_id").notNull(),
+  fingerprint: text("fingerprint").notNull(),
+  createdAt: createdAt(),
+}, table => [
+  foreignKey({ columns: [table.attemptId, table.familyId, table.ownerMemberId], foreignColumns: [geographyAttempts.id, geographyAttempts.familyId, geographyAttempts.ownerMemberId], name: "geography_operation_attempt_family_fk" }).onDelete("cascade"),
+  uniqueIndex("geography_operation_owner_key_unique").on(table.familyId, table.ownerMemberId, table.operationId),
+]);
