@@ -10,7 +10,6 @@ export type AppId =
   | "training"
   | "weather"
   | "kitchen"
-  | "geography"
   | "family";
 export type Section = { label: string; href: string };
 export type AppDefinition = {
@@ -21,7 +20,6 @@ export type AppDefinition = {
   sections: Section[];
 };
 export type Capabilities = {
-  geography?: boolean;
   weather?: boolean;
   recipes: boolean;
   library: boolean;
@@ -135,7 +133,6 @@ export function appCatalog(c: Capabilities): AppDefinition[] {
           },
         ]
       : []),
-    ...(c.geography ? [{ id: "geography" as const, name: "Geografía", href: "/geografia", accent: "lavender" as const, sections: [{ label: "Sudamérica", href: "/geografia" }, { label: "Jugar", href: "/geografia/jugar" }, { label: "En familia", href: "/geografia/familia" }] }] : []),
     ...(c.weather ? [{ id: "weather" as const, name: "Clima", href: "/clima", accent: "mint" as const, sections: [] }] : []),
     {
       id: "kitchen",
@@ -166,8 +163,6 @@ export function activeSection(
   path: string,
   query: URLSearchParams,
 ) {
-  if (app.id === "geography" && path === "/geografia/familia") return 2;
-  if (app.id === "geography") return path.startsWith("/geografia/jugar") || path.startsWith("/geografia/intentos/") ? 1 : 0;
   if (app.id === "menus") return query.get("vista") === "semana" ? 1 : 0;
   if (app.id === "training") {
     const section = query.get("seccion");

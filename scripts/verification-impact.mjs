@@ -83,8 +83,9 @@ export function mergeCatalogChangeScope(selection, catalogScope, domains = catal
   };
 }
 
-export function suiteFilesForSelection(selection, candidateCatalogs = [catalog]) {
+export function suiteFilesForSelection(selection, candidateCatalogs = [catalog], deletedFiles = []) {
   const selectedGroups = new Set(selection.groups);
+  const deleted = new Set(deletedFiles);
   const suiteFiles = { node: new Set(), route: new Set(), browser: new Map() };
   for (const candidateCatalog of candidateCatalogs) {
     for (const [name, domain] of Object.entries(candidateCatalog.domains ?? {})) if (selection.mode === "full" || selectedGroups.has(name)) {
@@ -106,7 +107,7 @@ export function suiteFilesForSelection(selection, candidateCatalogs = [catalog])
       suiteFiles.browser.set(suite.kind, files);
     }
   }
-  return { node: [...suiteFiles.node].sort(), route: [...suiteFiles.route].sort(), browser: [...suiteFiles.browser].map(([kind, files]) => ({ kind, files: [...files].sort() })).sort((a, b) => a.kind.localeCompare(b.kind)) };
+  return { node: [...suiteFiles.node].filter(file => !deleted.has(file)).sort(), route: [...suiteFiles.route].filter(file => !deleted.has(file)).sort(), browser: [...suiteFiles.browser].map(([kind, files]) => ({ kind, files: [...files].filter(file => !deleted.has(file)).sort() })).filter(suite => suite.files.length).sort((a, b) => a.kind.localeCompare(b.kind)) };
 }
 
 async function walk(directory) {
@@ -341,7 +342,9 @@ async function main() {
   let selection = select([...new Set(files)].sort(), { full: asBool, alert, knownGroups });
   if (catalogScope && !alert) selection = mergeCatalogChangeScope(selection, catalogScope);
   const selectedCatalogs = [trustedCatalog, catalog];
-  selection.suiteFiles = suiteFilesForSelection(selection, selectedCatalogs);
+  const deletedResult = comparisonBase ? git("diff", "--name-only", "--diff-filter=D", "-z", comparisonBase, ...(head ? [head] : [])) : null;
+  const deletedFiles = deletedResult?.status === 0 ? deletedResult.stdout.split("\0").filter(Boolean) : [];
+  selection.suiteFiles = suiteFilesForSelection(selection, selectedCatalogs, deletedFiles);
   const result = { version: catalog.version, trustedCatalogVersion: trustedCatalog.version, base: comparisonBase ?? (asBool ? "not-calculated-full-run" : "merge-base(origin/main, HEAD)"), requestedBase: base ?? null, head: head ?? "working-tree", files: [...new Set(files)].sort(), ...selection, catalogErrors: validation.errors, importEdges: validation.edges, unresolvedImports: validation.unresolvedImports };
   console.log(JSON.stringify(result, null, 2));
   const output = getArg("--output");

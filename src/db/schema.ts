@@ -1321,7 +1321,8 @@ export const trainingTimerOperations = pgTable("training_timer_operations", {
   uniqueIndex("training_timer_operation_unique").on(t.ownerMemberId, t.operationId), index("training_timer_operation_expiry_idx").on(t.ownerMemberId, t.familyId, t.acceptedAt),
   check("training_timer_operation_hash", sql`${t.fingerprint} ~ '^[0-9a-f]{64}$'`)]);
 
-// Geografía: server-owned question snapshots; only explicit DTOs reach clients.
+// Legacy geography tables retained after moving the feature to Juegos Familiares.
+// Historical migrations and stored data remain unchanged.
 export const geographyAttempts = pgTable("geography_attempts", {
   id: uuid("id").primaryKey().defaultRandom(),
   familyId: uuid("family_id").notNull().references(() => families.id, { onDelete: "cascade" }),
@@ -1330,7 +1331,7 @@ export const geographyAttempts = pgTable("geography_attempts", {
   mode: text("mode").notNull().$type<"practice" | "exam">(),
   status: text("status").notNull().default("active").$type<"active" | "completed">(),
   contentVersion: text("content_version").notNull(),
-  questions: jsonb("questions").notNull().$type<import("@/lib/geography/questions").StoredQuestion[]>(),
+  questions: jsonb("questions").notNull().$type<Record<string, unknown>[]>(),
   answers: jsonb("answers").notNull().default({}).$type<Record<string, string>>(),
   version: integer("version").notNull().default(1),
   score: integer("score"),

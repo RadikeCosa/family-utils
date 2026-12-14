@@ -16,7 +16,6 @@ contradicen, explicitar la diferencia y acordar cualquier cambio de producto.
 | Recetas | [Catálogo y envío a Compras](recipes.md) | [Lista y etiquetas](recipes-tags.md), [secciones propias](recipe-sections.md) |
 | Cinemateca | [Cinemateca familiar](cinemateca-familiar.md) | [Datos](cinemateca-datos.md), [géneros](cinemateca-generos.md), [pares](cinemateca-pares.md), [ficha y vistas](cinemateca-ficha-vistas.md), [Cine con Cami](cinemateca-cami.md) |
 | Clima | [Pronóstico cotidiano](clima.md) | [Entregas y registro operativo](clima-entregas.md) |
-| Geografía | [Sudamérica: contenido y juego](geografia.md) | [Publicación A/B/C](geografia-publicacion.md) y [benchmarking](geografia-benchmark.md); no acredita activación |
 | Cocina | [Conversor](kitchen-converter.md) | Datos, precisión y verificación en el mismo documento |
 | Entrenamiento | [Diario, contrato 3](training-diary.md) | [Contrato anterior](training.md); conservar compatibilidad y transición explícita |
 | Navegación y presentación | [Experiencia unificada](unified-experience.md) | Activación, sistema visual y recorridos compartidos |
@@ -76,3 +75,5 @@ Verificar fecha, versión y destino antes de extrapolar resultados al presente.
 
 Los JSON, SQL, scripts y HTML junto a estos documentos son datos o herramientas
 de apoyo. Su presencia no implica que deban importarse, ejecutarse o publicarse.
+
+Geografía se retira a Juegos Familiares. Ver [registro del traslado](geografia.md).

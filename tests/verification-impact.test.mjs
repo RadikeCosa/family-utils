@@ -24,7 +24,7 @@ test("task changes select dependent consumers transitively", () => {
 
 test("shared changes and unknown paths select every domain", () => {
   assert.equal(select(["src/db/schema.ts"]).mode, "full");
-  assert.deepEqual(select(["new-unmapped-area/file.ts"]).groups, ["acceso", "cinemateca", "clima", "cocina", "comidas", "deportes", "entrenamiento", "galeria", "geografia", "plataforma", "tasks"]);
+  assert.deepEqual(select(["new-unmapped-area/file.ts"]).groups, ["acceso", "cinemateca", "clima", "cocina", "comidas", "deportes", "entrenamiento", "galeria", "plataforma", "tasks"]);
 });
 
 test("interface changes add shared accessibility and unified UI suites", () => {
@@ -87,3 +87,9 @@ test("catalogue scope combines with code scope without reducing visual audits", 
   assert.ok(suites.browser.some((suite) => suite.kind === "a11y"));
   assert.equal(mergeCatalogChangeScope(select(["src/db/schema.ts"]), catalogChangeScope(catalog, current)).mode, "full");
 });
+
+ test("removed suites in the trusted catalogue are excluded only for explicitly deleted files", () => {
+ const previous = {domains: {old: {nodeTests: ["old.test.ts", "kept.test.ts"], routeTests: ["old-route.mjs"], browser: [{kind:"default",files:["old.spec.ts"]}]} }};
+ const suites = suiteFilesForSelection({mode:"full"}, [previous], ["old.test.ts", "old-route.mjs", "old.spec.ts"]);
+ assert.deepEqual(suites, {node:["kept.test.ts"],route:[],browser:[]});
+ });
