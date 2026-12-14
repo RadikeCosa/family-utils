@@ -1,6 +1,0 @@
-.summary { font-weight: 600; margin-top: 28px; }
-.members { list-style: none; padding: 0; display: grid; gap: 12px; }
-.members li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 20px; border: 1px solid #dce3d8; border-radius: 16px; background: #fffdf8; }
-.members strong { overflow-wrap: anywhere; min-width: 0; }
-.state,.approved { display: inline-flex; align-items: center; padding: 8px 12px; border-radius: 12px; font-size: .92rem; color: #354c41; background: #f0ecf7; }
-.approved { background: #e7efe1; font-weight: 700; }

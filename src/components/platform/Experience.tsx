@@ -1,4 +1,3 @@
-import { geographyEnabled } from "@/lib/geography/config";
 import { Suspense, cache, type ReactNode } from "react";
 import { headers } from "next/headers";
 import { getMemberContext } from "@/lib/auth/context";
@@ -40,7 +39,6 @@ export default async function Experience({
       </>
     );
   const apps = appCatalog({
-    geography: geographyEnabled(),
     weather: weatherEnabled(),
     recipes: recipesEnabled(),
     library: libraryEnabled(),
