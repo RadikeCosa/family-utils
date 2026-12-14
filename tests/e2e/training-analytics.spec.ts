@@ -22,8 +22,10 @@ test("summary periods, accessibility and direct navigation", async ({ page }, in
 
 test("calendar and return paths preserve period and month", async ({page})=>{
  await page.goto(`${server.origin}/entrenamiento?seccion=resumen&periodo=todo`);
- await page.getByRole("button",{name:"Mes anterior del calendario"}).click();
+ await page.getByRole("button",{name:"Tiempo",exact:true}).click();
+ await page.getByRole("button",{name:"Mes anterior del calendario"}).press("Enter");
  const month=historicalDate.slice(0,7); await expect(page).toHaveURL(new RegExp(`mes=${month}`));
+ await expect(page.locator("#activity-calendar-month")).toBeFocused();await expect(page.getByRole("button",{name:"Tiempo",exact:true})).toHaveAttribute("aria-pressed","true");
  const label=new Intl.DateTimeFormat("es-AR",{timeZone:"UTC",day:"numeric",month:"short",year:"numeric"}).format(new Date(`${historicalDate}T12:00:00Z`));
  await page.getByRole("button",{name:`${label}: 1 sesión realizada. Abrir Diario`,exact:true}).click();
  await expect(page.getByRole("button",{name:"Volver al resumen",exact:true})).toBeVisible();
@@ -54,6 +56,6 @@ test("long history uses monthly pages with stable all-time totals",async({page})
  await expect(page.getByRole("heading",{name:"Tu ritmo mes a mes"})).toBeVisible();
  const total=page.getByRole("article").filter({has:page.getByRole("heading",{name:"Sesiones realizadas",exact:true})});
  await expect(total.locator("strong")).toHaveText("3");
- await page.getByRole("button",{name:"Más antiguas",exact:true}).click();await expect(page).toHaveURL(/paginaSerie=1/);await expect(total.locator("strong")).toHaveText("3");
+ await page.getByRole("button",{name:"Más antiguas",exact:true}).click();await expect(page).toHaveURL(/paginaSerie=1/);await expect(total.locator("strong")).toHaveText("3");await expect(page.locator("#activity-evolution-title")).toBeFocused();
  await page.getByRole("button",{name:"Más recientes",exact:true}).click();await expect(page).not.toHaveURL(/paginaSerie=/);await expect(total.locator("strong")).toHaveText("3");
 });

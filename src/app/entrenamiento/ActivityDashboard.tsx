@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { updateNavigation, useNavigationQuery } from "@/components/platform/navigation";
 import { diaryRequest } from "@/lib/training/diary-client";
 import { PERIODS, requestedMonth, requestedSeriesPage, type AnalyticsPeriod, type AnalyticsDetailResponse } from "@/lib/training/analytics";
@@ -16,6 +16,8 @@ export default function ActivityDashboard() {
   try { const page = requestedSeriesPage(rawPage); seriesPage = page ? String(page) : null; } catch { /* Normalize invalid navigation below. */ }
   const requestKey = new URLSearchParams({ period, ...(month ? {month} : {}), ...(seriesPage ? {seriesPage} : {}) }).toString();
   const [loaded, setLoaded] = useState<{ key: string; value: AnalyticsDetailResponse } | null>(null), [error, setError] = useState(""), [refresh, setRefresh] = useState(0), [loading, setLoading] = useState(true);
+  const [measure,setMeasure] = useState<"days"|"time">("days");
+  const focusOnLoad = useRef<"calendar"|"series"|null>(null);
   const data = loaded?.key === requestKey ? loaded.value : null;
   useEffect(() => { const patch: Record<string,string|null> = {}; if (raw && raw !== period) patch.periodo = null; if(rawMonth !== month) patch.mes = month; if(rawPage !== seriesPage) patch.paginaSerie = seriesPage; if(Object.keys(patch).length) updateNavigation(patch,"replace"); }, [raw,period,rawMonth,month,rawPage,seriesPage]);
   useEffect(() => {
@@ -31,11 +33,13 @@ export default function ActivityDashboard() {
     const midnight = data ? setTimeout(refresh, Math.max(1, new Date(data.nextDayAt).getTime() - Date.now() + 50)) : undefined;
     return () => { window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", refresh); clearTimeout(midnight); };
   }, [data]);
+  useEffect(() => { if(data && focusOnLoad.current) { document.getElementById(focusOnLoad.current === "calendar" ? "activity-calendar-month" : "activity-evolution-title")?.focus(); focusOnLoad.current=null; } },[data]);
+  function navigateDetail(values: Record<string,string|null>, target: "calendar"|"series") { focusOnLoad.current=target; updateNavigation(values,"replace"); }
   const m = data?.metrics, prev = data?.comparison?.metrics;
   const coverage = m ? `${m.durationSessions} de ${m.sessions} sesiones con duración` : "";
   return <section className={styles.dashboard} aria-labelledby="activity-dashboard-title">
     <header className={styles.heading}><div><p className={styles.kicker}>TU ACTIVIDAD, EN PERSPECTIVA</p><h2 id="activity-dashboard-title">Cada día suma</h2><p>Una mirada a lo que venís haciendo.</p></div><span className={styles.badge}>Solo tu actividad</span></header>
-    <div className={styles.periods} role="group" aria-label="Período del resumen">{PERIODS.map(item => <button key={item} aria-pressed={period === item} onClick={() => updateNavigation({ periodo: item, mes: null, paginaSerie: null }, "replace")}>{periodLabels[item]}</button>)}</div>
+    <div className={styles.periods} role="group" aria-label="Período del resumen">{PERIODS.map(item => <button key={item} aria-pressed={period === item} onClick={() => { focusOnLoad.current=null; updateNavigation({ periodo: item, mes: null, paginaSerie: null }, "replace"); }}>{periodLabels[item]}</button>)}</div>
     {loading && <p role="status">Cargando tu resumen…</p>}
     {error && <div role="alert"><p>{error}</p><button onClick={() => setRefresh(value => value + 1)}>Reintentar</button></div>}
     {data && m && <><p className={styles.range}>{rangeLabel(data.range)}</p>
@@ -48,7 +52,7 @@ export default function ActivityDashboard() {
       </div>
       {data.comparison && <div className={styles.comparison}><p>Comparado con {rangeLabel(data.comparison.range)}.</p>{data.comparison.differentLength && <p>Los períodos tienen distinta cantidad de días: el mes anterior es más corto.</p>}<p>Duración registrada: actual {m.durationSessions}/{m.sessions}; anterior {prev!.durationSessions}/{prev!.sessions} sesiones.</p>{m.durationSessions * prev!.sessions !== prev!.durationSessions * m.sessions && <p>La cobertura de duración es diferente; el cambio de tiempo puede reflejar registros incompletos.</p>}</div>}
       {data.comparisonOmitted === "insufficient-history" && <p className={styles.comparison}>Sin comparación: el período anterior comienza antes de tu primera actividad registrada.</p>}
-      <ActivityDetails data={data} />
+      <ActivityDetails data={data} measure={measure} onMeasureChange={setMeasure} onNavigate={navigateDetail} />
     </>}
   </section>;
 }

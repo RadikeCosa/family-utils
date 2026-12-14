@@ -8,7 +8,7 @@
 .dashboard button { min-height:44px; border:1px solid #526b5b; border-radius:12px; background:#23372b; color:#eef5ee; padding:10px 14px; cursor:pointer; font:inherit; }
 .dashboard button:hover { background:#314d3a; }
 .dashboard button[aria-pressed=true] { color:#122218; background:#b8e6bc; border-color:#b8e6bc; font-weight:700; }
-.dashboard button:focus-visible,.dashboard a:focus-visible { outline:3px solid #f8d593; outline-offset:4px; }
+.dashboard button:focus-visible,.dashboard a:focus-visible,.dashboard [tabindex="-1"]:focus-visible { outline:3px solid #f8d593; outline-offset:4px; }
 .range { margin:0; color:#c6d3c9; font-size:.9rem; }
 .metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 .metric { min-width:0; background:#1c2c23; border:1px solid #3b5143; border-radius:18px; padding:clamp(14px,3vw,24px); }
@@ -54,3 +54,5 @@
 .effort .track { grid-column:1/-1; }
 @media(max-width:650px) { .detailGrid { grid-template-columns:1fr; } .panel { padding:16px; } }
 @media(max-width:420px) { .calendarWeek,.calendar { margin-inline:-10px; } }
+
+.dashboard [tabindex="-1"] { scroll-margin-block-start:96px; }
