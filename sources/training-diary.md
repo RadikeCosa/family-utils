@@ -594,3 +594,24 @@ primera actividad vigente. Todo comienza en esa actividad y no compara.
 La entrega no requiere migración ni activa banderas o transición. Recuperación:
 volver al despliegue compatible anterior. Pruebas y mediciones usan solo datos
 sintéticos locales. Publicación y evidencia se registran por SHA en los PRs.
+
+### Evolución, calendario y detalles del Resumen
+
+La API admite `month=YYYY-MM` y `seriesPage=0..300`, sin identidad del cliente.
+Devuelve agregados semanales (hasta 182 días) o mensuales (Todo más largo),
+con fechas efectivas y marcas de tramo parcial. Páginas de 12 meses, sin truncado
+silencioso; cada respuesta incluye página y total de páginas y mantiene los totales
+del período completo. El calendario devuelve un mes, máximo 42 celdas; fechas fuera
+del período o posteriores a hoy no se pueden abrir. No devuelve textos ni bloques.
+
+`mes`, `periodo` y `paginaSerie` se conservan al abrir un día y al regresar desde
+Diario mediante Atrás, la pestaña, el menú unificado o Volver al resumen. Un cambio
+de período restablece mes/página. Mes válido fuera del rango vuelve al último mes;
+página válida excedida se recorta a la última disponible. Valores malformados de
+la API se rechazan; la navegación los normaliza antes de consultar.
+
+La intensidad solo muestra distribución 1–3 suave, 4–7 moderada, 8–10 muy intensa,
+porcentajes entre las sesiones informadas y cobertura sobre todas las sesiones.
+No se calcula promedio de intensidad ni tiempo promedio por día. Sesión más larga
+y última actividad pertenecen al período seleccionado. Sin registros no significa
+descanso. Respuestas atrasadas no cambian el filtro actual ni su mes/página.

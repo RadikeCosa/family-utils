@@ -24,6 +24,13 @@ test("activity analytics: scope, coverage, query plans and HTTP performance", { 
       assert.ok(!JSON.stringify(result.body).includes("Synthetic")); assert.equal(result.body.writable, false);
       assert.equal((await diaryCall(server, owner, "analytics")).body.comparisonOmitted, "insufficient-history");
     });
+    await t.test("bounded calendar, actual effort distribution and empty series", async () => {
+      const result=await diaryCall(server,owner,"analytics?period=todo");
+      assert.deepEqual(result.body.details,{longestSeconds:61,lastActivity:today,effort:{soft:1,moderate:0,hard:0,recorded:1}});
+      assert.ok(result.body.calendar.days.length<=42); assert.equal(result.body.calendar.days.reduce((n,d)=>n+d.sessions,0),2);
+      assert.equal(result.body.series.items.reduce((n,d)=>n+d.metrics.sessions,0),2);
+      for (const path of ["analytics?month=2026-13","analytics?seriesPage=-1","analytics?seriesPage=301"])assert.equal((await diaryCall(server,owner,path)).status,400);
+    });
     await t.test("administrator sees only own activity; no client identity or shared caching", async () => {
       for (const person of [peer, admin, other]) assert.equal((await diaryCall(server, person, "analytics")).body.metrics.sessions, 0);
       for (const path of [`analytics?memberId=${owner.id}`, "analytics?period=bad"]) assert.equal((await diaryCall(server, admin, path)).status, 400);
@@ -44,6 +51,15 @@ test("activity analytics: scope, coverage, query plans and HTTP performance", { 
         for (let n=0;n<25;n++) { const start = performance.now(); const res = await diaryCall(server, owner, `analytics?period=${period}`); assert.equal(res.status,200); assert.ok(JSON.stringify(res.body).length < 30000); times.push(performance.now()-start); }
         const p95 = times.sort((a,b)=>a-b)[23]; measurements[period] = { p95, samples: 25 }; assert.ok(p95<=500, `${period}: ${p95}ms`);
       }
+      const first=(await diaryCall(server,owner,"analytics?period=todo")).body;
+      assert.equal(first.series.unit,"month");assert.ok(first.series.items.length<=12);
+      let sessions=0;const dates=new Set();
+      for(let page=0;page<first.series.pageCount;page++){
+        const result=(await diaryCall(server,owner,`analytics?period=todo&seriesPage=${page}`)).body;
+        for(const bucket of result.series.items){assert.ok(!dates.has(bucket.key));dates.add(bucket.key);sessions+=bucket.metrics.sessions;}
+        assert.equal(result.metrics.sessions,100002);
+      }
+      assert.equal(sessions,100002);
       await mkdir("test-results-training-diary", { recursive: true }); await writeFile("test-results-training-diary/analytics-performance.json", JSON.stringify({ measurements, plans }, null, 2));
     });
     await t.test("revocation denies access", async () => {

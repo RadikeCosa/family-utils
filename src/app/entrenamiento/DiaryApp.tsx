@@ -98,6 +98,7 @@ export default function DiaryApp({ initialContext, memberName, scope }: { initia
     <header data-legacy-chrome className={styles.header}><Link href="/" className={styles.back} onClick={event => { if (hiitSaveUncertain) { event.preventDefault(); return; } if (hiit && document.querySelector('[data-timer-unsaved="true"]') && !window.confirm("¿Salir del temporizador? La sesión sin guardar se descartará.")) event.preventDefault(); }}>← Aplicaciones</Link><span className={styles.private}>Espacio personal</span></header>
     <div data-page-heading className={styles.hero}><p className={styles.eyebrow}>UN DÍA A LA VEZ</p><h1 tabIndex={-1} ref={heading}>Entrenamiento</h1><p>{memberName}, anotá lo que hiciste y lo que tenés previsto.</p></div>
     {!editor && nav}
+    {!dashboard && !templates && !hiit && params.has("mes") && <button onClick={() => updateNavigation({seccion:"resumen",detalle:null},"push")}>Volver al resumen</button>}
     {!ctx.writable && <p data-timer-readonly-notice className={styles.notice}>Modo de consulta. Tus anotaciones se conservan y se pueden consultar.</p>}
     {hiitSaveUncertain && <p role="status" className={styles.notice}>El guardado del temporizador es incierto. Reintentá la misma operación antes de salir.</p>}
     <TimerModes scope={scope} active={hiit} timeZone={ctx.timeZone} today={ctx.today} writable={ctx.writable} activityFormEnabled={!!ctx.activityFormEnabled} onSaved={saved} onUncertainChange={setHiitSaveUncertain} />
