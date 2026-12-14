@@ -47,3 +47,13 @@ test("invalid URL, rapid filters, retry and missing intensity",async({page})=>{
  let fail=true;await page.route("**/api/training/analytics?**",async route=>{if(fail){fail=false;await route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({error:"Fallo sintético"})});}else await route.continue();});
  await page.getByRole("button",{name:"Esta semana",exact:true}).click();await expect(page.getByRole("region",{name:"Cada día suma"}).getByRole("alert")).toContainText("Fallo sintético");await page.getByRole("button",{name:"Reintentar",exact:true}).click();await expect(page.getByRole("heading",{name:"Cómo se sintió"})).toBeVisible();
 });
+
+test("long history uses monthly pages with stable all-time totals",async({page})=>{
+ await db.pool.query(`INSERT INTO training_entries(family_id,owner_member_id,date,kind,result) VALUES($1,$2,'2020-01-01','training','{"text":"Synthetic long history","durationSeconds":1200}')`,[profile.familyId,profile.id]);
+ await page.goto(`${server.origin}/entrenamiento?seccion=resumen&periodo=todo`);
+ await expect(page.getByRole("heading",{name:"Tu ritmo mes a mes"})).toBeVisible();
+ const total=page.getByRole("article").filter({has:page.getByRole("heading",{name:"Sesiones realizadas",exact:true})});
+ await expect(total.locator("strong")).toHaveText("3");
+ await page.getByRole("button",{name:"Más antiguas",exact:true}).click();await expect(page).toHaveURL(/paginaSerie=1/);await expect(total.locator("strong")).toHaveText("3");
+ await page.getByRole("button",{name:"Más recientes",exact:true}).click();await expect(page).not.toHaveURL(/paginaSerie=/);await expect(total.locator("strong")).toHaveText("3");
+});
