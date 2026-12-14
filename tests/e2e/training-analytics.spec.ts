@@ -10,13 +10,13 @@ test.beforeEach(async ({ context }) => { await context.addCookies(profile.cookie
 test("summary periods, accessibility and direct navigation", async ({ page }, info) => {
   await page.goto(`${server.origin}/entrenamiento?seccion=resumen`);
   const dashboard = page.getByRole("region", { name: "Cada día suma" });
-  await expect(dashboard.getByRole("heading", { name: "Días activos" })).toBeVisible();
+  await expect(dashboard.getByRole("heading", { name: "Días activos" }), "dashboard should render its active days metric").toBeVisible();
   await expect(dashboard.getByRole("button",{name:"Días",exact:true})).toHaveAttribute("aria-pressed","true");
   expect(await page.getByTestId("activity-series-bars").locator("li").count()).toBeLessThanOrEqual(6);
-  await expect(dashboard.getByRole("button",{name:"Ver valores con sus rangos"})).toBeVisible();
-  await expect(dashboard.getByText("30 min 1 s", { exact:true }).first()).toBeVisible();
+  await expect(dashboard.getByRole("button",{name:"Ver valores con sus rangos"}), "series should expose its textual accessible values").toBeVisible();
+  await expect(dashboard.getByText("30 min 1 s", { exact:true }).first(), "summary should show accumulated duration and per-session average").toBeVisible();
   await dashboard.getByRole("button", { name:"Todo",exact:true }).click(); await expect(page).toHaveURL(/periodo=todo/);
-  await expect(dashboard.getByText("1 de 2 sesiones con duración").first()).toBeVisible();
+  await expect(dashboard.getByText("1 de 2 sesiones con duración").first(), "all-time summary should show partial duration coverage").toBeVisible();
   const result = await new AxeBuilder({ page }).include('section[aria-labelledby="activity-dashboard-title"]').analyze(); expect(result.violations).toEqual([]);
   for (const width of [360,390,768,1440]) { await page.setViewportSize({ width,height:1000 }); expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true); await page.screenshot({path:`test-results-training-diary/analytics-${info.project.name}-${width}.png`,fullPage:true}); }
   await dashboard.getByRole("button",{name:"Sesiones",exact:true}).click();await expect(dashboard.getByRole("button",{name:"Sesiones",exact:true})).toHaveAttribute("aria-pressed","true");
