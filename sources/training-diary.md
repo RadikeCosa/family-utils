@@ -659,3 +659,8 @@ almacenamiento local versionado y ligado al perfil, siempre en pausa tras recarg
 Se borra al cerrar sesión o cambiar de perfil. No guarda notas personales en A.
 La persistencia v2 y el registro idempotente recuperable llegan en B; no se cambia
 la API del Diario, la API v1 ni el esquema en A.
+
+La biblioteca familiar v2 del temporizador conserva sesiones y notas privadas en
+sus tablas propias. Su registro crea una entrada actual con tiempo ejecutado y
+vínculo desde la sesión, sin reutilizar `sourceRoutineId` ni las Plantillas
+retiradas. Ver [contrato del temporizador de rutinas](training-routine-timer.md#entrega-b--biblioteca-y-sesiones-personales).

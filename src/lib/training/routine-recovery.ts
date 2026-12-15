@@ -1,3 +1,5 @@
+import { diaryDate } from "./diary.ts";
+import { personalNotes, libraryId, type PersonalRoutineNote, type RoutineRegistration } from "./routine-library.ts";
 import { createRoutineRun, routineSnapshot, validateRoutine, type RoutineSnapshot, type RoutineTimerConfig, type ExerciseStage, type RoutineCircuit } from "./routine-timer.ts";
 import { tickBlockRun, type BlockRun } from "./block-timer.ts";
 
@@ -5,6 +7,7 @@ export const ROUTINE_RECOVERY_PREFIX = "family-training-routine:v2:";
 export const ROUTINE_RECOVERY_KEY = `${ROUTINE_RECOVERY_PREFIX}session`;
 export type RoutineCheckpoint = {
   version: 2; scope: string; sessionId: string; config: RoutineTimerConfig;
+  library?: { sourceId: string | null; notes: PersonalRoutineNote[]; persisted?: boolean }; registration?: RoutineRegistration; registeredEntryId?: string;
   elapsedMs: number; firstWorkAt: number | null; pausedMs: number; status: "run" | "summary";
 };
 type StorageReader = Pick<Storage, "getItem" | "removeItem">;
@@ -62,8 +65,24 @@ export function readRoutineCheckpoint(storage: StorageReader, scope: string): Ro
     if (typeof value.elapsedMs !== "number" || !Number.isFinite(value.elapsedMs) || value.elapsedMs < 0 || typeof value.pausedMs !== "number" || !Number.isFinite(value.pausedMs) || value.pausedMs < 0 || (value.firstWorkAt !== null && (typeof value.firstWorkAt !== "number" || !Number.isFinite(value.firstWorkAt))) || (value.status !== "run" && value.status !== "summary")) throw new Error("Invalid position");
     const total = createRoutineRun(value.config, 0).phases.reduce((n, phase) => n + phase.durationMs, 0);
     if (value.elapsedMs > total) throw new Error("Position outside routine");
-    // Only the v2 contract is restored; unknown properties (including notes) are discarded.
-    return { version: 2, scope, sessionId: value.sessionId, config: cleanConfig(value.config), elapsedMs: value.elapsedMs, pausedMs: value.pausedMs, firstWorkAt: value.firstWorkAt, status: value.status } as RoutineCheckpoint;
+    const extra: Pick<RoutineCheckpoint, "library" | "registration" | "registeredEntryId"> = {};
+    if (value.library !== undefined) {
+      if (!record(value.library)) throw new Error("Invalid personal session");
+      if (value.library.persisted !== undefined && typeof value.library.persisted !== "boolean") throw new Error("Invalid session persistence");
+      extra.library = { ...(value.library.persisted === undefined ? {} : { persisted: value.library.persisted }), sourceId: value.library.sourceId === null ? null : libraryId(value.library.sourceId), notes: personalNotes(value.library.notes, value.config) };
+    }
+    if (value.registration !== undefined) {
+      if (!extra.library || value.status !== "summary") throw new Error("Pending registration outside personal summary");
+      const r = value.registration;
+      if (!record(r) || r.sessionId !== value.sessionId || typeof r.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(r.date) || !Number.isSafeInteger(r.elapsedMs) || Number(r.elapsedMs) < 1 || Number(r.elapsedMs) > total || Number(r.elapsedMs) !== Math.round(value.elapsedMs) || (r.effort !== null && (!Number.isInteger(r.effort) || Number(r.effort) < 1 || Number(r.effort) > 10))) throw new Error("Invalid pending registration");
+      extra.registration = { sessionId: value.sessionId, date: diaryDate(r.date), elapsedMs: Number(r.elapsedMs), effort: r.effort as number | null };
+    }
+    if (value.registeredEntryId !== undefined) {
+      if (typeof value.registeredEntryId !== "string" || !/^[0-9a-f-]{36}$/i.test(value.registeredEntryId)) throw new Error("Invalid receipt");
+      extra.registeredEntryId = value.registeredEntryId;
+    }
+    // Only explicit v2 fields are restored. Notes outside the personal envelope are discarded.
+    return { version: 2, scope, ...extra, sessionId: value.sessionId, config: cleanConfig(value.config), elapsedMs: value.elapsedMs, pausedMs: value.pausedMs, firstWorkAt: value.firstWorkAt, status: value.status } as RoutineCheckpoint;
   } catch { clearRoutineRecovery(storage); return null; }
 }
 export function writeRoutineCheckpoint(storage: StorageWriter, checkpoint: RoutineCheckpoint): boolean {

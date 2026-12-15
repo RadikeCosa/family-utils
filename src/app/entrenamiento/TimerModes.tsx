@@ -33,6 +33,6 @@ export default function TimerModes(props: Props) {
   const router = useRouter();
   return <section className={styles.unifiedTimer} hidden={!props.active} aria-label="Temporizador">
     {!state.ready ? <div className={styles.timerLoading}><h2>Temporizador</h2><p role="status">{state.error || "Recuperando tu temporizador…"}</p>{state.error && <button type="button" onClick={() => void client.start()}>Reintentar recuperación</button>}</div> :
-      routine ? <RoutineTimer key={props.scope} scope={props.scope} active={props.active} onExit={() => setRoutine(false)} /> : <BlockTimer onRoutine={() => setRoutine(true)} {...props} client={client} active={props.active} onExit={() => router.push("/entrenamiento")} />}
+      routine ? <RoutineTimer key={props.scope} scope={props.scope} active={props.active} timeZone={props.timeZone} onSaved={props.onSaved} onUncertainChange={props.onUncertainChange} onExit={() => setRoutine(false)} /> : <BlockTimer onRoutine={() => setRoutine(true)} {...props} client={client} active={props.active} onExit={() => router.push("/entrenamiento")} />}
   </section>;
 }

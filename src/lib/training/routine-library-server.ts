@@ -1,0 +1,150 @@
+import { createHash } from "node:crypto";
+import type { PoolClient } from "pg";
+import { getPool } from "@/db";
+import { navigationKey } from "@/lib/navigation/storage";
+import { actorFor, activeActor, errorResponse, fail, readTrainingBody, response, trainingUnavailable } from "./server";
+import { trainingEnabled, trainingHiitEnabled, trainingDiaryEnabled, trainingRoutineLibraryEnabled } from "./config";
+import { identifier, integer, onlyKeys, todayInZone, TrainingValidationError } from "./rules";
+import { diaryDate, diaryContent } from "./diary";
+import { ROUTINE_EXERCISES, strengthRoutine } from "./routine-template";
+import { generateRoutinePhases } from "./routine-timer";
+import { libraryConfig, libraryExercise, libraryId, personalNotes, routineSelections, selectionKey, type PersonalRoutineNote, type RoutineRegistration } from "./routine-library";
+
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value && typeof value === "object") return `{${Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => `${JSON.stringify(key)}:${canonical(item)}`).join(",")}}`;
+  return JSON.stringify(value);
+}
+function hash(value: unknown) { return createHash("sha256").update(canonical(value)).digest("hex"); }
+async function state(tx: PoolClient, member: string, family: string) {
+  const routines = (await tx.query('SELECT id,config,version,deleted_at AS "deletedAt" FROM training_routine_library WHERE family_id=$1 ORDER BY updated_at DESC,id', [family])).rows;
+  const exercises = (await tx.query('SELECT id,exercise,version,deleted_at AS "deletedAt" FROM training_exercise_library WHERE family_id=$1 ORDER BY exercise->>\'name\',id', [family])).rows;
+  const notes = (await tx.query('SELECT routine_id AS "routineId",notes,version FROM training_routine_notes WHERE owner_member_id=$1 AND family_id=$2', [member, family])).rows;
+  const draft = (await tx.query('SELECT config,source_id AS "sourceId",version FROM training_routine_drafts WHERE owner_member_id=$1 AND family_id=$2', [member, family])).rows[0] ?? null;
+  // Recents never expose another member's frozen notes. Every session remains available by its own UUID.
+  const recent = (await tx.query('SELECT id,config,created_at AS "createdAt" FROM training_routine_sessions WHERE owner_member_id=$1 AND family_id=$2 ORDER BY created_at DESC,id DESC LIMIT 10', [member, family])).rows;
+  return { routines, exercises, notes, draft, recent };
+}
+export async function routineLibraryRequest(request: Request) {
+  if (!trainingEnabled() || !trainingHiitEnabled() || !trainingRoutineLibraryEnabled()) return trainingUnavailable();
+  let tx: PoolClient | undefined;
+  try {
+    const actor = await actorFor(request), scope = navigationKey(actor.familyId, actor.memberId);
+    if (request.headers.get("x-timer-scope") !== scope) fail(403, "NO_ACCESS", "El perfil cambió. Volvé a abrir el temporizador.");
+    const write = request.method === "POST", url = new URL(request.url);
+    if (url.search) throw new TrainingValidationError("Filtros no permitidos.");
+    if (write && request.headers.has("origin") && request.headers.get("origin") !== url.origin) fail(403, "NO_ACCESS", "Origen no permitido.");
+    const body = write ? await readTrainingBody(request) : null;
+    tx = await getPool().connect(); await tx.query(write ? "BEGIN" : "BEGIN ISOLATION LEVEL REPEATABLE READ"); await activeActor(tx, actor);
+    const family = actor.familyId, member = actor.memberId;
+    if (write && body?.action !== "session" && !trainingDiaryEnabled()) fail(503, "DIARY_READ_ONLY", "Modo de consulta: no se pueden guardar cambios.");
+    let item: unknown = null;
+    if (body) {
+      // One family lock gives deterministic ordering for library, notes, initial load and capacity races.
+      await tx.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [`training-routine-library:${family}`]);
+      const action = body.action;
+      if (action === "initialize") {
+        onlyKeys(body, ["action"]);
+        for (const exercise of ROUTINE_EXERCISES) await tx.query("INSERT INTO training_exercise_library(id,family_id,exercise,creation_hash) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING", [exercise.id, family, exercise, hash(exercise)]);
+        const config = strengthRoutine();
+        await tx.query("INSERT INTO training_routine_library(id,family_id,config,creation_hash) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING", [config.id, family, config, hash(config)]);
+      } else if (action === "saveRoutine" || action === "saveExercise") {
+        onlyKeys(body, ["action", "version", action === "saveRoutine" ? "config" : "exercise"]);
+        const routine = action === "saveRoutine", value = routine ? libraryConfig(body.config) : libraryExercise(body.exercise);
+        const version = integer(body.version, "Versión", 2147483646, 0), table = routine ? "training_routine_library" : "training_exercise_library", column = routine ? "config" : "exercise";
+        const old = (await tx.query(`SELECT version,deleted_at,creation_hash FROM ${table} WHERE id=$1 AND family_id=$2`, [value.id, family])).rows[0];
+        if (version === 0 && old?.creation_hash === hash(value)) { /* Idempotent retry never overwrites newer edits or restores deletion. */ }
+        else {
+          if (old && (old.version !== version || old.deleted_at)) fail(409, "VERSION_CONFLICT", "Cambió en otro dispositivo o fue eliminado. Conservamos tu copia.");
+          if (!old && version !== 0) fail(404, "NOT_FOUND", "No encontramos el original.");
+          if (!routine) {
+            const exercise = libraryExercise(body.exercise);
+            const alternatives = (await tx.query("SELECT id FROM training_exercise_library WHERE family_id=$1 AND id=ANY($2::text[]) AND deleted_at IS NULL", [family, exercise.alternativeIds])).rows;
+            if (alternatives.length !== exercise.alternativeIds.length) throw new TrainingValidationError("Las alternativas deben existir en el catálogo familiar activo.");
+          }
+          if (old) await tx.query(`UPDATE ${table} SET ${column}=$3,version=version+1,updated_at=clock_timestamp() WHERE id=$1 AND family_id=$2`, [value.id, family, value]);
+          else {
+            const count = Number((await tx.query(`SELECT count(*) FROM ${table} WHERE family_id=$1`, [family])).rows[0].count);
+            if (count >= (routine ? 100 : 500)) fail(409, "LIBRARY_LIMIT", "La biblioteca alcanzó su límite.");
+            await tx.query(`INSERT INTO ${table}(id,family_id,${column},creation_hash) VALUES($1,$2,$3,$4)`, [value.id, family, value, hash(value)]);
+          }
+        }
+      } else if (action === "copyRoutine") {
+        onlyKeys(body, ["action", "sourceId", "id", "version"]);
+        const id = libraryId(body.id), source = libraryId(body.sourceId), version = integer(body.version, "Versión", 2147483646);
+        const old = (await tx.query("SELECT config,version FROM training_routine_library WHERE id=$1 AND family_id=$2 AND deleted_at IS NULL", [source, family])).rows[0];
+        if (!old) fail(404, "NOT_FOUND", "No encontramos la rutina.");
+        if (old.version !== version) fail(409, "VERSION_CONFLICT", "La rutina cambió. Revisala antes de copiar.");
+        const config = { ...old.config, id, name: `Copia · ${old.config.name}`.slice(0, 120) };
+        if (id === source) throw new TrainingValidationError("La copia necesita otra identidad.");
+        const previous = (await tx.query("SELECT creation_hash FROM training_routine_library WHERE id=$1 AND family_id=$2", [id, family])).rows[0];
+        if (previous && previous.creation_hash !== hash(config)) fail(409, "VERSION_CONFLICT", "La identidad de copia ya existe.");
+        if (!previous) {
+          if (Number((await tx.query("SELECT count(*) FROM training_routine_library WHERE family_id=$1", [family])).rows[0].count) >= 100) fail(409, "LIBRARY_LIMIT", "La biblioteca alcanzó su límite.");
+          await tx.query("INSERT INTO training_routine_library(id,family_id,config,creation_hash) VALUES($1,$2,$3,$4)", [id, family, config, hash(config)]);
+        }
+        // Never copy notes, even for the same owner. IDs for selections remain stable within the new routine.
+      } else if (action === "delete" || action === "restore") {
+        onlyKeys(body, ["action", "kind", "id", "version"]);
+        if (body.kind !== "routine" && body.kind !== "exercise") throw new TrainingValidationError("Tipo inválido.");
+        const table = body.kind === "routine" ? "training_routine_library" : "training_exercise_library";
+        const result = await tx.query(`UPDATE ${table} SET deleted_at=${action === "delete" ? "clock_timestamp()" : "NULL"},version=version+1,updated_at=clock_timestamp() WHERE id=$1 AND family_id=$2 AND version=$3 RETURNING id`, [libraryId(body.id), family, integer(body.version, "Versión", 2147483646)]);
+        if (!result.rowCount) fail(409, "VERSION_CONFLICT", "El registro cambió. Actualizá la biblioteca.");
+      } else if (action === "notes") {
+        onlyKeys(body, ["action", "routineId", "version", "notes"]);
+        const id = libraryId(body.routineId), version = integer(body.version, "Versión", 2147483646, 0);
+        const routine = (await tx.query("SELECT config FROM training_routine_library WHERE id=$1 AND family_id=$2 AND deleted_at IS NULL", [id, family])).rows[0];
+        if (!routine) fail(404, "NOT_FOUND", "No encontramos la rutina.");
+        const notes = personalNotes(body.notes, routine.config);
+        const result = version === 0 ? await tx.query("INSERT INTO training_routine_notes(owner_member_id,family_id,routine_id,notes) VALUES($1,$2,$3,$4::jsonb) ON CONFLICT DO NOTHING RETURNING version", [member, family, id, JSON.stringify(notes)]) : await tx.query("UPDATE training_routine_notes SET notes=$4::jsonb,version=version+1 WHERE owner_member_id=$1 AND family_id=$2 AND routine_id=$3 AND version=$5 RETURNING version", [member, family, id, JSON.stringify(notes), version]);
+        if (!result.rowCount) fail(409, "VERSION_CONFLICT", "Tus notas cambiaron en otro dispositivo. Conservamos tu copia.");
+      } else if (action === "draft") {
+        onlyKeys(body, ["action", "config", "sourceId", "version"]);
+        const config = libraryConfig(body.config, false), source = body.sourceId === null ? null : libraryId(body.sourceId), version = integer(body.version, "Versión", 2147483646, 0);
+        const result = version === 0 ? await tx.query("INSERT INTO training_routine_drafts(owner_member_id,family_id,config,source_id) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING version", [member, family, config, source]) : await tx.query("UPDATE training_routine_drafts SET config=$3,source_id=$4,version=version+1 WHERE owner_member_id=$1 AND family_id=$2 AND version=$5 RETURNING version", [member, family, config, source, version]);
+        if (!result.rowCount) fail(409, "VERSION_CONFLICT", "Tu borrador cambió en otro dispositivo. Conservamos tu copia.");
+      } else if (action === "start") {
+        onlyKeys(body, ["action", "sessionId", "config", "sourceId"]);
+        const id = identifier(body.sessionId), config = libraryConfig(body.config), source = body.sourceId === null ? null : libraryId(body.sourceId), creationHash = hash({ config, source });
+        const previous = (await tx.query('SELECT config,notes,creation_hash,source_id AS "sourceId" FROM training_routine_sessions WHERE id=$1 AND owner_member_id=$2 AND family_id=$3', [id, member, family])).rows[0];
+        if (previous && previous.creation_hash !== creationHash) fail(409, "OPERATION_CONFLICT", "Este inicio ya contiene otra rutina.");
+        if (!previous) {
+          if (source && !(await tx.query("SELECT id FROM training_routine_library WHERE id=$1 AND family_id=$2 AND deleted_at IS NULL", [source, family])).rowCount) fail(404, "NOT_FOUND", "La rutina original fue eliminada.");
+          const storedNotes: PersonalRoutineNote[] = source ? (await tx.query("SELECT notes FROM training_routine_notes WHERE routine_id=$1 AND owner_member_id=$2 AND family_id=$3", [source, member, family])).rows[0]?.notes ?? [] : [];
+          const allowed = new Set(routineSelections(config).map(selectionKey)), notes = storedNotes.filter(note => allowed.has(selectionKey(note)));
+          await tx.query("INSERT INTO training_routine_sessions(id,family_id,owner_member_id,source_id,config,notes,creation_hash) VALUES($1,$2,$3,$4,$5,$6::jsonb,$7)", [id, family, member, source, config, JSON.stringify(notes), creationHash]);
+          item = { id, config, notes, sourceId: source, entryId: null };
+        } else item = { id, config: previous.config, notes: previous.notes, sourceId: previous.sourceId };
+      } else if (action === "session") {
+        onlyKeys(body, ["action", "sessionId"]);
+        // POST is intentionally read-only semantically but shares origin/scope protection.
+        item = (await tx.query('SELECT id,config,notes,source_id AS "sourceId",entry_id AS "entryId",registration FROM training_routine_sessions WHERE id=$1 AND owner_member_id=$2 AND family_id=$3', [identifier(body.sessionId), member, family])).rows[0];
+        if (!item) fail(404, "NOT_FOUND", "No encontramos tu sesión.");
+      } else if (action === "register") {
+        onlyKeys(body, ["action", "sessionId", "date", "elapsedMs", "effort"]);
+        const registration: RoutineRegistration = { sessionId: identifier(body.sessionId), date: diaryDate(body.date), elapsedMs: integer(body.elapsedMs, "Tiempo ejecutado", 14400000), effort: body.effort === null ? null : integer(body.effort, "Esfuerzo", 10) };
+        const session = (await tx.query("SELECT config,registration,entry_id FROM training_routine_sessions WHERE id=$1 AND owner_member_id=$2 AND family_id=$3 FOR UPDATE", [registration.sessionId, member, family])).rows[0];
+        if (!session) fail(404, "NOT_FOUND", "No encontramos tu sesión.");
+        if (session.registration) {
+          if (canonical(session.registration) !== canonical(registration)) fail(409, "OPERATION_CONFLICT", "La sesión ya fue registrada con otros datos.");
+          item = { entryId: session.entry_id, replayed: true };
+        } else {
+          if (registration.date > todayInZone(actor.familyTimeZone)) throw new TrainingValidationError("La fecha no puede ser posterior a hoy.");
+          if (!(await tx.query("SELECT transitioned_at FROM training_diary_state WHERE singleton=true")).rows[0]?.transitioned_at) fail(409, "DIARY_UNAVAILABLE", "El diario todavía no está habilitado.");
+          const phases = generateRoutinePhases(session.config), total = phases.reduce((sum, phase) => sum + phase.durationMs, 0);
+          if (registration.elapsedMs > total) throw new TrainingValidationError("El tiempo supera la rutina congelada.");
+          // Executed time excludes clock pauses. Never invent a contiguous wall-clock interval.
+          const result = diaryContent({ title: session.config.name, text: registration.elapsedMs === total ? "Rutina completa." : "Rutina parcial.", durationSeconds: Math.max(1, Math.round(registration.elapsedMs / 1000)), effort: registration.effort }, "training");
+          await tx.query("INSERT INTO training_diary_revisions(owner_member_id,family_id) VALUES($1,$2) ON CONFLICT DO NOTHING", [member, family]);
+          await tx.query("SELECT revision FROM training_diary_revisions WHERE owner_member_id=$1 FOR UPDATE", [member]);
+          const entryId = (await tx.query("INSERT INTO training_entries(family_id,owner_member_id,date,kind,result) VALUES($1,$2,$3,'training',$4) RETURNING id", [family, member, registration.date, result])).rows[0].id;
+          await tx.query("UPDATE training_routine_sessions SET registration=$4,entry_id=$5 WHERE id=$1 AND owner_member_id=$2 AND family_id=$3", [registration.sessionId, member, family, registration, entryId]);
+          item = { entryId, replayed: false };
+        }
+      } else throw new TrainingValidationError("Acción inválida.");
+    }
+    const result = await state(tx, member, family); await tx.query("COMMIT");
+    return response({ ...result, scope, writable: trainingDiaryEnabled(), item, today: todayInZone(actor.familyTimeZone) });
+  } catch (error) { if (tx) await tx.query("ROLLBACK"); return errorResponse(error); }
+  finally { tx?.release(); }
+}

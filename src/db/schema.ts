@@ -1363,3 +1363,28 @@ export const geographyOperations = pgTable("geography_operations", {
   foreignKey({ columns: [table.attemptId, table.familyId, table.ownerMemberId], foreignColumns: [geographyAttempts.id, geographyAttempts.familyId, geographyAttempts.ownerMemberId], name: "geography_operation_attempt_family_fk" }).onDelete("cascade"),
   uniqueIndex("geography_operation_owner_key_unique").on(table.familyId, table.ownerMemberId, table.operationId),
 ]);
+
+// V2 family library is separate from historical training_routines and personal v1 timers.
+export const trainingRoutineLibrary = pgTable("training_routine_library", {
+  id: text("id").notNull(), familyId: uuid("family_id").notNull().references(() => families.id),
+  config: jsonb("config").$type<import("@/lib/training/routine-timer").RoutineTimerConfig>().notNull(),
+  version: integer("version").notNull().default(1), creationHash: text("creation_hash").notNull(), deletedAt: timestamp("deleted_at", { withTimezone: true }), updatedAt: updatedAt(),
+}, t => [uniqueIndex("training_routine_library_identity").on(t.id, t.familyId), check("training_routine_library_version", sql`${t.version}>0`)]);
+export const trainingExerciseLibrary = pgTable("training_exercise_library", {
+  id: text("id").notNull(), familyId: uuid("family_id").notNull().references(() => families.id),
+  exercise: jsonb("exercise").$type<import("@/lib/training/routine-timer").TimerExercise>().notNull(),
+  version: integer("version").notNull().default(1), creationHash: text("creation_hash").notNull(), deletedAt: timestamp("deleted_at", { withTimezone: true }), updatedAt: updatedAt(),
+}, t => [uniqueIndex("training_exercise_library_identity").on(t.id, t.familyId), check("training_exercise_library_version", sql`${t.version}>0`)]);
+export const trainingRoutineNotes = pgTable("training_routine_notes", {
+  familyId: uuid("family_id").notNull(), ownerMemberId: uuid("owner_member_id").notNull(), routineId: text("routine_id").notNull(),
+  notes: jsonb("notes").$type<import("@/lib/training/routine-library").PersonalRoutineNote[]>().notNull(), version: integer("version").notNull().default(1),
+}, t => [uniqueIndex("training_routine_notes_identity").on(t.ownerMemberId, t.routineId, t.familyId), foreignKey({ columns: [t.ownerMemberId, t.familyId], foreignColumns: [members.id, members.familyId] }), foreignKey({ columns: [t.routineId, t.familyId], foreignColumns: [trainingRoutineLibrary.id, trainingRoutineLibrary.familyId] }), check("training_routine_notes_version", sql`${t.version}>0`)]);
+export const trainingRoutineDrafts = pgTable("training_routine_drafts", {
+  ownerMemberId: uuid("owner_member_id").primaryKey(), familyId: uuid("family_id").notNull(), config: jsonb("config").$type<import("@/lib/training/routine-timer").RoutineTimerConfig>().notNull(), sourceId: text("source_id"), version: integer("version").notNull().default(1),
+}, t => [foreignKey({ columns: [t.ownerMemberId, t.familyId], foreignColumns: [members.id, members.familyId] }), check("training_routine_drafts_version", sql`${t.version}>0`)]);
+export const trainingRoutineSessions = pgTable("training_routine_sessions", {
+  id: uuid("id").primaryKey(), familyId: uuid("family_id").notNull(), ownerMemberId: uuid("owner_member_id").notNull(), sourceId: text("source_id"),
+  config: jsonb("config").$type<import("@/lib/training/routine-timer").RoutineTimerConfig>().notNull(), notes: jsonb("notes").$type<import("@/lib/training/routine-library").PersonalRoutineNote[]>().notNull(),
+  creationHash: text("creation_hash").notNull(), registration: jsonb("registration").$type<import("@/lib/training/routine-library").RoutineRegistration>(),
+  entryId: uuid("entry_id"), createdAt: createdAt(),
+}, t => [foreignKey({ columns: [t.ownerMemberId, t.familyId], foreignColumns: [members.id, members.familyId] }), foreignKey({ columns: [t.sourceId, t.familyId], foreignColumns: [trainingRoutineLibrary.id, trainingRoutineLibrary.familyId] }), foreignKey({ columns: [t.entryId, t.ownerMemberId, t.familyId], foreignColumns: [trainingEntries.id, trainingEntries.ownerMemberId, trainingEntries.familyId] }).onDelete("restrict"), index("training_routine_sessions_recent").on(t.ownerMemberId, t.familyId, t.createdAt.desc())]);

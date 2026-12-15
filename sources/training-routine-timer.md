@@ -237,3 +237,97 @@ FAMILY_UTILS_TEST_DATABASE_URL=postgres://family:family@127.0.0.1:55432/champion
 
 Estas comprobaciones por dominio no equivalen a suite completa ni autorización
 productiva. El PR ejecutará CI y debe conservar su alcance y SHA como evidencia.
+
+### Entrega B — biblioteca y sesiones personales
+
+Implementación en preparación; todavía no publicada ni activada. La entrega A
+fue integrada por el PR #138. B conserva el reloj y los intervalos acordados;
+el editor de bloques, vueltas, alternativas y etapas sigue en C/D.
+
+`TRAINING_ROUTINE_LIBRARY_ENABLED` habilita el contrato nuevo solo después de
+aplicar `0079_training_routine_library.sql`. Con la bandera desactivada, A y v1
+siguen funcionando sin consultar las tablas nuevas. No activar solo en interfaz:
+el endpoint también exige Entrenamiento, temporizador y esta bandera. Las
+mutaciones además exigen Diario escribible y acceso familiar vigente.
+
+`GET /api/training/timer/v2` devuelve la biblioteca de la familia y exclusivamente
+las notas, borrador y diez sesiones recientes del integrante autenticado. Requiere
+`X-Timer-Scope`; no acepta filtros ni identificadores de propietario. `POST` usa
+el mismo scope, comprobación de origen, límite de 512 KiB y transacción. Acciones:
+
+- `initialize`: carga explícita con identidades estables y `ON CONFLICT DO NOTHING`;
+  no sobrescribe fichas, rutinas ni eliminaciones.
+- `saveRoutine`, `saveExercise`: creación con versión 0 o edición con versión actual;
+  conflicto 409 conserva la copia del cliente. El contrato familiar rechaza campos
+  de notas incluso dentro de las selecciones. Las fichas conservan sus alternativas
+  directas; editar catálogo no actualiza las copias ya guardadas.
+- `copyRoutine`: identidad nueva, copia solo configuración familiar. No duplica notas.
+- `delete`, `restore`: borrado lógico con control de versión, sin afectar sesiones.
+- `notes`: notas opcionales por integrante/rutina y dirección exacta de selección
+  (circuito, vuelta, bloque y ejercicio); versión propia para conflictos. Una nota
+  no puede apuntar a un ejercicio diferente. No se precargan valores desconocidos.
+- `draft`: borrador privado versionado, permite estructura incompleta no ejecutable;
+  el editor que lo consume corresponde a C. No admite notas dentro de configuración.
+- `start`: UUID idempotente; congela configuración y copia solamente notas actuales
+  del propietario que coincidan con las selecciones. Los recientes se derivan de
+  estas sesiones; no hay retención que elimine el recibo de registro.
+- `session`: consulta de una sesión por UUID, solo por su propietario, también en
+  modo consulta. Incluye sus notas congeladas y vínculo propio al Diario.
+- `register`: UUID de sesión + fecha civil + tiempo ejecutado en ms + esfuerzo
+  opcional. Inserta Diario y vincula la sesión en una transacción. Repetir exactamente
+  el envío confirma la misma anotación, incluso archivada; cambiar el contenido
+  devuelve 409. No usa `sourceRoutineId` histórico ni `/api/training/sessions`.
+
+El registro informa rutina completa/parcial y tiempo ejecutado sin pausas del
+reloj. No inventa un intervalo continuo de horarios. La configuración completa y
+notas se conservan en la sesión privada. Antes del envío, el cliente guarda el
+UUID y contenido exacto en su recuperación local; un fallo de red mantiene un
+estado pendiente y ofrece reintentar después de recargar, sin editar el contenido
+incierto ni repetir la rutina mientras el envío siga pendiente.
+
+La recuperación v2 acepta un sobre personal explícito, ligado al mismo scope
+verificado. El cierre de sesión/cambio de perfil lo elimina. Los campos personales
+no forman parte de `RoutineTimerConfig` ni se envían al guardar/copy familiar.
+Las sesiones A previas siguen recuperándose sin notas y sin registro nuevo.
+
+La pantalla de B permite cargar la biblioteca inicial, elegir y copiar rutinas,
+consultar recientes, crear/editar nombre e instrucciones de fichas, eliminar y
+restaurar, y guardar notas propias por selección. Las notas sin guardar bloquean
+el inicio. El inicio toma una instantánea de las notas guardadas, consultable en
+las instrucciones durante ejecución. Crear etapas, seleccionar reemplazos y
+editar tiempos/circuitos se mantiene para C/D.
+
+Verificación de B: pruebas de parser estricto y recuperación; integración con
+familias ficticias, administrador sin acceso a notas ajenas, conflictos concurrentes,
+sembrado que no restaura, sesiones congeladas, borrador privado y registro duplicado
+simultáneo/tras archivado. Navegador móvil/escritorio: notas, ejecución, recarga,
+respuesta perdida después de COMMIT, reintento único, CRUD de fichas, restauración,
+copia familiar, contraste y Axe. Reejecutar las regresiones de A/v1 y Diario.
+
+Publicación B pendiente de autorización específica: suite completa del candidato
+con main vigente, respaldo comprobado, migración aditiva 0079 por conexión directa,
+publicación del código y activación de `TRAINING_ROUTINE_LIBRARY_ENABLED=true`.
+Recuperación: desactivar esa bandera y volver al despliegue anterior conservando
+las tablas y datos nuevos; no ejecutar DROP ni revertir migraciones aplicadas.
+
+Comprobaciones locales de B (15/12/2026): 98 pruebas unitarias de Entrenamiento,
+8 de integración específicas y 38 regresiones de API (Diario, actividad, analítica
+v1) aprobadas sin omisiones. Se aprobaron 24 recorridos Chromium móvil/escritorio
+para A/B, incluyendo pérdida de respuesta, recuperación con notas y ejecución
+local en modo consulta. Axe detectó contraste heredado de la tarjeta clara y un
+estilo que alcanzaba la pantalla de ejecución; ambos se corrigieron y las
+regresiones de foco y catálogo aprobaron. WebKit queda a cargo de CI por la
+limitación local de `libxml2.so.2` ya documentada.
+
+Ensayo adicional: `pg_dump`/`pg_restore` 18 sobre dos bases locales sintéticas,
+comparando configuración congelada, nota personal y 70 hashes de migraciones.
+El build previo de A leyó Diario y leyó/escribió preferencias del temporizador v1
+contra el esquema expandido, sin alterar las filas de biblioteca v2. En modo de
+consulta B permite ejecutar con las notas propias guardadas en una sesión local,
+que no intenta persistir ni registrar en Diario.
+
+Revisión final B: 38 recorridos de convivencia (biblioteca, v1, Diario y Resumen)
+aprobados. Se añadió el caso de cuota agotada antes del envío: no llama al registro
+ni bloquea la fecha/descarte como operación incierta; aprobó en móvil y escritorio.
+El primer intento de esa prueba tenía un selector ambiguo con el anunciador de
+Next.js, que se acotó al temporizador. Los ocho casos de B aprobaron en Chromium.

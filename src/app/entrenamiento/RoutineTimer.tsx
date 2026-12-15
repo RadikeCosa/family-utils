@@ -6,24 +6,38 @@ import { strengthRoutine, SIDE_GUIDANCE } from "@/lib/training/routine-template"
 import { checkpointRoutine, clearRoutineRecovery, readRoutineCheckpoint, restoreRoutineRun, writeRoutineCheckpoint, type RoutineCheckpoint } from "@/lib/training/routine-recovery";
 import type { FocusPresentation } from "@/lib/training/focus-presentation";
 import { focusClock } from "@/lib/training/focus-presentation";
+import RoutineLibrary from "./RoutineLibrary";
+import { routineLibraryCall } from "@/lib/training/routine-library-client";
+import { personalNotes, routineSelections, selectionKey, type PersonalRoutineNote, type RoutineLibraryState, type RoutineRegistration } from "@/lib/training/routine-library";
+import { todayInZone } from "@/lib/training/rules";
+import { diaryRequest, type EntryResponse } from "@/lib/training/diary-client";
+import { diaryDate } from "@/lib/training/diary";
 import TimerFocus from "./TimerFocus";
 import styles from "./training.module.css";
 
 const INITIAL_ROUTINE = strengthRoutine();
-type Props = { scope: string; active: boolean; onExit: () => void };
-function focus(snapshot: RoutineSnapshot, phases: RoutinePhase[]): FocusPresentation {
+type Props = { scope: string; active: boolean; onExit: () => void; timeZone: string; onSaved: (entry: EntryResponse["item"]) => void; onUncertainChange: (uncertain: boolean) => void };
+function focus(snapshot: RoutineSnapshot, phases: RoutinePhase[], notes: PersonalRoutineNote[]): FocusPresentation {
   const phase = snapshot.phase, next = phases[snapshot.phaseIndex + 1];
+  const note = phase?.exerciseId ? notes.find(item => selectionKey(item) === selectionKey({ circuitId: phase.circuitId, roundId: phase.roundId, blockId: phase.blockId, exerciseId: phase.exerciseId! }))?.text : null;
   return {
     stage: phase?.section === "warmup" ? "warmup" : phase?.kind === "rest" ? "rest" : "work",
     phaseKey: String(snapshot.phaseIndex), paused: snapshot.paused, round: phase?.round ?? 1, rounds: phase?.rounds ?? 1, roundLabel: "Vuelta",
     contextLabel: phase ? phase.section === "circuit" ? `${phase.circuitName} · Vuelta ${phase.round} de ${phase.rounds}` : phase.circuitName : "Finalizado",
-    current: { name: phase?.movement ?? "Finalizado", group: phase?.name, side: phase?.side, description: phase?.description, instruction: phase?.instruction },
+    current: { name: phase?.movement ?? "Finalizado", group: phase?.name, side: phase?.side, description: phase?.description, instruction: [phase?.instruction, note ? `Nota personal: ${note}` : null].filter(Boolean).join(" · ") },
     next: next ? { name: next.movement ?? next.name, group: next.name, side: next.side } : null,
     remainingMs: snapshot.blockRemainingMs, elapsedMs: snapshot.elapsedMs, totalMs: snapshot.totalMs,
     phaseElapsedMs: snapshot.phaseElapsedMs, phaseDurationMs: phase?.durationMs ?? 1,
   };
 }
-export default function RoutineTimer({ scope, active, onExit }: Props) {
+export default function RoutineTimer({ scope, active, onExit, timeZone, onSaved, onUncertainChange }: Props) {
+  const [libraryEnabled, setLibraryEnabled] = useState(false), [writable, setWritable] = useState(false), [libraryState, setLibraryState] = useState<RoutineLibraryState | null>(null);
+  const [personalSnapshot, setPersonalSnapshot] = useState<RoutineCheckpoint["library"]>(undefined), [notesDirty, setNotesDirty] = useState(false);
+  const [selected, setSelected] = useState(INITIAL_ROUTINE), [sourceId, setSourceId] = useState<string | null>(INITIAL_ROUTINE.id);
+  const [date, setDate] = useState(() => todayInZone(timeZone)), [effort, setEffort] = useState("");
+  const [registered, setRegistered] = useState<string | null>(null), [hasPendingRegistration, setHasPendingRegistration] = useState(false);
+  const personal = useRef<RoutineCheckpoint["library"]>(undefined), registration = useRef<RoutineRegistration | undefined>(undefined), receipt = useRef<string | undefined>(undefined);
+  const startPending = useRef<{ id: string; config: RoutineTimerConfig; sourceId: string | null } | null>(null);
   const [phases, setPhases] = useState<RoutinePhase[]>([]);
   const [view, setView] = useState<"loading" | "setup" | "recover" | "run" | "summary" | "identity">("loading");
   const [snapshot, setSnapshot] = useState<RoutineSnapshot | null>(null), [error, setError] = useState("");
@@ -40,7 +54,7 @@ export default function RoutineTimer({ scope, active, onExit }: Props) {
   function save() {
     if (!run.current || !sessionId.current) return;
     try {
-      const stored = writeRoutineCheckpoint(localStorage, checkpointRoutine(scope, sessionId.current, config.current, run.current, status.current, performance.now()));
+      const stored = writeRoutineCheckpoint(localStorage, { ...checkpointRoutine(scope, sessionId.current, config.current, run.current, status.current, performance.now()), ...(personal.current ? { library: personal.current } : {}), ...(registration.current ? { registration: registration.current } : {}), ...(receipt.current ? { registeredEntryId: receipt.current } : {}) });
       if (!stored) setStorageNotice("No se pudo guardar la recuperación local. Si recargás, podrías perder esta sesión.");
     } catch { setStorageNotice("La recuperación local no está disponible. Si recargás, podrías perder esta sesión."); }
   }
@@ -52,7 +66,7 @@ export default function RoutineTimer({ scope, active, onExit }: Props) {
   }
   function invalidate() {
     ++currentGeneration.current; pause(); run.current = null; recovery.current = null; clearRoutineRecovery();
-    releaseLock.current?.(); releaseLock.current = null; setSnapshot(null); setView("identity");
+    releaseLock.current?.(); releaseLock.current = null; personal.current = undefined; setPersonalSnapshot(undefined); registration.current = undefined; receipt.current = undefined; setLibraryState(null); onUncertainChange(false); setRegistered(null); setSnapshot(null); setView("identity");
   }
   useEffect(() => { lifecycle.current = { pause, save, invalidate }; });
   useEffect(() => { soundEnabled.current = sound; }, [sound]);
@@ -65,6 +79,7 @@ export default function RoutineTimer({ scope, active, onExit }: Props) {
     const data = await response.json();
     if (!alive.current || generation !== currentGeneration.current) return false;
     if (data.scope !== scope) { lifecycle.current.invalidate(); return false; }
+    setLibraryEnabled(data.routineLibrary === true); setWritable(data.writable === true);
     return true;
   }
   useEffect(() => {
@@ -114,7 +129,7 @@ export default function RoutineTimer({ scope, active, onExit }: Props) {
       if (!clock || clock.paused) return;
       const next = tickRoutineRun(clock, performance.now(), Date.now()); setSnapshot(next); next.sounds.forEach(play);
       if (next.paused) { releaseWake(); save(); }
-      if (next.complete) { status.current = "summary"; releaseWake(); setView("summary"); save(); }
+      if (next.complete) { if (clock.firstWorkAt) setDate(todayInZone(timeZone, new Date(clock.firstWorkAt))); status.current = "summary"; releaseWake(); setView("summary"); save(); }
       const second = Math.floor(clock.elapsedMs / 1000);
       if (second !== lastSaved.current) { lastSaved.current = second; save(); }
     }, 100);
@@ -160,12 +175,34 @@ export default function RoutineTimer({ scope, active, onExit }: Props) {
       if (mode === "recover") {
         const saved = readRoutineCheckpoint(localStorage, scope);
         if (!saved || saved.sessionId !== recovery.current?.sessionId) throw new Error("La recuperación cambió en otra pestaña. Volvé a abrir la rutina.");
-        const restored = restoreRoutineRun(saved, performance.now()); run.current = restored.run; config.current = saved.config; sessionId.current = saved.sessionId; status.current = restored.run.complete ? "summary" : saved.status;
+        personal.current = saved.library; setPersonalSnapshot(saved.library); registration.current = saved.registration; receipt.current = saved.registeredEntryId;
+        setRegistered(saved.registeredEntryId ?? null); setHasPendingRegistration(!!saved.registration && !saved.registeredEntryId); onUncertainChange(!!saved.registration && !saved.registeredEntryId); if (saved.registration) { setDate(saved.registration.date); setEffort(saved.registration.effort?.toString() ?? ""); }
+        const restored = restoreRoutineRun(saved, performance.now()); run.current = restored.run; config.current = saved.config; setSelected(saved.config); setSourceId(saved.library?.sourceId ?? null); if (!saved.registration && saved.firstWorkAt) setDate(todayInZone(timeZone, new Date(saved.firstWorkAt))); sessionId.current = saved.sessionId; status.current = restored.run.complete ? "summary" : saved.status;
         setPhases(restored.run.phases as RoutinePhase[]); setSnapshot(restored.snapshot); setView(saved.status === "summary" || restored.run.complete ? "summary" : "run");
         save(); return;
       }
       if (mode === "new") {
-        config.current = strengthRoutine(); sessionId.current = crypto.randomUUID(); run.current = createRoutineRun(config.current, performance.now()); status.current = "run"; lastSaved.current = -1;
+        if (registration.current && !receipt.current) throw new Error("Hay un envío pendiente al diario. Reintentá antes de repetir la rutina.");
+        let frozen = libraryEnabled ? selected : strengthRoutine();
+        if (libraryEnabled) {
+          const currentLibrary = libraryState ?? await routineLibraryCall(scope);
+          if (!alive.current || generation !== currentGeneration.current) return;
+          setLibraryState(currentLibrary);
+          if (!currentLibrary.writable) {
+            const allowed = new Set(routineSelections(frozen).map(selectionKey));
+            personal.current = { sourceId, notes: currentLibrary.notes.find(item => item.routineId === sourceId)?.notes.filter(note => allowed.has(selectionKey(note))) ?? [], persisted: false };
+            setPersonalSnapshot(personal.current); sessionId.current = crypto.randomUUID();
+          } else {
+            startPending.current ??= { id: crypto.randomUUID(), config: frozen, sourceId };
+            const response = await routineLibraryCall(scope, { action: "start", sessionId: startPending.current.id, config: startPending.current.config, sourceId: startPending.current.sourceId });
+            if (!alive.current || generation !== currentGeneration.current) return;
+            const accepted = response.item as { id: string; config: RoutineTimerConfig; notes: PersonalRoutineNote[]; sourceId: string | null };
+            frozen = accepted.config; personal.current = { sourceId: accepted.sourceId, notes: personalNotes(accepted.notes, frozen) }; setPersonalSnapshot(personal.current); sessionId.current = accepted.id;
+            setLibraryState(response); startPending.current = null;
+          }
+        } else { personal.current = undefined; setPersonalSnapshot(undefined); sessionId.current = crypto.randomUUID(); }
+        registration.current = undefined; receipt.current = undefined; setRegistered(null); setHasPendingRegistration(false);
+        config.current = frozen; run.current = createRoutineRun(config.current, performance.now()); status.current = "run"; lastSaved.current = -1;
         setPhases(run.current.phases as RoutinePhase[]);
         const initial = tickRoutineRun(run.current, performance.now(), Date.now()); setSnapshot(initial); setView("run"); save();
         await readyAudio; initial.sounds.forEach(play);
@@ -182,6 +219,7 @@ export default function RoutineTimer({ scope, active, onExit }: Props) {
   function finish() {
     if (!run.current) return;
     setSnapshot(routineSnapshot(finishBlockRun(run.current, performance.now(), Date.now())));
+    if (run.current.firstWorkAt) setDate(todayInZone(timeZone, new Date(run.current.firstWorkAt)));
     status.current = "summary"; setView("summary"); releaseWake(); save();
   }
   async function discard() {
@@ -192,31 +230,58 @@ export default function RoutineTimer({ scope, active, onExit }: Props) {
       if (!releaseLock.current && (!await verifyIdentity() || !alive.current || generation !== currentGeneration.current || !await claimSession())) return;
       if (!alive.current || generation !== currentGeneration.current) { releaseLock.current?.(); releaseLock.current = null; return; }
       if (!window.confirm("¿Descartar la sesión y su recuperación local? No se registrará en el diario.")) return;
-      run.current = null; recovery.current = null; clearRoutineRecovery(); releaseWake(); releaseLock.current?.(); releaseLock.current = null;
+      run.current = null; recovery.current = null; personal.current = undefined; setPersonalSnapshot(undefined); registration.current = undefined; receipt.current = undefined; setRegistered(null); setHasPendingRegistration(false); onUncertainChange(false); clearRoutineRecovery(); releaseWake(); releaseLock.current?.(); releaseLock.current = null;
       setSnapshot(null); setView("setup");
     } catch (failure) { setError((failure as Error).message); }
     finally { pending.current = false; if (alive.current) setBusy(false); }
   }
+  async function register() {
+    if (pending.current || !run.current || !personal.current || personal.current.persisted === false) return;
+    pending.current = true; setBusy(true); setError(""); const generation = currentGeneration.current;
+    try {
+      if (!await verifyIdentity() || !alive.current || generation !== currentGeneration.current) return;
+      if (!registration.current && diaryDate(date) > todayInZone(timeZone)) throw new Error("La fecha no puede ser posterior a hoy.");
+      registration.current ??= { sessionId: sessionId.current, date, elapsedMs: Math.round(run.current.elapsedMs), effort: effort ? Number(effort) : null };
+      setHasPendingRegistration(true);
+      // Persist the exact payload before sending, including a stable UUID, date and elapsed time.
+      const stored = writeRoutineCheckpoint(localStorage, { ...checkpointRoutine(scope, sessionId.current, config.current, run.current, "summary", performance.now()), library: personal.current, registration: registration.current });
+      if (!stored) {
+        // Nothing was sent: do not trap the user in an uncertain operation that cannot be recovered.
+        registration.current = undefined; setHasPendingRegistration(false);
+        throw new Error("No se pudo conservar el envío pendiente. Habilitá el almacenamiento local antes de registrar.");
+      }
+      onUncertainChange(true);
+      const response = await routineLibraryCall(scope, { action: "register", ...registration.current });
+      if (!alive.current || generation !== currentGeneration.current) return;
+      const item = response.item as { entryId: string };
+      receipt.current = item.entryId; setRegistered(item.entryId); setHasPendingRegistration(false); onUncertainChange(false); save();
+      const entry = await diaryRequest<EntryResponse>(`entries/${item.entryId}`);
+      if (alive.current && generation === currentGeneration.current) onSaved(entry.item);
+    } catch (failure) { if (alive.current && generation === currentGeneration.current) setError((failure as Error).message); }
+    finally { pending.current = false; if (alive.current) setBusy(false); }
+  }
   const capability = [audioNotice, wakeNotice, storageNotice].filter(Boolean).join(" ");
-  return <div data-testid="routine-timer" data-focus-mode={view === "run" ? "true" : undefined}>
+  return <div className={view === "run" ? undefined : styles.routineLibraryScreen} data-testid="routine-timer" data-focus-mode={view === "run" ? "true" : undefined}>
     {error && <p role="alert" className={styles.error}>{error}</p>}
     {view === "identity" ? <p role="alert">El perfil cambió. Volvé a abrir Entrenamiento para continuar.</p> : view === "loading" ? <><p role="status">Verificando tu perfil…</p>{error && <button type="button" onClick={() => location.reload()}>Reintentar</button>}</> : view === "recover" ? <section className={styles.card} aria-label="Recuperar rutina">
       <h2 ref={title} tabIndex={-1}>Hay una sesión para recuperar</h2><p>Se recuperará en pausa, sin contar el tiempo fuera de la app.</p>
       <button type="button" disabled={busy} onClick={() => void begin("recover")}>Recuperar en pausa</button><button type="button" disabled={busy} onClick={() => void discard()}>Descartar sesión</button>
-    </section> : view === "run" && snapshot ? <TimerFocus model={focus(snapshot, phases)} unified sound={sound} capability={capability} onPause={pause} onResume={() => void begin("resume")} onSound={() => setSound(value => !value)} actions={[
-      { label: "Terminar y revisar", onClick: finish }, { label: "Descartar sesión", onClick: () => void discard(), destructive: true },
+    </section> : view === "run" && snapshot ? <TimerFocus model={focus(snapshot, phases, personalSnapshot?.notes ?? [])} unified sound={sound} capability={capability} onPause={pause} onResume={() => void begin("resume")} onSound={() => setSound(value => !value)} actions={[
+      { label: "Terminar y revisar", onClick: finish }, { label: "Descartar sesión", onClick: () => void discard(), destructive: true, disabled: hasPendingRegistration },
     ]} /> : view === "summary" && snapshot ? <section className={styles.sequenceSummary} aria-label="Resumen de rutina">
       <h2 ref={title} tabIndex={-1}>{snapshot.complete ? "Rutina completa" : "Rutina parcial"}</h2><p>Tiempo ejecutado: {focusClock(snapshot.workMs + snapshot.restMs)}</p>
-      <p>El registro en el diario todavía no está disponible para esta rutina.</p>
-      <button type="button" disabled={busy} onClick={() => void begin("new")}>Repetir rutina</button><button type="button" onClick={() => void discard()}>Descartar sesión</button>
+      {personalSnapshot && personalSnapshot.persisted !== false ? registered ? <p role="status">Registrada en tu diario.</p> : <><p>Se registrará el tiempo ejecutado, sin contar las pausas del reloj. La sesión conserva tus notas privadas.</p><label>Fecha del entrenamiento<input type="date" value={date} disabled={busy || hasPendingRegistration} onChange={e => setDate(e.target.value)} /></label><label>Esfuerzo (opcional)<select value={effort} disabled={busy || hasPendingRegistration} onChange={e => setEffort(e.target.value)}><option value="">Sin registrar</option>{Array.from({ length: 10 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}</select></label>{hasPendingRegistration && <p role="status">Envío pendiente: se reintentará con los mismos datos para evitar duplicados.</p>}<button type="button" disabled={busy || !libraryEnabled || !writable || snapshot.elapsedMs < 1} onClick={() => void register()}>{hasPendingRegistration ? "Reintentar registro" : "Registrar en mi diario"}</button></> : <p>Esta sesión se inició sin persistencia. El registro en el diario no está disponible.</p>}
+      <button type="button" disabled={busy || hasPendingRegistration} onClick={() => void begin("new")}>Repetir rutina</button><button type="button" disabled={busy || hasPendingRegistration} onClick={() => void discard()}>Descartar sesión</button>
     </section> : <section className={styles.card} aria-label="Rutina de fuerza">
-      <h2 ref={title} tabIndex={-1}>Rutina de fuerza — 80 minutos</h2><p>Entrada en calor de 5 minutos · 6 vueltas de 12 minutos · cierre de 3 minutos.</p>
+      <h2 ref={title} tabIndex={-1}>{libraryEnabled ? selected.name : INITIAL_ROUTINE.name}</h2><p>{libraryEnabled ? `${selected.circuits.length} circuito(s) · ${selected.circuits.map(c => `${c.rounds.length} vueltas`).join(" · ")}` : "Entrada en calor de 5 minutos · 6 vueltas de 12 minutos · cierre de 3 minutos."}</p>
       <p>Incluye el descanso de la última vuelta. No hay tiempo adicional entre bloques.</p><p>{SIDE_GUIDANCE}</p>
-      <p>La sesión se puede recuperar en pausa si recargás. Esta rutina todavía no permite registrar en el diario.</p>
-      <details><summary>Ver bloques y ejercicios</summary><ol>{INITIAL_ROUTINE.circuits[0].rounds.map((round, index) => <li key={round.id}><strong>Vuelta {index + 1}</strong><ul>{INITIAL_ROUTINE.circuits[0].blocks.map(block => <li key={block.id}>{block.name} · {focusClock(block.durationSeconds * 1000)}{round.selections[block.id] ? ` · ${round.selections[block.id].exercise.name}` : ""}</li>)}</ul></li>)}</ol></details>
-      <button type="button" className={styles.primary} disabled={busy || !active} onClick={() => void begin("new")}>Iniciar rutina de fuerza</button>
+      <p>La sesión se puede recuperar en pausa si recargás. {libraryEnabled ? "Al terminar podés registrar la sesión en tu diario." : "Esta rutina todavía no permite registrar en el diario."}</p>
+      <details><summary>Ver bloques y ejercicios</summary>{[selected.warmup, ...selected.circuits, selected.cooldown].filter(part => part !== null).map(part => <section key={part.id}><h3>{part.name}</h3><ol>{part.rounds.map((round, index) => <li key={round.id}><strong>Vuelta {index + 1}</strong><ul>{part.blocks.map(block => <li key={block.id}>{block.name} · {focusClock(block.durationSeconds * 1000)}{round.selections[block.id] ? ` · ${round.selections[block.id].exercise.name}` : ""}</li>)}</ul></li>)}</ol></section>)}</details>
+      {libraryEnabled && !writable && <p role="status">Modo de consulta: podés ejecutar la rutina con tus notas guardadas. Esta sesión será local y no se registrará en el diario.</p>}
+      {libraryEnabled && <fieldset className={styles.fields} disabled={busy}><RoutineLibrary scope={scope} selectedId={sourceId} onState={value => { setLibraryState(value); const saved = value.routines.find(item => item.id === sourceId && !item.deletedAt); if (saved) setSelected(saved.config); }} onDirty={setNotesDirty} onSelect={(value, id) => { setSelected(value); setSourceId(id || null); startPending.current = null; }} /></fieldset>}
+      <button type="button" className={styles.primary} disabled={busy || !active || notesDirty || (libraryEnabled && (!libraryState || (!!sourceId && !libraryState.routines.some(item => item.id === sourceId && !item.deletedAt))))} onClick={() => void begin("new")}>Iniciar rutina de fuerza</button>{notesDirty && <p role="status">Guardá tus notas antes de iniciar la rutina.</p>}
     </section>}
     {capability && view !== "run" && <p role="status">{capability}</p>}
-    {view !== "run" && view !== "identity" && <button type="button" disabled={busy} onClick={onExit}>Volver al temporizador</button>}
+    {view !== "run" && view !== "identity" && <button type="button" disabled={busy || hasPendingRegistration} onClick={() => { if (!notesDirty || window.confirm("¿Salir sin guardar tus notas?")) onExit(); }}>Volver al temporizador</button>}
   </div>;
 }
