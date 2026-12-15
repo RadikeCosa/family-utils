@@ -491,6 +491,13 @@
       "when": 1797337229586,
       "tag": "0079_training_routine_library",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1797366835492,
+      "tag": "0080_training_routine_editor",
+      "breakpoints": true
     }
   ]
 }

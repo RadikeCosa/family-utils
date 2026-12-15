@@ -47,8 +47,8 @@ Estos documentos son antecedentes de diseño o validaciones pendientes. No deben
 activar trabajo automáticamente ni sustituir un contrato posterior.
 
 - [Rediseño de Biblioteca](family-library-redesign.md).
-- [Temporizador de rutinas](training-routine-timer.md): plan A–D aprobado; plantilla fija,
-  motor multicircuito y recuperación local en A. Prueba real en teléfono pendiente.
+- [Temporizador de rutinas](training-routine-timer.md): plan A–D aprobado; ejecución y biblioteca
+  en A/B, editor de un circuito en preparación en C. Prueba real en teléfono pendiente.
 - [Temporizador único](training-timer-unification.md): maquetas aprobadas e implementación
   local por fases; ver estado de comprobaciones y pendientes antes de publicar.
 - [Validación de Biblioteca en iPhone](family-library-ios-validation.md).

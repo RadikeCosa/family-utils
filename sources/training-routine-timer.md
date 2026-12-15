@@ -240,8 +240,8 @@ productiva. El PR ejecutará CI y debe conservar su alcance y SHA como evidencia
 
 ### Entrega B — biblioteca y sesiones personales
 
-Implementación en preparación; todavía no publicada ni activada. La entrega A
-fue integrada por el PR #138. B conserva el reloj y los intervalos acordados;
+Registro de B: publicada y activada el 15/12/2026 por el [PR #140](https://github.com/RadikeCosa/family-utils/pull/140),
+tras la entrega A integrada por el PR #138. B conserva el reloj y los intervalos acordados;
 el editor de bloques, vueltas, alternativas y etapas sigue en C/D.
 
 `TRAINING_ROUTINE_LIBRARY_ENABLED` habilita el contrato nuevo solo después de
@@ -304,9 +304,11 @@ simultáneo/tras archivado. Navegador móvil/escritorio: notas, ejecución, reca
 respuesta perdida después de COMMIT, reintento único, CRUD de fichas, restauración,
 copia familiar, contraste y Axe. Reejecutar las regresiones de A/v1 y Diario.
 
-Publicación B pendiente de autorización específica: suite completa del candidato
-con main vigente, respaldo comprobado, migración aditiva 0079 por conexión directa,
+Publicación B autorizada explícitamente: suite completa del candidato con main
+vigente, respaldo comprobado, migración aditiva 0079 por conexión directa,
 publicación del código y activación de `TRAINING_ROUTINE_LIBRARY_ENABLED=true`.
+La evidencia de despliegue y smoke está en el PR #140; no acredita C/D ni la
+prueba física en teléfono.
 Recuperación: desactivar esa bandera y volver al despliegue anterior conservando
 las tablas y datos nuevos; no ejecutar DROP ni revertir migraciones aplicadas.
 
@@ -331,3 +333,98 @@ aprobados. Se añadió el caso de cuota agotada antes del envío: no llama al re
 ni bloquea la fecha/descarte como operación incierta; aprobó en móvil y escritorio.
 El primer intento de esa prueba tenía un selector ambiguo con el anunciador de
 Next.js, que se acotó al temporizador. Los ocho casos de B aprobaron en Chromium.
+
+### Entrega C — editor de un circuito
+
+Implementación en preparación, sin publicación ni activación acreditadas. Mantiene
+los ejercicios, instrucciones y tiempos de la plantilla inicial. El editor nuevo
+se muestra solo con `TRAINING_ROUTINE_EDITOR_ENABLED=true`; la biblioteca B y el
+motor siguen funcionando con esa bandera desactivada. La API conserva los controles
+servidor de identidad, familia, propietario y modo consulta de B.
+
+Permite crear una rutina, editar su nombre y el nombre del circuito, agregar,
+eliminar y ordenar bloques, editar tipo/duración y asignar ejercicios a cada vuelta.
+Las vueltas nuevas copian las selecciones de la última, con identidades nuevas;
+reducir vueltas o quitar asignaciones exige confirmación. Entrada en calor y cierre
+son opcionales, editables y de una sola vuelta. No ofrece agregar ni ordenar
+circuitos en C. Las rutinas multicircuito se pueden ejecutar y copiar completas,
+pero no abrir en este editor: nunca se recortan al guardar o recuperar.
+
+En selecciones existentes ofrece exclusivamente alternativas directas del ejercicio
+de esa vuelta. Las fichas nuevas se eligen del catálogo al asignar un bloque vacío.
+Las alternativas se administran en la ficha del catálogo; incorporarlas a una
+selección existente requiere «Actualizar esta ficha desde el catálogo». Esa acción
+confirma el reemplazo de instrucciones y etapas copiadas; conserva duración.
+Un reemplazo bilateral descarta las etapas/lados previos. No redistribuye segundos.
+El editor permite editar las etapas de la selección y aplicarlas a todas las
+vueltas con ese ejercicio dentro de la parte actual, sin modificar el catálogo.
+El cierre sigue usando su ficha independiente, sin etapas de bici de dos minutos.
+
+La validación muestra circuito, vuelta, bloque y ejercicio de cada error. Solo
+permite guardar rutinas válidas; el borrador puede conservar campos vacíos o etapas
+sin tiempo/indicación. El inicio sigue usando exclusivamente la rutina guardada y
+validada, sin leer un borrador incompleto. Las notas quedan fuera del editor y del
+payload familiar. Reordenar conserva identidades y notas existentes; copiar rutinas,
+crear vueltas o elegir otro ejercicio no transfiere notas personales.
+
+El autoguardado privado se serializa y conserva la última edición mientras hay
+una petición pendiente. La pérdida de una respuesta se confirma leyendo el borrador
+remoto y comparando contenido normalizado, independientemente del orden de JSONB.
+Un conflicto de borrador conserva la copia local y exige elegir explícitamente
+entre remoto y local. Al volver a biblioteca se confirma el borrador; un fallo
+ofrece reintentar o salir conservando solo la última copia confirmada.
+
+La migración aditiva `0080_training_routine_editor.sql` agrega `source_version` y
+`cleared_at` al borrador. La versión del original se conserva entre dispositivos y
+recargas, sin tomar silenciosamente una versión más nueva. Los borradores antiguos
+con versión desconocida solo pueden guardarse como nueva rutina. Guardar el original
+usa su versión base; si cambió, conserva el borrador y permite crear una copia.
+El guardado familiar con `draftVersion` limpia el borrador confirmado en la misma
+transacción. El descarte es lógico y los contadores no vuelven a uno: un dispositivo
+con un borrador viejo no puede sobrescribir otro recreado después de descartarlo.
+Las respuestas perdidas de un guardado familiar se confirman por identidad y
+contenido; no eliminan un borrador más nuevo creado mientras tanto.
+
+Extensiones compatibles del contrato B: `draft` admite `sourceVersion` nullable,
+`clearDraft` exige versión y `saveRoutine` puede llevar `draftVersion`. No cambian
+el contrato de sesiones/registro ni los vínculos históricos. El código B anterior
+ignora las columnas nuevas. Aplicar 0080 antes de desplegar C; para recuperar,
+desactivar la bandera del editor y volver al despliegue B, conservando datos.
+La carga inicial no edita ni restaura fichas eliminadas.
+
+Verificación específica del Diario solicitada por el usuario: crear y guardar una
+rutina desde el editor, ejecutar vueltas y partes únicas, terminar y registrar la
+fecha civil, esfuerzo opcional y tiempo realmente ejecutado. Comprobar la anotación
+en la pantalla actual del Diario, la configuración congelada en la sesión y su
+vínculo a esa entrada. Perder la respuesta después de COMMIT, recargar y reintentar
+el mismo UUID/contenido debe producir exactamente una entrada. No registrar pausas
+del reloj como ejercicio ni inventar horarios continuos. Probar además sesión
+parcial y conservar las regresiones de registro de los otros temporizadores.
+
+Verificación C: operaciones puras con identidades estables, reparto incompatible,
+alternativas por vuelta, bilateral sin lados heredados, aplicación de etapas sin
+mutación de catálogo, migración con borradores B existentes, conflicto de original
+tras recarga, copia nueva sin notas, respuestas perdidas de borrador/guardado,
+versiones monótonas después de descartar y multicircuito sin truncamiento. Navegador
+móvil/escritorio y WebKit, teclado, texto al 200%, controles móviles y Axe.
+La prueba física completa en teléfono/iPhone sigue siendo un pendiente separado.
+
+Comprobaciones locales de C (15/12/2026): 104 pruebas unitarias de Entrenamiento,
+25 pruebas de integración de editor/biblioteca/temporizador anterior y 38 recorridos
+Chromium móvil/escritorio de A/B/C aprobados, sin omisiones. La revisión final del
+editor incluye Axe también sobre el formulario de alternativas del catálogo.
+El recorrido completo del Diario verifica la rutina editada de ocho segundos,
+fecha y esfuerzo, contenido congelado y una única entrada tras recarga/reintento.
+
+Se ensayó 0080 con borradores B previos, preservando configuración, propietario,
+versión y notas; las columnas nuevas quedan null en los borradores antiguos.
+Respaldo/restauración local con PostgreSQL 18: 71 hashes, sesiones, notas y metadatos
+de borrador (incluido descarte y contador) conservados. Un build del código B
+`6a0d9805cf819719540570726da96daad6570ec6` leyó Diario y biblioteca v2 y leyó/escribió
+el temporizador v1 sobre el esquema ampliado, sin alterar la configuración familiar.
+La compatibilidad se comprobó con datos ficticios y dependencias locales, sin
+consultar ni restaurar producción como fixture. No se modificó el código B ni configuración global.
+
+Estas comprobaciones no sustituyen CI completo del candidato con main vigente.
+WebKit local conserva la limitación de libxml2 ya documentada; debe cubrirse en CI.
+Publicar C, aplicar 0080 y activar su bandera requiere autorización explícita nueva.

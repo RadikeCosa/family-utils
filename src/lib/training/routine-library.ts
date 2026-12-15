@@ -15,19 +15,19 @@ function list(value: unknown, max: number): unknown[] {
   if (!Array.isArray(value) || value.length > max) throw new TrainingValidationError("Lista inválida o demasiado larga.");
   return value;
 }
-export function exerciseStages(value: unknown): ExerciseStage[] {
+export function exerciseStages(value: unknown, complete = true): ExerciseStage[] {
   return list(value, 100).map(raw => {
     const stage = object(raw); onlyKeys(stage, ["durationSeconds", "instruction", "side", "rest"]);
     if (stage.side !== undefined && stage.side !== "Derecho" && stage.side !== "Izquierdo") throw new TrainingValidationError("Lado inválido.");
     if (stage.rest !== undefined && typeof stage.rest !== "boolean") throw new TrainingValidationError("Descanso inválido.");
-    return { durationSeconds: integer(stage.durationSeconds, "Segundos", 3600), instruction: libraryText(stage.instruction, "Indicación", 2000), ...(stage.side ? { side: stage.side as "Derecho" | "Izquierdo" } : {}), ...(stage.rest !== undefined ? { rest: stage.rest as boolean } : {}) };
+    return { durationSeconds: integer(stage.durationSeconds, "Segundos", 3600, complete ? 1 : 0), instruction: libraryText(stage.instruction, "Indicación", 2000, complete), ...(stage.side ? { side: stage.side as "Derecho" | "Izquierdo" } : {}), ...(stage.rest !== undefined ? { rest: stage.rest as boolean } : {}) };
   });
 }
-export function libraryExercise(raw: unknown): TimerExercise {
+export function libraryExercise(raw: unknown, complete = true): TimerExercise {
   const exercise = object(raw); onlyKeys(exercise, ["id", "name", "description", "stages", "alternativeIds"]);
   const id = libraryId(exercise.id), alternativeIds = list(exercise.alternativeIds, 100).map(libraryId);
   if (alternativeIds.includes(id) || new Set(alternativeIds).size !== alternativeIds.length) throw new TrainingValidationError("Alternativas duplicadas o al mismo ejercicio.");
-  return { id, name: libraryText(exercise.name, "Ejercicio"), description: libraryText(exercise.description, "Descripción", 2000), stages: exerciseStages(exercise.stages), alternativeIds };
+  return { id, name: libraryText(exercise.name, "Ejercicio", 120, complete), description: libraryText(exercise.description, "Descripción", 2000, complete), stages: exerciseStages(exercise.stages, complete), alternativeIds };
 }
 export function libraryConfig(raw: unknown, complete = true): RoutineTimerConfig {
   const config = object(raw); onlyKeys(config, ["schemaVersion", "id", "name", "warmup", "circuits", "cooldown"]);
@@ -44,7 +44,7 @@ export function libraryConfig(raw: unknown, complete = true): RoutineTimerConfig
       if (Object.keys(selections).length > 50) throw new TrainingValidationError("Demasiadas selecciones.");
       return { id: libraryId(round.id), selections: Object.fromEntries(Object.entries(selections).map(([id, raw]) => {
         libraryId(id); const selection = object(raw); onlyKeys(selection, ["exercise", "stages"]);
-        return [id, { exercise: libraryExercise(selection.exercise), stages: exerciseStages(selection.stages) }];
+        return [id, { exercise: libraryExercise(selection.exercise, complete), stages: exerciseStages(selection.stages, complete) }];
       })) };
     }) };
   }
@@ -70,5 +70,5 @@ export function personalNotes(value: unknown, config: RoutineTimerConfig): Perso
 }
 export type LibraryRoutine = { id: string; config: RoutineTimerConfig; version: number; deletedAt: string | null };
 export type LibraryExercise = { id: string; exercise: TimerExercise; version: number; deletedAt: string | null };
-export type RoutineLibraryState = { scope: string; writable: boolean; routines: LibraryRoutine[]; exercises: LibraryExercise[]; notes: { routineId: string; version: number; notes: PersonalRoutineNote[] }[]; draft: { config: RoutineTimerConfig; sourceId: string | null; version: number } | null; recent: { id: string; config: RoutineTimerConfig; createdAt: string }[] };
+export type RoutineLibraryState = { scope: string; writable: boolean; editorEnabled?: boolean; routines: LibraryRoutine[]; exercises: LibraryExercise[]; notes: { routineId: string; version: number; notes: PersonalRoutineNote[] }[]; draft: { config: RoutineTimerConfig; sourceId: string | null; sourceVersion?: number | null; version: number } | null; recent: { id: string; config: RoutineTimerConfig; createdAt: string }[] };
 export type RoutineRegistration = { sessionId: string; date: string; elapsedMs: number; effort: number | null };
