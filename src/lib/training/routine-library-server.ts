@@ -3,7 +3,7 @@ import type { PoolClient } from "pg";
 import { getPool } from "@/db";
 import { navigationKey } from "@/lib/navigation/storage";
 import { actorFor, activeActor, errorResponse, fail, readTrainingBody, response, trainingUnavailable } from "./server";
-import { trainingEnabled, trainingHiitEnabled, trainingDiaryEnabled, trainingRoutineLibraryEnabled } from "./config";
+import { trainingEnabled, trainingHiitEnabled, trainingDiaryEnabled, trainingRoutineLibraryEnabled, trainingRoutineEditorEnabled } from "./config";
 import { identifier, integer, onlyKeys, todayInZone, TrainingValidationError } from "./rules";
 import { diaryDate, diaryContent } from "./diary";
 import { ROUTINE_EXERCISES, strengthRoutine } from "./routine-template";
@@ -20,7 +20,7 @@ async function state(tx: PoolClient, member: string, family: string) {
   const routines = (await tx.query('SELECT id,config,version,deleted_at AS "deletedAt" FROM training_routine_library WHERE family_id=$1 ORDER BY updated_at DESC,id', [family])).rows;
   const exercises = (await tx.query('SELECT id,exercise,version,deleted_at AS "deletedAt" FROM training_exercise_library WHERE family_id=$1 ORDER BY exercise->>\'name\',id', [family])).rows;
   const notes = (await tx.query('SELECT routine_id AS "routineId",notes,version FROM training_routine_notes WHERE owner_member_id=$1 AND family_id=$2', [member, family])).rows;
-  const draft = (await tx.query('SELECT config,source_id AS "sourceId",version FROM training_routine_drafts WHERE owner_member_id=$1 AND family_id=$2', [member, family])).rows[0] ?? null;
+  const draft = (await tx.query('SELECT config,source_id AS "sourceId",source_version AS "sourceVersion",version FROM training_routine_drafts WHERE owner_member_id=$1 AND family_id=$2 AND cleared_at IS NULL', [member, family])).rows[0] ?? null;
   // Recents never expose another member's frozen notes. Every session remains available by its own UUID.
   const recent = (await tx.query('SELECT id,config,created_at AS "createdAt" FROM training_routine_sessions WHERE owner_member_id=$1 AND family_id=$2 ORDER BY created_at DESC,id DESC LIMIT 10', [member, family])).rows;
   return { routines, exercises, notes, draft, recent };
@@ -49,7 +49,12 @@ export async function routineLibraryRequest(request: Request) {
         const config = strengthRoutine();
         await tx.query("INSERT INTO training_routine_library(id,family_id,config,creation_hash) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING", [config.id, family, config, hash(config)]);
       } else if (action === "saveRoutine" || action === "saveExercise") {
-        onlyKeys(body, ["action", "version", action === "saveRoutine" ? "config" : "exercise"]);
+        onlyKeys(body, ["action", "version", ...(action === "saveRoutine" ? ["config", "draftVersion"] : ["exercise"])]);
+        if (body.draftVersion !== undefined) {
+          const draftVersion = integer(body.draftVersion, "Versión del borrador", 2147483646);
+          const ownedDraft = (await tx.query("SELECT version FROM training_routine_drafts WHERE owner_member_id=$1 AND family_id=$2 AND cleared_at IS NULL", [member, family])).rows[0];
+          if (ownedDraft?.version !== draftVersion) fail(409, "DRAFT_CONFLICT", "El borrador cambió en otro dispositivo. Conservamos tu copia.");
+        }
         const routine = action === "saveRoutine", value = routine ? libraryConfig(body.config) : libraryExercise(body.exercise);
         const version = integer(body.version, "Versión", 2147483646, 0), table = routine ? "training_routine_library" : "training_exercise_library", column = routine ? "config" : "exercise";
         const old = (await tx.query(`SELECT version,deleted_at,creation_hash FROM ${table} WHERE id=$1 AND family_id=$2`, [value.id, family])).rows[0];
@@ -69,6 +74,7 @@ export async function routineLibraryRequest(request: Request) {
             await tx.query(`INSERT INTO ${table}(id,family_id,${column},creation_hash) VALUES($1,$2,$3,$4)`, [value.id, family, value, hash(value)]);
           }
         }
+        if (body.draftVersion !== undefined) await tx.query("UPDATE training_routine_drafts SET cleared_at=clock_timestamp(),version=version+1 WHERE owner_member_id=$1 AND family_id=$2 AND version=$3 AND cleared_at IS NULL", [member, family, body.draftVersion]);
       } else if (action === "copyRoutine") {
         onlyKeys(body, ["action", "sourceId", "id", "version"]);
         const id = libraryId(body.id), source = libraryId(body.sourceId), version = integer(body.version, "Versión", 2147483646);
@@ -99,10 +105,18 @@ export async function routineLibraryRequest(request: Request) {
         const result = version === 0 ? await tx.query("INSERT INTO training_routine_notes(owner_member_id,family_id,routine_id,notes) VALUES($1,$2,$3,$4::jsonb) ON CONFLICT DO NOTHING RETURNING version", [member, family, id, JSON.stringify(notes)]) : await tx.query("UPDATE training_routine_notes SET notes=$4::jsonb,version=version+1 WHERE owner_member_id=$1 AND family_id=$2 AND routine_id=$3 AND version=$5 RETURNING version", [member, family, id, JSON.stringify(notes), version]);
         if (!result.rowCount) fail(409, "VERSION_CONFLICT", "Tus notas cambiaron en otro dispositivo. Conservamos tu copia.");
       } else if (action === "draft") {
-        onlyKeys(body, ["action", "config", "sourceId", "version"]);
+        onlyKeys(body, ["action", "config", "sourceId", "sourceVersion", "version"]);
         const config = libraryConfig(body.config, false), source = body.sourceId === null ? null : libraryId(body.sourceId), version = integer(body.version, "Versión", 2147483646, 0);
-        const result = version === 0 ? await tx.query("INSERT INTO training_routine_drafts(owner_member_id,family_id,config,source_id) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING version", [member, family, config, source]) : await tx.query("UPDATE training_routine_drafts SET config=$3,source_id=$4,version=version+1 WHERE owner_member_id=$1 AND family_id=$2 AND version=$5 RETURNING version", [member, family, config, source, version]);
+        const sourceVersion = body.sourceVersion == null ? null : integer(body.sourceVersion, "Versión del original", 2147483646);
+        if (source === null && sourceVersion !== null) throw new TrainingValidationError("Un borrador nuevo no tiene versión de original.");
+        const result = version === 0 ? await tx.query("INSERT INTO training_routine_drafts(owner_member_id,family_id,config,source_id,source_version) VALUES($1,$2,$3,$4,$5) ON CONFLICT(owner_member_id) DO UPDATE SET config=EXCLUDED.config,source_id=EXCLUDED.source_id,source_version=EXCLUDED.source_version,cleared_at=NULL,version=training_routine_drafts.version+1 WHERE training_routine_drafts.family_id=$2 AND training_routine_drafts.cleared_at IS NOT NULL RETURNING version", [member, family, config, source, sourceVersion]) : await tx.query("UPDATE training_routine_drafts SET config=$3,source_id=$4,source_version=$6,version=version+1 WHERE owner_member_id=$1 AND family_id=$2 AND version=$5 AND cleared_at IS NULL RETURNING version", [member, family, config, source, version, sourceVersion]);
         if (!result.rowCount) fail(409, "VERSION_CONFLICT", "Tu borrador cambió en otro dispositivo. Conservamos tu copia.");
+      } else if (action === "clearDraft") {
+        onlyKeys(body, ["action", "version"]);
+        const version = integer(body.version, "Versión", 2147483646);
+        const current = (await tx.query("SELECT version,cleared_at FROM training_routine_drafts WHERE owner_member_id=$1 AND family_id=$2", [member, family])).rows[0];
+        if (current && !current.cleared_at && current.version !== version) fail(409, "DRAFT_CONFLICT", "El borrador cambió en otro dispositivo.");
+        await tx.query("UPDATE training_routine_drafts SET cleared_at=clock_timestamp(),version=version+1 WHERE owner_member_id=$1 AND family_id=$2 AND version=$3 AND cleared_at IS NULL", [member, family, version]);
       } else if (action === "start") {
         onlyKeys(body, ["action", "sessionId", "config", "sourceId"]);
         const id = identifier(body.sessionId), config = libraryConfig(body.config), source = body.sourceId === null ? null : libraryId(body.sourceId), creationHash = hash({ config, source });
@@ -144,7 +158,7 @@ export async function routineLibraryRequest(request: Request) {
       } else throw new TrainingValidationError("Acción inválida.");
     }
     const result = await state(tx, member, family); await tx.query("COMMIT");
-    return response({ ...result, scope, writable: trainingDiaryEnabled(), item, today: todayInZone(actor.familyTimeZone) });
+    return response({ ...result, scope, writable: trainingDiaryEnabled(), editorEnabled: trainingRoutineEditorEnabled(), item, today: todayInZone(actor.familyTimeZone) });
   } catch (error) { if (tx) await tx.query("ROLLBACK"); return errorResponse(error); }
   finally { tx?.release(); }
 }

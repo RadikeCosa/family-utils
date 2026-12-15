@@ -249,3 +249,4 @@
 .unifiedTimer .routineLibraryScreen :is(textarea,select):focus-visible { outline:3px solid #b8e6b3; outline-offset:3px; }
 .unifiedTimer .routineLibraryScreen .error { color:var(--timer-error); background:#39251f; }
 .unifiedTimer .routineLibraryScreen label { color:var(--timer-ink); }
+.unifiedTimer .routineLibraryScreen :is(fieldset,legend) { color:var(--timer-ink); }

@@ -1,0 +1,16 @@
+.editor { display:grid; gap:16px; min-width:0; overflow-wrap:anywhere; }
+.editor h3, .editor h4 { margin:0; }
+.panel { min-width:0; border:1px solid var(--timer-line); border-radius:12px; padding:16px; margin:12px 0; }
+.panel legend { padding-inline:6px; font-weight:700; }
+.row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.actions { display:flex; flex-wrap:wrap; gap:8px; margin-block:12px; }
+.list { list-style:none; padding:0; display:grid; gap:8px; }
+.list li { border:1px solid var(--timer-line); border-radius:12px; padding:8px; }
+.check { display:flex!important; flex-direction:row!important; align-items:center; gap:10px; }
+.status { min-height:24px; }
+.errors { border:1px solid #dcaba1; background:#39251f; padding:16px; border-radius:12px; color:#ffd1cb; }
+.errors ul { max-height:240px; overflow:auto; padding-inline-start:24px; }
+.editor :is(input,select,textarea) { box-sizing:border-box; max-width:100%; }
+.editor :is(button,input,select,textarea):focus-visible { outline:3px solid #b8e6b3; outline-offset:3px; }
+@media(max-width:600px) { .row { grid-template-columns:minmax(0,1fr); } .panel { padding:12px; } }
+.editor .panel > legend { color:var(--timer-ink); }

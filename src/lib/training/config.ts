@@ -9,3 +9,5 @@ export function trainingActivityFormEnabled() { return trainingDiaryEnabled() &&
 export function trainingHiitEnabled() { return process.env.TRAINING_HIIT_ENABLED === "true"; }
 // Enable only after the additive v2 library migration and verification.
 export function trainingRoutineLibraryEnabled() { return process.env.TRAINING_ROUTINE_LIBRARY_ENABLED === "true"; }
+
+export function trainingRoutineEditorEnabled() { return process.env.TRAINING_ROUTINE_EDITOR_ENABLED === "true"; }
