@@ -25,7 +25,7 @@ export async function trainingRequest(path: string, init?: RequestInit) {
   if (!result.ok) throw Object.assign(new Error(body.error ?? "No se pudo completar la operación."), { code: body.code, status: result.status });
   return body;
 }
-export default function TrainingEditor({ target, today, optionalMetrics, draftScope, templateMode = false, onClose, onSaved }: { target: EditorTarget; today: string; optionalMetrics: boolean; draftScope?: string; templateMode?: boolean; onClose: () => void; onSaved: () => void }) {
+export default function TrainingEditor({ target, today, optionalMetrics, draftScope, onClose, onSaved }: { target: EditorTarget; today: string; optionalMetrics: boolean; draftScope?: string; onClose: () => void; onSaved: () => void }) {
   const existing = target.kind === "sessions" ? target.session : target.duplicate ? undefined : target.routine;
   const source = target.kind === "sessions" ? target.session ?? target.routine : target.routine;
   const session = target.kind === "sessions" ? target.session : undefined;
@@ -90,8 +90,7 @@ export default function TrainingEditor({ target, today, optionalMetrics, draftSc
     } catch (error) { setError((error as Error).message); }
     finally { setBusy(false); }
   }
-  const routineNoun = templateMode ? "plantilla" : "rutina";
-  const title = isSession ? session ? "Corregir entrenamiento" : "Registrar entrenamiento" : target.duplicate ? `Duplicar ${routineNoun}` : existing ? `Editar ${routineNoun}` : `Nueva ${routineNoun}`;
+  const title = isSession ? session ? "Corregir entrenamiento" : "Registrar entrenamiento" : target.duplicate ? "Duplicar rutina" : existing ? "Editar rutina" : "Nueva rutina";
   return <section className={styles.editor} aria-labelledby="editor-title">
     <h2 id="editor-title" ref={heading} tabIndex={-1}>{title}</h2>
     <p className={styles.muted}>{isSession ? "Registrá esta rutina y ajustá la copia si hiciste algo distinto. La rutina original se conserva." : "Armá tus bloques. Las cantidades de cada ejercicio se repiten en todas las vueltas del bloque."}</p>
@@ -123,7 +122,7 @@ export default function TrainingEditor({ target, today, optionalMetrics, draftSc
         <BlockFields value={blocks.map(block => ({ name: block.name, rounds: Number(block.rounds), exercises: block.exercises.map(exercise => exercise.mode === "time" ? { name: exercise.name, mode: "time" as const, seconds: Number(exercise.amount) } : { name: exercise.name, mode: "repetitions" as const, repetitions: Number(exercise.amount) }) }))} onChange={next => setBlocks(draftBlocks(next))} />
         </>}
       </fieldset>
-      <div className={styles.saveBar}><button className={styles.primary} type="submit" disabled={busy}>{busy ? "Guardando…" : uncertain ? "Reintentar guardado" : isSession ? "Guardar entrenamiento" : `Guardar ${routineNoun}`}</button><button type="button" disabled={busy} onClick={() => setConfirm("close")}>Cancelar</button></div>
+      <div className={styles.saveBar}><button className={styles.primary} type="submit" disabled={busy}>{busy ? "Guardando…" : uncertain ? "Reintentar guardado" : isSession ? "Guardar entrenamiento" : "Guardar rutina"}</button><button type="button" disabled={busy} onClick={() => setConfirm("close")}>Cancelar</button></div>
     </form>
   </section>;
 }

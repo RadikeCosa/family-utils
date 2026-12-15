@@ -69,8 +69,21 @@ versión actual o descartarlo explícitamente.
 Reprogramar mantiene identidad, incrementa versión y audita fechas; solo hacia
 hoy/futuro sin resultado. Plan futuro exige reprogramación antes de registrar
 resultado. Corregir resultado conserva plan. Copia muestra origen/vista previa y
-siempre produce un plan nuevo. Plantillas se copian al contenido editado; archivar
-una plantilla no modifica entradas; FK compuesta con ON DELETE RESTRICT.
+siempre produce un plan nuevo. Las rutinas y su FK compuesta con ON DELETE RESTRICT
+se conservan; editar una entrada vinculada conserva `sourceRoutineId`.
+
+## Interfaz de rutinas retirada
+
+Después de la transición, el Diario ya no ofrece una sección/gestor de Plantillas
+ni un selector de rutinas al planificar o registrar actividad. Un enlace antiguo
+con `seccion=plantillas` se normaliza a la vista Diario. Los registros, rutinas,
+vínculos y endpoints no se borran. `/api/training/routines` permanece disponible,
+aunque el Diario nuevo no lo usa. Hay una diferencia heredada para
+`/api/training/sessions`: desde la transición sus lecturas y escrituras responden
+`CLIENT_UPDATE_REQUIRED` (409), según el contrato de convivencia; los registros
+creados antes por esa API quedan disponibles y editables en el Diario. Mantener
+esta respuesta es necesario para dirigir al cliente viejo a la fuente actual.
+Antes de la transición sigue disponible la pantalla antigua como compatibilidad.
 
 ## Convivencia y transición
 
@@ -238,11 +251,11 @@ no pueden finalizar después de ahora. Donde haya totales deben sumar sesiones,
 sin unir intervalos, bajo «Tiempo acumulado de sesiones». Actualmente el resumen
 semanal solo contiene conteos; no hay totales ni exportaciones de duración.
 
-Inventario de accesos verificado: /entrenamiento, fecha/detalle explícitos,
-navegación unificada Diario/Plantillas, acciones del día, detalle de plan,
-estado vacío (remite a acciones del día), «Usar plantilla» en rutinas y recuperación
-del formulario temporal. Todos desembocan en DiaryEditor tras la transición;
-TrainingEditor queda para gestión de rutinas y sesiones previas a la transición.
+Inventario de accesos: /entrenamiento, fecha/detalle explícitos, navegación
+unificada Diario/Resumen, acciones del día, detalle de plan, estado vacío y
+recuperación del formulario temporal. Los registros de sesiones heredadas
+desembocan en DiaryEditor tras la transición; TrainingEditor y la gestión de
+rutinas quedan para la presentación previa a la transición.
 
 Orden de entrega: migración 0068 y versión compatible con la nueva bandera apagada;
 ensayos aislados; habilitar variable y redesplegar. Reversión funcional: apagar
@@ -585,6 +598,22 @@ GET `/api/training/analytics?period=4-semanas|semana|mes|todo`, contrato 3,
 privado del integrante autenticado, incluidos administradores. No admite identidad
 del cliente. Respuestas y errores `private, no-store`, `Vary: Cookie`.
 
+La respuesta agrega `streaks: { currentWeeks: number, longestWeeks: number }`,
+contando semanas lunes–domingo con actividad en al menos una fecha distinta.
+`currentWeeks` cuenta semanas consecutivas hacia atrás desde la última semana
+activa y vale cero si esta fue anterior a la semana pasada; así sigue vigente si
+la última actividad fue esta semana o la anterior. `longestWeeks` abarca todo el
+historial. `bestWeek` es `{ start: string, end: string, activeDays: number }` o
+`null` sin historial, se calcula sobre todo el historial sin depender del período
+y desempata a favor de la semana más reciente. Las fechas son civiles `YYYY-MM-DD`.
+
+`series.scale` agrega máximos por barra para la serie completa:
+`{ maxActiveDays: number, maxSessions: number, maxDurationSeconds: number | null }`.
+Usa la misma granularidad semanal o mensual que las barras;
+`maxDurationSeconds` es `null` si no hay duración registrada. Estos campos se
+calculan con agregados SQL y no cambian el contrato ni la presentación de la
+pantalla existente.
+
 Cuatro semanas abarca hoy y 27 días anteriores y compara con los 28 previos.
 Semana compara lunes–hoy con los mismos días anteriores. Mes compara 1–hoy con
 el mismo rango del mes anterior, recortado al último día si es más corto y
@@ -597,14 +626,17 @@ sintéticos locales. Publicación y evidencia se registran por SHA en los PRs.
 
 ### Evolución, calendario y detalles del Resumen
 
-La API admite `month=YYYY-MM` y `seriesPage=0..300`, sin identidad del cliente.
+La API admite `month=YYYY-MM` y `seriesPage=0..601`, sin identidad del cliente.
 Devuelve agregados semanales (hasta 182 días) o mensuales (Todo más largo),
-con fechas efectivas y marcas de tramo parcial. Páginas de 12 meses, sin truncado
-silencioso; cada respuesta incluye página y total de páginas y mantiene los totales
-del período completo. El calendario devuelve un mes, máximo 42 celdas; fechas fuera
+con fechas efectivas y marcas de tramo parcial. Cada página contiene hasta seis
+barras, semanales o mensuales, y la página cero es la más reciente. La escala común
+se calcula por barra para todo el período; cada respuesta incluye página y total
+de páginas y mantiene los totales del período completo. La navegación del resumen
+conserva `medidaSerie=dias|sesiones|tiempo`; sin parámetro abre en Días. El calendario
+devuelve un mes, máximo 42 celdas; fechas fuera
 del período o posteriores a hoy no se pueden abrir. No devuelve textos ni bloques.
 
-`mes`, `periodo` y `paginaSerie` se conservan al abrir un día y al regresar desde
+`mes`, `periodo`, `paginaSerie` y `medidaSerie` se conservan al abrir un día y al regresar desde
 Diario mediante Atrás, la pestaña, el menú unificado o Volver al resumen. Un cambio
 de período restablece mes/página. Mes válido fuera del rango vuelve al último mes;
 página válida excedida se recorta a la última disponible. Valores malformados de

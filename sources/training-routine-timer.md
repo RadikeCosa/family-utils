@@ -8,7 +8,7 @@ productivas requieren autorización explícita posterior. No usar datos producti
 como fixtures ni modificar el estado de otras entregas.
 
 La biblioteca nueva pertenece a Temporizador. No recuperar el gestor antiguo de
-Plantillas retirado por el PR #137 ni reutilizar `training_routines` como biblioteca
+Plantillas retirado por el PR #139 ni reutilizar `training_routines` como biblioteca
 familiar. Conservar los registros y vínculos históricos y el temporizador v1.
 
 ## Modelo y contrato v2
@@ -127,8 +127,8 @@ iniciar una segunda ejecución insegura. Validar esta capacidad en el iPhone rea
 
 - **A:** modelo/motor multicircuito, plantilla fija en código y ejecución recuperable;
   sin endpoint nuevo, migraciones o tablas nuevas. Integrar entrada desde el editor
-  anterior. No registra en Diario. Probar en Preview un entrenamiento completo en
-  teléfono, incluido iPhone, antes de dar A por validada.
+  anterior. No registra en Diario. La Preview fue descartada por el usuario el
+  14/12/2026; la prueba real en teléfono/iPhone queda posterior a publicación.
 - **B:** `/api/training/timer/v2`, persistencia familiar, notas personales, sesiones,
   recientes/borradores privados, borrado/restauración y Diario actual. Migraciones
   aditivas, aislamiento por familia y propietario, versiones y recuperación ensayada.
@@ -146,10 +146,11 @@ resumen parcial, perfil distinto, doble pestaña, errores de capacidades y almac
 Verificar teclado, foco, texto 200%, controles visibles, Axe, Chromium y WebKit.
 No anunciar cada segundo. Conservar cobertura del temporizador v1 y del Diario.
 
-### Validación manual de Preview (pendiente)
+### Validación manual en teléfono (pendiente posterior a publicación)
 
-Registrar SHA, URL Preview, teléfono, versión iOS/navegador y modo Safari/PWA.
-Con un perfil de prueba aislado, realizar la rutina completa sin acelerar el reloj:
+El usuario pidió publicar A directamente, sin Preview. Registrar SHA, URL,
+teléfono, versión iOS/navegador y modo Safari/PWA. Realizar la rutina completa
+sin acelerar el reloj, sin usar datos productivos como fixtures automatizados:
 
 1. Iniciar mediante toque y confirmar pitidos y pantalla encendida; si la capacidad
    es rechazada, verificar el aviso y que se puede pausar.
@@ -197,12 +198,31 @@ los casos y seis no se ejecutaron. No se presenta como cobertura aprobada; debe
 verificarse en CI Ubuntu 24.04. El primer intento Chromium detectó falta de acceso
 por teclado a instrucciones desplazables; se corrigió y Axe aprobó el caso final.
 
-Preview pendiente: la rama Git nueva no tiene variables asociadas en Vercel.
-La rama Neon antigua `family-utils-preview` no es un fixture vacío y carece del
-esquema actual de entrenamiento; no se escribió ni migró. Se solicitó autorización
-para un entorno nuevo aislado solo esquema, limitado a 0,25 CU, con datos ficticios.
-No se han creado ramas Neon, migrado bases remotas, cambiado variables ni producción.
-La validación manual del teléfono/iPhone sigue pendiente. B–D no están implementadas.
+La Preview fue descartada por instrucción del usuario el 14/12/2026, que autorizó
+publicar A directamente y luego pausó hasta integrar los otros cambios. No se creó
+entorno Neon ni se cambiaron variables. La validación física en teléfono/iPhone
+sigue pendiente posterior a publicación. B–D no están implementadas.
+
+Reanudación del 15/12/2026: se incorpora main
+`de50de4042299ed41ee828176df32db4161eab4d`, con analítica actualizada y retirada de
+Plantillas. La integración automática no produjo conflictos de texto; el contrato
+del Diario conserva ambas extensiones. Se mantienen las tablas/vínculos heredados,
+la biblioteca dentro de Temporizador y el acceso actual al Diario. Se añade un
+recorrido que conserva la recuperación al visitar Resumen y enlaces antiguos de
+Plantillas antes de volver al temporizador.
+
+Reverificación local de la integración: 109 pruebas unitarias de entrenamiento y
+navegación y 50 recorridos Chromium móvil/escritorio aprobados, sin omisiones.
+Incluyen los 18 casos de la rutina, Diario heredado y actual, Resumen y temporizador
+v1. Build/tipos, lint, catálogo, enlaces y revisión del diff aprobados. No hay
+cambios de esquema ni dependencias.
+
+Las verificaciones anteriores del candidato `5180ec6` terminaron aprobadas:
+[CI del PR](https://github.com/RadikeCosa/family-utils/actions/runs/49404588879) y
+[suite completa manual](https://github.com/RadikeCosa/family-utils/actions/runs/49405180511).
+Incluyen WebKit en Ubuntu 24.04; la limitación local no es una omisión remota.
+Esta evidencia es histórica: incorporar main exige una nueva suite completa sobre
+el SHA actualizado antes de publicar. El estado de publicación se registra en el PR #138.
 
 Reproducción local (PostgreSQL 18 y build disponible):
 

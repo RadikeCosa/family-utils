@@ -182,3 +182,23 @@ test("a late identity response cannot resurrect recovery after sign out", async 
   await expect(page.getByTestId("timer-focus")).toHaveCount(0);
   expect(await page.evaluate(key => localStorage.getItem(key), ROUTINE_RECOVERY_KEY)).toBeNull();
 });
+
+
+test("recovery coexists with the new dashboard and retired template navigation", async ({ page, context }) => {
+  const profile = await openTimer(page, context, server, db);
+  await seedRecovery(page, profile, 35_000);
+  const before = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), ROUTINE_RECOVERY_KEY);
+  await page.goto(`${server.origin}/entrenamiento?seccion=resumen&periodo=todo&medidaSerie=tiempo`);
+  await expect(page.getByRole("heading", { name: "Tus días en movimiento", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tiempo", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Plantillas", exact: true })).toHaveCount(0);
+  await page.goto(`${server.origin}/entrenamiento?seccion=plantillas`);
+  await expect(page).not.toHaveURL(/seccion=plantillas/);
+  await expect(page.getByRole("button", { name: "Registrar actividad", exact: true })).toBeVisible();
+  await page.goto(`${server.origin}/entrenamiento?seccion=temporizador`);
+  await page.getByRole("button", { name: "Recuperar en pausa", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Reanudar", exact: true })).toBeVisible();
+  const after = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), ROUTINE_RECOVERY_KEY);
+  expect(after.sessionId).toBe(before.sessionId); expect(after.elapsedMs).toBe(before.elapsedMs);
+  expect((await db.pool.query("SELECT count(*)::int AS count FROM training_entries WHERE owner_member_id=$1", [profile.id])).rows[0].count).toBe(0);
+});

@@ -38,14 +38,23 @@ test("182-day boundary and monthly pages cover all history without overlap", () 
  assert.equal(analyticsSeries({start:"2026-01-01",end:"2026-07-01"}).unit,"week");
  assert.equal(analyticsSeries({start:"2026-01-01",end:"2026-07-02"}).unit,"month");
  const range={start:"1900-01-17",end:"2026-12-14"}, first=analyticsSeries(range), keys=new Set<string>(); let total=0;
- for(let page=0;page<first.pageCount;page++) { const s=analyticsSeries(range,page); assert.ok(s.items.length<=12); for(const bucket of s.items){assert.ok(!keys.has(bucket.key));keys.add(bucket.key);total+=dayCount(bucket);} }
+ assert.equal(first.page,0);assert.equal(first.items.length,6);assert.equal(first.items.at(-1)?.end,range.end);assert.equal(first.items[0].key,"2026-07-01");
+ for(let page=0;page<first.pageCount;page++) { const s=analyticsSeries(range,page); assert.ok(s.items.length<=6); for(const bucket of s.items){assert.ok(!keys.has(bucket.key));keys.add(bucket.key);total+=dayCount(bucket);} }
  assert.equal(total,dayCount(range)); assert.equal(keys.size,127*12);
  assert.equal(analyticsSeries(range,300).page,first.pageCount-1);
+});
+test("weekly series paginate six bars from the most recent week backwards",()=>{
+ const range={start:"2026-01-01",end:"2026-03-01"},latest=analyticsSeries(range),older=analyticsSeries(range,1);
+ assert.equal(latest.unit,"week");assert.equal(latest.pageCount,2);assert.equal(latest.page,0);assert.equal(latest.items.length,6);assert.equal(latest.items.at(-1)?.end,range.end);
+ assert.equal(older.items.length,3);assert.ok(older.items.at(-1)!.end<latest.items[0].start);
+ assert.equal([...latest.items,...older.items].reduce((n,b)=>n+dayCount(b),0),dayCount(range));
 });
 test("calendar is bounded, clips outside dates and handles leap months",()=>{
  const range={start:"2024-02-10",end:"2024-03-05"}, c=analyticsCalendar(range,"2024-02");
  assert.ok(c.days.length<=42);assert.ok(c.days.find(d=>d.date==="2024-02-29")?.inRange);assert.equal(c.days.find(d=>d.date==="2024-02-09")?.inRange,false);assert.equal(c.previous,null);assert.equal(c.next,"2024-03");
  const m=analyticsCalendar(range,"2025-10"); assert.equal(m.month,"2024-03"); assert.equal(m.days.find(d=>d.date==="2024-03-06")?.inRange,false);
+ const sixWeeks=analyticsCalendar({start:"2026-08-01",end:"2026-08-31"},"2026-08");assert.equal(sixWeeks.days.length,42);
  for(const invalid of ["2026-13","1899-12","x"])assert.throws(()=>requestedMonth(invalid));
- for(const invalid of ["301","-1","1.5","01"])assert.throws(()=>requestedSeriesPage(invalid));
+ assert.equal(requestedSeriesPage("601"),601);
+ for(const invalid of ["602","-1","1.5","01"])assert.throws(()=>requestedSeriesPage(invalid));
 });

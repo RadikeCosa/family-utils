@@ -48,7 +48,7 @@ activar trabajo automáticamente ni sustituir un contrato posterior.
 
 - [Rediseño de Biblioteca](family-library-redesign.md).
 - [Temporizador de rutinas](training-routine-timer.md): plan A–D aprobado; plantilla fija,
-  motor multicircuito y recuperación local en A. Validación real de Preview pendiente.
+  motor multicircuito y recuperación local en A. Prueba real en teléfono pendiente.
 - [Temporizador único](training-timer-unification.md): maquetas aprobadas e implementación
   local por fases; ver estado de comprobaciones y pendientes antes de publicar.
 - [Validación de Biblioteca en iPhone](family-library-ios-validation.md).
