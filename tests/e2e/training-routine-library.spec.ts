@@ -85,3 +85,17 @@ test("read-only execution keeps personal notes locally and does not attempt a pe
     await expect(page.getByRole("button", { name: "Registrar en mi diario", exact: true })).toHaveCount(0);
   } finally { await reader.close(); }
 });
+
+test("storage failure before sending leaves the summary editable and sends no diary operation", async ({ page, context }) => {
+  const owner = await openTimer(page, context, server, db); await library(page); await freezeTimerClock(page);
+  await page.getByRole("button", { name: "Iniciar rutina de fuerza", exact: true }).click();
+  await expect(page.getByTestId("timer-focus")).toBeVisible(); await page.clock.runFor(1500); await finishTimer(page); await page.clock.resume();
+  await page.evaluate(() => { const original = Storage.prototype.setItem; Storage.prototype.setItem = function(key, value) { if (key === "family-training-routine:v2:session") throw new DOMException("Quota", "QuotaExceededError"); return original.call(this, key, value); }; });
+  let sent = 0;
+  await page.route("**/api/training/timer/v2", async route => { if (route.request().postDataJSON()?.action === "register") sent++; await route.continue(); });
+  await page.getByRole("button", { name: "Registrar en mi diario", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("No se pudo conservar el envío pendiente");
+  await expect(page.getByLabel("Fecha del entrenamiento", { exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Descartar sesión", exact: true })).toBeEnabled();
+  expect(sent).toBe(0); expect((await db.pool.query("SELECT count(*)::int n FROM training_entries WHERE owner_member_id=$1", [owner.id])).rows[0].n).toBe(0);
+});

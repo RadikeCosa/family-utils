@@ -245,7 +245,11 @@ export default function RoutineTimer({ scope, active, onExit, timeZone, onSaved,
       setHasPendingRegistration(true);
       // Persist the exact payload before sending, including a stable UUID, date and elapsed time.
       const stored = writeRoutineCheckpoint(localStorage, { ...checkpointRoutine(scope, sessionId.current, config.current, run.current, "summary", performance.now()), library: personal.current, registration: registration.current });
-      if (!stored) throw new Error("No se pudo conservar el envío pendiente. Habilitá el almacenamiento local antes de registrar.");
+      if (!stored) {
+        // Nothing was sent: do not trap the user in an uncertain operation that cannot be recovered.
+        registration.current = undefined; setHasPendingRegistration(false);
+        throw new Error("No se pudo conservar el envío pendiente. Habilitá el almacenamiento local antes de registrar.");
+      }
       onUncertainChange(true);
       const response = await routineLibraryCall(scope, { action: "register", ...registration.current });
       if (!alive.current || generation !== currentGeneration.current) return;
