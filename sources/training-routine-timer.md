@@ -325,3 +325,9 @@ El build previo de A leyó Diario y leyó/escribió preferencias del temporizado
 contra el esquema expandido, sin alterar las filas de biblioteca v2. En modo de
 consulta B permite ejecutar con las notas propias guardadas en una sesión local,
 que no intenta persistir ni registrar en Diario.
+
+Revisión final B: 38 recorridos de convivencia (biblioteca, v1, Diario y Resumen)
+aprobados. Se añadió el caso de cuota agotada antes del envío: no llama al registro
+ni bloquea la fecha/descarte como operación incierta; aprobó en móvil y escritorio.
+El primer intento de esa prueba tenía un selector ambiguo con el anunciador de
+Next.js, que se acotó al temporizador. Los ocho casos de B aprobaron en Chromium.

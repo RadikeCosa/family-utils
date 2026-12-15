@@ -94,7 +94,7 @@ test("storage failure before sending leaves the summary editable and sends no di
   let sent = 0;
   await page.route("**/api/training/timer/v2", async route => { if (route.request().postDataJSON()?.action === "register") sent++; await route.continue(); });
   await page.getByRole("button", { name: "Registrar en mi diario", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("No se pudo conservar el envío pendiente");
+  await expect(page.getByTestId("routine-timer").getByRole("alert")).toContainText("No se pudo conservar el envío pendiente");
   await expect(page.getByLabel("Fecha del entrenamiento", { exact: true })).toBeEnabled();
   await expect(page.getByRole("button", { name: "Descartar sesión", exact: true })).toBeEnabled();
   expect(sent).toBe(0); expect((await db.pool.query("SELECT count(*)::int n FROM training_entries WHERE owner_member_id=$1", [owner.id])).rows[0].n).toBe(0);
