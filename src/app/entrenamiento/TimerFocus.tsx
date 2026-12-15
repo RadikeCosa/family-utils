@@ -40,7 +40,7 @@ export default function TimerFocus({ model, unified = false, readOnly = false, f
     if (event.key === "Tab") keyboardNavigation.current = true;
     if (event.key === "Escape" && options) { event.preventDefault(); setOptions(false); trigger.current?.focus({ preventScroll: true }); }
   }}>
-    <div className={styles.scroll}>
+    <div className={styles.scroll} tabIndex={model.current.description ? 0 : undefined} role={model.current.description ? "region" : undefined} aria-label={model.current.description ? "Actividad e instrucciones" : undefined}>
       <header className={styles.context}>
         <p className={styles.hiitStage}>{model.paused ? `PAUSADO · ${label.toUpperCase()}` : label.toUpperCase()}</p>
         <p>{focusContext(model)}</p>
@@ -50,6 +50,8 @@ export default function TimerFocus({ model, unified = false, readOnly = false, f
           {(!unified || model.stage === "change") && <span className={styles.caption}>{model.stage === "change" ? "Preparate para" : "Ahora"}</span>}
           {model.current.group && <p className={styles.group}>{model.current.group}</p>}
           <h1 className={styles.exercise}>{model.current.name}</h1>
+          {model.current.description && <p className={styles.description}>{model.current.description}</p>}
+          {model.current.instruction && <p className={styles.instruction}>{model.current.instruction}</p>}
           {model.current.side && <p className={styles.side}>{model.current.side.toUpperCase()}</p>}
           {model.stage === "change" ? <div className={styles.changeProgress}><label htmlFor={`${panelId}-change`}>Progreso del cambio</label><progress id={`${panelId}-change`} max={model.phaseDurationMs || 1} value={model.phaseElapsedMs} /></div> : <>{unified && <span className={styles.caption}>Tiempo restante</span>}<p className={styles.hiitClock} aria-live="off">{unified ? focusClock(model.remainingMs).padStart(5, "0") : focusClock(model.remainingMs)}</p></>}
         </div>

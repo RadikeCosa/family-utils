@@ -1,0 +1,239 @@
+# Temporizador de rutinas con varios circuitos
+
+## Acuerdo y estado
+
+Plan aprobado el 14/12/2026. Entregas secuenciales A–D. Este documento no acredita
+Preview, entrenamiento real, publicación ni activación. Producción y migraciones
+productivas requieren autorización explícita posterior. No usar datos productivos
+como fixtures ni modificar el estado de otras entregas.
+
+La biblioteca nueva pertenece a Temporizador. No recuperar el gestor antiguo de
+Plantillas retirado por el PR #139 ni reutilizar `training_routines` como biblioteca
+familiar. Conservar los registros y vínculos históricos y el temporizador v1.
+
+## Modelo y contrato v2
+
+`RoutineTimerConfig` tiene `schemaVersion: 2`, identidad, nombre, `warmup`,
+`circuits[]` ordenados y `cooldown`. Calentamiento/cierre son opcionales y tienen
+una vuelta. Cada circuito tiene bloques ordenados y vueltas con identidades
+estables. Cada vuelta asigna a cada bloque de trabajo un ejercicio con nombre,
+descripción y copia editable de etapas. El descanso no necesita ejercicio.
+
+El modelo y el motor admiten varios circuitos desde A, sin anidamiento. Límites:
+50 bloques entre todas las partes antes de expandir, 1–100 vueltas por circuito,
+1–3600 segundos por bloque y cuatro horas por rutina. El total incluye descansos,
+no pausas del reloj. No se agrega tiempo entre bloques en la plantilla inicial.
+
+Las alternativas pertenecen al ejercicio, no al bloque. Ofrecer solo vínculos
+directos de la selección actual. Precargar enlaces recíprocos entre flexiones con
+rodillas/apoyo elevado y press en media rodilla/sentado. Al reemplazar conservar
+la duración del bloque y usar instrucciones/etapas de la alternativa; no arrastrar
+avisos del ejercicio anterior. Un ejercicio bilateral no hereda derecha/izquierda.
+Si no tiene etapas, ejecutar todo el bloque sin avisos internos. No ajustar
+proporcionalmente etapas incompatibles: mostrar circuito, vuelta, bloque y ejercicio
+y exigir corrección antes de iniciar o guardar una rutina válida.
+
+Editar etapas en la selección, sin modificar catálogo. «Aplicar a todas las
+vueltas con este ejercicio» solo afecta al circuito actual; validar cada combinación.
+Agregar vueltas copia selecciones de la última; reducirlas confirma pérdida de
+asignaciones. Los borradores incompletos se conservan pero no se inician.
+
+Rutinas y ejercicios familiares son administrables por todos los integrantes,
+con versiones para conflictos. Edición en borrador personal y guardado explícito
+del original o de una copia. Actualizaciones del catálogo se incorporan explícitamente.
+Borrado lógico y Restaurar; conservar copias existentes. La carga inicial usa
+identidades estables y no sobrescribe ediciones ni restaura eliminaciones.
+
+Desde B, notas de carga/adaptación privadas por integrante y selección
+(rutina/circuito/bloque/vuelta/ejercicio). Se conservan entre entrenamientos y al
+reordenar; no pasan entre ejercicios. Copiar una rutina familiar o crear vueltas
+no copia notas. Guardar la rutina no las incluye. Copiarlas a la sesión congelada
+y mostrarlas durante ejecución. Solo su propietario puede leerlas, también frente
+a administradores. No precargar cargas, bandas, alturas o adaptaciones desconocidas.
+
+## Plantilla de fuerza
+
+Calentamiento único: movilidad 120 s + marchas 180 s. No temporizar variantes
+individuales de marcha. Circuito de seis vueltas con estos bloques:
+
+| Bloque | Segundos |
+| --- | ---: |
+| Bici | 120 |
+| Core | 60 |
+| Cadera/gemelos | 75 |
+| Cuádriceps/isquios | 90 |
+| Bici | 120 |
+| Pecho/espalda/hombros | 90 |
+| Bíceps/tríceps/muñecas | 60 |
+| Agilidad/coordinación/propiocepción | 60 |
+| Descanso | 45 |
+
+| Vuelta | Core | Cadera/gemelos | Piernas | Tren superior | Brazos/muñecas | Coordinación/propiocepción |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Bird dog | Extensión | Sentadilla TRX | Flexiones rodillas | Curl TheraBand | Adentro–adentro–afuera–afuera |
+| 2 | Sapo Pepe | Abducción | Peso muerto rumano | Remo serrucho | Tríceps banda reja | Entrada/salida lateral |
+| 3 | Oblicuos | Gemelos | Cajón | Press media rodilla | Extensión muñecas | Pases cintura sobre tabla |
+| 4 | Encogimiento inverso | Extensión | Sentadilla TRX | Flexiones rodillas | Curl martillo | Adentro–adentro–afuera–afuera |
+| 5 | Halo core bag | Abducción | Peso muerto rumano | Remo serrucho | Tríceps banda reja | Entrada/salida lateral |
+| 6 | Giro ruso | Gemelos | Cajón | Press media rodilla | Flexión muñecas | Pases cintura sobre tabla |
+
+Cierre único: bici suave 180 s con ficha independiente, sin las etapas de la bici
+del circuito. Descanso de la última vuelta incluido. Total: 4800 s (80 minutos).
+El contenido completo y las descripciones están en `routine-template.ts`.
+
+Etapas iniciales: bici 45 s medios + 45 s aumento gradual sin sprint + 30 s suaves;
+cadera unilateral 30 s derecha + 30 s izquierda + 15 s pausa/cambios; remo, press
+y cajón 45 s derecha + 45 s izquierda; muñecas 20 s derecha + 20 s izquierda +
+20 s pausa/cambios. Press sentado también unilateral. Bird dog y oblicuos alternan
+en texto. Core hasta 45–50 s efectivos y coordinación hasta 40–45 s, manteniendo
+el minuto. Una serie controlada y descanso sobrante, sin llegar al fallo.
+
+Los tiempos por lado incluyen colocación, transición y descanso. No obligan a
+ejercicio continuo ni agregan segundos. No hay cuenta regresiva sonora previa a
+cambios que presione a terminar repeticiones o sostener posiciones. En press:
+dejar la pesa estable antes de cambiar rodilla/brazo y acomodarse sin apuro.
+No inventar cargas, altura del cajón ni tolerancia; no incluir historia clínica
+en la biblioteca familiar. Mantener la distinción TRX/banda de tríceps en reja.
+
+## Ejecución y recuperación local — A
+
+Reutilizar reloj monotónico, audio, Wake Lock y presentación actuales. Cada fase
+tiene sección/circuito/vuelta/bloque/ejercicio y tiempo del bloque original:
+un cambio de lado o ritmo no reinicia el reloj del bloque. Mostrar descripción,
+etapa/lado, siguiente actividad y desde B la nota personal. Sonido desactivable.
+La ausencia de audio y de Wake Lock se informa por separado. Pantalla encendida
+solo mientras corre y es visible; ocultamiento o interrupción >2 s pausa el reloj.
+
+Excepción acotada al contrato anterior sin localStorage: exclusivamente la nueva
+sesión v2 guarda `family-training-routine:v2:session` cada segundo y al cambiar
+estado. Incluye versión, scope autenticado, UUID de sesión, configuración congelada,
+posición, primera actividad, pausas acumuladas y estado ejecución/resumen. No
+serializar anclas monotónicas: reconstruirlas al reanudar. No almacenar notas en A.
+
+Verificar identidad en servidor antes de recuperar/iniciar/reanudar y al volver
+a la app. Al recargar ofrecer recuperar/descartar; recuperar siempre en pausa,
+sin contar tiempo ausente ni repetir sonidos antiguos. Validar formato y posición;
+rechazar datos corruptos o de otro perfil. Borrar al cerrar sesión/cambiar perfil.
+Informar errores de almacenamiento; no prometer recuperación si el navegador
+borra datos. Hasta el último checkpoint confirmado puede perderse <1 s tras cierre
+abrupto. No reemplazar el borrador ni escribir recientes/diario de v1 desde A.
+
+Usar Web Locks por scope para que otra pestaña no ejecute/recupere simultáneamente;
+retener el bloqueo también al pausar y revisar resumen. Al cerrar/salir del componente
+se libera. Si el navegador no ofrece Web Locks o no se adquiere, informar y no
+iniciar una segunda ejecución insegura. Validar esta capacidad en el iPhone real.
+
+## Entregas y controles
+
+- **A:** modelo/motor multicircuito, plantilla fija en código y ejecución recuperable;
+  sin endpoint nuevo, migraciones o tablas nuevas. Integrar entrada desde el editor
+  anterior. No registra en Diario. La Preview fue descartada por el usuario el
+  14/12/2026; la prueba real en teléfono/iPhone queda posterior a publicación.
+- **B:** `/api/training/timer/v2`, persistencia familiar, notas personales, sesiones,
+  recientes/borradores privados, borrado/restauración y Diario actual. Migraciones
+  aditivas, aislamiento por familia y propietario, versiones y recuperación ensayada.
+  No usar `/api/training/sessions` ni el `sourceRoutineId` histórico para las nuevas
+  rutinas familiares. Añadir vínculo propio. Guardar UUID y contenido exacto de
+  envío pendiente; confirmar/reintentar la misma operación tras recargar, sin duplicar.
+- **C:** editor de un circuito con alternativas y etapas; las rutinas multicircuito
+  siguen siendo ejecutables, sin permitir recortarlas al guardar.
+- **D:** editor para agregar, duplicar, eliminar y ordenar varios circuitos y sus vueltas.
+
+Pruebas automáticas A: reloj completo 4800 s, doce bicis, seis descansos, calentamiento
+y cierre únicos; varios circuitos con vueltas independientes; avisos internos y
+repartos; alternativas directas y limpieza de lados; validación contextual; recarga,
+resumen parcial, perfil distinto, doble pestaña, errores de capacidades y almacenamiento.
+Verificar teclado, foco, texto 200%, controles visibles, Axe, Chromium y WebKit.
+No anunciar cada segundo. Conservar cobertura del temporizador v1 y del Diario.
+
+### Validación manual en teléfono (pendiente posterior a publicación)
+
+El usuario pidió publicar A directamente, sin Preview. Registrar SHA, URL,
+teléfono, versión iOS/navegador y modo Safari/PWA. Realizar la rutina completa
+sin acelerar el reloj, sin usar datos productivos como fixtures automatizados:
+
+1. Iniciar mediante toque y confirmar pitidos y pantalla encendida; si la capacidad
+   es rechazada, verificar el aviso y que se puede pausar.
+2. Comprobar bloque/ejercicio, ritmo 45/45/30, lados y descanso dentro del intervalo.
+3. Revisar instrucciones de press y transición sin apuro; no medir éxito por repeticiones.
+4. Cambiar de app, bloquear el teléfono y volver: pausa y reanudación manual; sin tiempo
+   ausente ni ráfaga de avisos atrasados. Volver a solicitar pantalla encendida.
+5. Recargar durante ejecución y pausa: recuperar mismo tiempo/UUID en pausa.
+6. Abrir otra pestaña: impedir ejecución simultánea. Cambiar perfil/cerrar sesión:
+   no debe quedar recuperación visible del anterior.
+7. Completar el descanso final y cierre de 3 minutos, sin intervalos de bici heredados.
+   Confirmar que A no ofrece registro ni escribe en el Diario.
+
+La emulación y WebKit automatizado no acreditan este entrenamiento real.
+
+## Publicación y finalización
+
+La tarea completa termina en D, desplegada y verificada en producción, con Git
+limpio y trabajo ajeno preservado. A o una Preview no equivalen a funcionalidad
+completa. Antes de integrar, incorporar main vigente y verificar convivencia con
+la retirada de Plantillas/analítica. No mezclar los PRs pendientes de otras tareas.
+
+Antes de pedir autorización productiva: suite completa sobre el SHA candidato con
+main vigente, destino/migraciones/activación/recuperación preparados. Publicar,
+migrar y activar requiere autorización explícita; si merge publica, pedirla antes.
+Smoke con datos ficticios y limpieza solo de sus registros, sin revertir tablas.
+
+### Evidencia de implementación A
+
+Comprobaciones locales aprobadas el 14/12/2026:
+
+- 94 pruebas unitarias de entrenamiento, sin omisiones, incluida ejecución completa
+  de 4800 s, multicircuito y recuperación estricta.
+- 16 recorridos nuevos en Chromium móvil/escritorio: recarga en pausa, lados,
+  cierre independiente, doble pestaña también al descartar, cambio de perfil,
+  respuesta tardía tras logout, cuotas de almacenamiento y avisos de capacidades.
+- 66 regresiones Chromium móvil/escritorio del temporizador v1, intervalos, historial
+  de Fuerza, modo consulta y foco. Capturas en 390×844, 360×640, 667×375 y 1440×900;
+  texto al 200%, controles visibles y Axe sin infracciones en la rutina.
+- Build de producción (incluidos tipos), lint, catálogo de verificación, inventario
+  de 69 migraciones y `git diff --check` aprobados. No se modificó ninguna migración.
+
+WebKit local no inicia por `libxml2.so.2` ausente: un lanzamiento falló antes de
+los casos y seis no se ejecutaron. No se presenta como cobertura aprobada; debe
+verificarse en CI Ubuntu 24.04. El primer intento Chromium detectó falta de acceso
+por teclado a instrucciones desplazables; se corrigió y Axe aprobó el caso final.
+
+La Preview fue descartada por instrucción del usuario el 14/12/2026, que autorizó
+publicar A directamente y luego pausó hasta integrar los otros cambios. No se creó
+entorno Neon ni se cambiaron variables. La validación física en teléfono/iPhone
+sigue pendiente posterior a publicación. B–D no están implementadas.
+
+Reanudación del 15/12/2026: se incorpora main
+`de50de4042299ed41ee828176df32db4161eab4d`, con analítica actualizada y retirada de
+Plantillas. La integración automática no produjo conflictos de texto; el contrato
+del Diario conserva ambas extensiones. Se mantienen las tablas/vínculos heredados,
+la biblioteca dentro de Temporizador y el acceso actual al Diario. Se añade un
+recorrido que conserva la recuperación al visitar Resumen y enlaces antiguos de
+Plantillas antes de volver al temporizador.
+
+Reverificación local de la integración: 109 pruebas unitarias de entrenamiento y
+navegación y 50 recorridos Chromium móvil/escritorio aprobados, sin omisiones.
+Incluyen los 18 casos de la rutina, Diario heredado y actual, Resumen y temporizador
+v1. Build/tipos, lint, catálogo, enlaces y revisión del diff aprobados. No hay
+cambios de esquema ni dependencias.
+
+Las verificaciones anteriores del candidato `5180ec6` terminaron aprobadas:
+[CI del PR](https://github.com/RadikeCosa/family-utils/actions/runs/49404588879) y
+[suite completa manual](https://github.com/RadikeCosa/family-utils/actions/runs/49405180511).
+Incluyen WebKit en Ubuntu 24.04; la limitación local no es una omisión remota.
+Esta evidencia es histórica: incorporar main exige una nueva suite completa sobre
+el SHA actualizado antes de publicar. El estado de publicación se registra en el PR #138.
+
+Reproducción local (PostgreSQL 18 y build disponible):
+
+```sh
+node --experimental-strip-types --test --test-isolation=none src/lib/training/*.test.ts
+npm run lint
+npm run build
+FAMILY_UTILS_TEST_DATABASE_URL=postgres://family:family@127.0.0.1:55432/champions_test \
+  ./node_modules/.bin/playwright test --config playwright.training-diary.config.ts \
+  --project=diary-mobile --project=diary-desktop tests/e2e/training-routine-timer.spec.ts
+```
+
+Estas comprobaciones por dominio no equivalen a suite completa ni autorización
+productiva. El PR ejecutará CI y debe conservar su alcance y SHA como evidencia.

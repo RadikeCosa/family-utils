@@ -42,7 +42,7 @@ function StepEditor({ block, index, count, onChange, onMove, onRemove, onDone }:
   </section>;
 }
 
-export default function TimerSequenceEditor({ client, onStart, onLibrary, onSave }: { client: TimerClient; onStart: () => void; onLibrary: () => void; onSave: () => void }) {
+export default function TimerSequenceEditor({ client, onStart, onLibrary, onSave, onRoutine }: { client: TimerClient; onStart: () => void; onLibrary: () => void; onSave: () => void; onRoutine?: () => void }) {
   const { state, config, setConfig, sound, setSound } = useTimerConfiguration(client);
   const [openRow, setOpenRow] = useState<number | null>(null);
   const heading = useRef<HTMLHeadingElement>(null), rowButtons = useRef(new Map<number, HTMLButtonElement>());
@@ -68,6 +68,7 @@ export default function TimerSequenceEditor({ client, onStart, onLibrary, onSave
     <header className={styles.sequenceHeader}>
       <h2 ref={heading} tabIndex={-1}>Temporizador</h2>
       <div className={styles.actions}>
+        {onRoutine && <button type="button" onClick={onRoutine}>Rutina de fuerza · 80 min</button>}
         <button type="button" disabled={state.busy || !!state.conflict} onClick={() => { if (client.newSequence()) { setOpenRow(null); heading.current?.focus(); } }}>Nuevo</button>
         <button type="button" onClick={onLibrary}>Mis temporizadores</button>
       </div>
