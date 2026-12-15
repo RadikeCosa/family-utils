@@ -1,0 +1,74 @@
+import { integer, object, onlyKeys, TrainingValidationError } from "./rules.ts";
+import { formatRoutineError, validateRoutine, type ExerciseStage, type RoutineCircuit, type RoutineTimerConfig, type TimerExercise } from "./routine-timer.ts";
+
+export function libraryText(value: unknown, label: string, max = 120, required = true): string {
+  if (typeof value !== "string" || value.includes("\0") || /[\uD800-\uDFFF]/u.test(value)) throw new TrainingValidationError(`${label}: texto inválido.`);
+  const text = value.trim();
+  if ((required && !text) || Array.from(text).length > max) throw new TrainingValidationError(`${label}: hasta ${max} caracteres.`);
+  return text;
+}
+export function libraryId(value: unknown): string {
+  if (typeof value !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}$/.test(value)) throw new TrainingValidationError("Identidad inválida.");
+  return value;
+}
+function list(value: unknown, max: number): unknown[] {
+  if (!Array.isArray(value) || value.length > max) throw new TrainingValidationError("Lista inválida o demasiado larga.");
+  return value;
+}
+export function exerciseStages(value: unknown): ExerciseStage[] {
+  return list(value, 100).map(raw => {
+    const stage = object(raw); onlyKeys(stage, ["durationSeconds", "instruction", "side", "rest"]);
+    if (stage.side !== undefined && stage.side !== "Derecho" && stage.side !== "Izquierdo") throw new TrainingValidationError("Lado inválido.");
+    if (stage.rest !== undefined && typeof stage.rest !== "boolean") throw new TrainingValidationError("Descanso inválido.");
+    return { durationSeconds: integer(stage.durationSeconds, "Segundos", 3600), instruction: libraryText(stage.instruction, "Indicación", 2000), ...(stage.side ? { side: stage.side as "Derecho" | "Izquierdo" } : {}), ...(stage.rest !== undefined ? { rest: stage.rest as boolean } : {}) };
+  });
+}
+export function libraryExercise(raw: unknown): TimerExercise {
+  const exercise = object(raw); onlyKeys(exercise, ["id", "name", "description", "stages", "alternativeIds"]);
+  const id = libraryId(exercise.id), alternativeIds = list(exercise.alternativeIds, 100).map(libraryId);
+  if (alternativeIds.includes(id) || new Set(alternativeIds).size !== alternativeIds.length) throw new TrainingValidationError("Alternativas duplicadas o al mismo ejercicio.");
+  return { id, name: libraryText(exercise.name, "Ejercicio"), description: libraryText(exercise.description, "Descripción", 2000), stages: exerciseStages(exercise.stages), alternativeIds };
+}
+export function libraryConfig(raw: unknown, complete = true): RoutineTimerConfig {
+  const config = object(raw); onlyKeys(config, ["schemaVersion", "id", "name", "warmup", "circuits", "cooldown"]);
+  if (config.schemaVersion !== 2) throw new TrainingValidationError("Versión de rutina inválida.");
+  function circuit(raw: unknown): RoutineCircuit {
+    const value = object(raw); onlyKeys(value, ["id", "name", "blocks", "rounds"]);
+    return { id: libraryId(value.id), name: libraryText(value.name, "Circuito", 120, complete), blocks: list(value.blocks, 50).map(raw => {
+      const block = object(raw); onlyKeys(block, ["id", "name", "kind", "durationSeconds"]);
+      if (block.kind !== "work" && block.kind !== "rest") throw new TrainingValidationError("Tipo de bloque inválido.");
+      return { id: libraryId(block.id), name: libraryText(block.name, "Bloque", 80, complete), kind: block.kind, durationSeconds: integer(block.durationSeconds, "Segundos", 3600, complete ? 1 : 0) };
+    }), rounds: list(value.rounds, 100).map(raw => {
+      const round = object(raw); onlyKeys(round, ["id", "selections"]);
+      const selections = object(round.selections);
+      if (Object.keys(selections).length > 50) throw new TrainingValidationError("Demasiadas selecciones.");
+      return { id: libraryId(round.id), selections: Object.fromEntries(Object.entries(selections).map(([id, raw]) => {
+        libraryId(id); const selection = object(raw); onlyKeys(selection, ["exercise", "stages"]);
+        return [id, { exercise: libraryExercise(selection.exercise), stages: exerciseStages(selection.stages) }];
+      })) };
+    }) };
+  }
+  const parsed: RoutineTimerConfig = { schemaVersion: 2, id: libraryId(config.id), name: libraryText(config.name, "Rutina", 120, complete), warmup: config.warmup === null ? null : circuit(config.warmup), circuits: list(config.circuits, 50).map(circuit), cooldown: config.cooldown === null ? null : circuit(config.cooldown) };
+  if (complete) { const errors = validateRoutine(parsed); if (errors.length) throw new TrainingValidationError(formatRoutineError(errors[0])); }
+  return parsed;
+}
+export type SelectionAddress = { circuitId: string; roundId: string; blockId: string; exerciseId: string };
+export type PersonalRoutineNote = SelectionAddress & { text: string };
+export function routineSelections(config: RoutineTimerConfig) {
+  return [config.warmup, ...config.circuits, config.cooldown].filter((c): c is RoutineCircuit => c !== null).flatMap(c => c.rounds.flatMap(r => c.blocks.filter(b => b.kind === "work" && r.selections[b.id]).map(b => ({ circuitId: c.id, roundId: r.id, blockId: b.id, exerciseId: r.selections[b.id].exercise.id, selection: r.selections[b.id], label: `${c.name} · vuelta ${c.rounds.indexOf(r) + 1} · ${b.name}` }))));
+}
+export function selectionKey(address: SelectionAddress) { return JSON.stringify([address.circuitId, address.roundId, address.blockId, address.exerciseId]); }
+export function personalNotes(value: unknown, config: RoutineTimerConfig): PersonalRoutineNote[] {
+  const allowed = new Set(routineSelections(config).map(selectionKey)), keys = new Set<string>();
+  return list(value, 5000).map(raw => {
+    const note = object(raw); onlyKeys(note, ["circuitId", "roundId", "blockId", "exerciseId", "text"]);
+    const parsed = { circuitId: libraryId(note.circuitId), roundId: libraryId(note.roundId), blockId: libraryId(note.blockId), exerciseId: libraryId(note.exerciseId), text: libraryText(note.text, "Nota personal", 2000, false) };
+    const key = selectionKey(parsed);
+    if (!allowed.has(key) || keys.has(key)) throw new TrainingValidationError("La nota no corresponde a una selección única de esta rutina.");
+    keys.add(key); return parsed;
+  });
+}
+export type LibraryRoutine = { id: string; config: RoutineTimerConfig; version: number; deletedAt: string | null };
+export type LibraryExercise = { id: string; exercise: TimerExercise; version: number; deletedAt: string | null };
+export type RoutineLibraryState = { scope: string; writable: boolean; routines: LibraryRoutine[]; exercises: LibraryExercise[]; notes: { routineId: string; version: number; notes: PersonalRoutineNote[] }[]; draft: { config: RoutineTimerConfig; sourceId: string | null; version: number } | null; recent: { id: string; config: RoutineTimerConfig; createdAt: string }[] };
+export type RoutineRegistration = { sessionId: string; date: string; elapsedMs: number; effort: number | null };

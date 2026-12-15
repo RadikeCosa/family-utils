@@ -237,3 +237,15 @@
 .page .unifiedTimer :is(.sequenceForm,.sequenceNameForm) label { color:var(--timer-ink); }
 
 .timerDiary { color:var(--ink); background:var(--paper,#fbfbf8); border-radius:16px; margin-bottom:24px; }
+
+/* The routine library lives inside the existing dark timer surface. */
+.unifiedTimer .routineLibraryScreen .card { background:var(--timer-surface); border-color:var(--timer-line); color:var(--timer-ink); margin-block:16px; }
+.routineLibraryScreen summary { min-height:44px; padding-block:10px; cursor:pointer; font-weight:600; }
+.routineLibraryScreen li { margin-block:12px; }
+.routineLibraryScreen li button { margin:6px; }
+.unifiedTimer .routineLibraryScreen textarea { color:var(--timer-ink); background:#172219; border:1px solid var(--timer-line); border-radius:12px; width:100%; padding:12px; resize:vertical; }
+.routineLibraryScreen form, .routineLibraryScreen label { display:grid; gap:8px; margin-block:12px; }
+.unifiedTimer .routineLibraryScreen input[type="checkbox"] { width:22px; height:22px; min-height:22px; }
+.unifiedTimer .routineLibraryScreen :is(textarea,select):focus-visible { outline:3px solid #b8e6b3; outline-offset:3px; }
+.unifiedTimer .routineLibraryScreen .error { color:var(--timer-error); background:#39251f; }
+.unifiedTimer .routineLibraryScreen label { color:var(--timer-ink); }

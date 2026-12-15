@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { PoolClient } from "pg";
 import { getPool } from "@/db";
 import { navigationKey } from "@/lib/navigation/storage";
-import { trainingEnabled, trainingHiitEnabled, trainingDiaryEnabled } from "./config";
+import { trainingEnabled, trainingHiitEnabled, trainingDiaryEnabled, trainingRoutineLibraryEnabled } from "./config";
 import { actorFor, activeActor, errorResponse, fail, response, trainingUnavailable } from "./server";
 import { identifier, integer, object, onlyKeys, TrainingValidationError } from "./rules";
 import { canonicalTimerConfig, completeTimerConfig, savedTimerName, timerDraftConfig, timerSource, TIMER_BODY_BYTES, TIMER_SCHEMA_VERSION, type TimerDraft, type SavedTimer, type RecentTimer } from "./timer-config";
@@ -87,7 +87,7 @@ export async function timerRequest(request: Request) {
     }
     const result = await state(tx, member, family);
     await tx.query("COMMIT");
-    return response({ ...result, scope: navigationKey(family, member), writable: trainingDiaryEnabled(), item, replayed });
+    return response({ ...result, scope: navigationKey(family, member), writable: trainingDiaryEnabled(), routineLibrary: trainingRoutineLibraryEnabled(), item, replayed });
   } catch (error) { if (tx) await tx.query("ROLLBACK"); return errorResponse(error); }
   finally { tx?.release(); }
 }
