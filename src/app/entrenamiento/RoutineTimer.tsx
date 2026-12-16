@@ -14,6 +14,8 @@ import { diaryRequest, type EntryResponse } from "@/lib/training/diary-client";
 import { diaryDate } from "@/lib/training/diary";
 import TimerFocus from "./TimerFocus";
 import styles from "./training.module.css";
+import libraryStyles from "./routine-library.module.css";
+import { routineTotalSeconds } from "@/lib/training/routine-editor";
 
 const INITIAL_ROUTINE = strengthRoutine();
 type Props = { scope: string; active: boolean; onExit: () => void; timeZone: string; onSaved: (entry: EntryResponse["item"]) => void; onUncertainChange: (uncertain: boolean) => void };
@@ -164,8 +166,8 @@ export default function RoutineTimer({ scope, active, onExit, timeZone, onSaved,
       lock.addEventListener("release", () => { if (run.current === clock && !clock?.paused && !clock?.complete && status.current === "run") setWakeNotice("Se perdió el permiso para mantener la pantalla encendida; puede apagarse."); });
     } catch { if (alive.current) setWakeNotice("No se pudo mantener la pantalla encendida. El temporizador se pausará si la app queda oculta."); }
   }
-  async function begin(mode: "new" | "recover" | "resume") {
-    if (pending.current) return;
+  async function begin(mode: "new" | "recover" | "resume", choice?: { config: RoutineTimerConfig; sourceId: string | null }) {
+    if (pending.current || (mode === "new" && (notesDirty || editingRoutine || !active))) return;
     pending.current = true; setBusy(true); setError("");
     // Unlock audio during the user gesture, before network or lock acquisition.
     const readyAudio = prepareAudio(), generation = currentGeneration.current;
@@ -183,17 +185,18 @@ export default function RoutineTimer({ scope, active, onExit, timeZone, onSaved,
       }
       if (mode === "new") {
         if (registration.current && !receipt.current) throw new Error("Hay un envío pendiente al diario. Reintentá antes de repetir la rutina.");
-        let frozen = libraryEnabled ? selected : strengthRoutine();
+        let frozen = libraryEnabled ? choice?.config ?? selected : strengthRoutine();
+        const startingSourceId = choice ? choice.sourceId : sourceId;
         if (libraryEnabled) {
           const currentLibrary = libraryState ?? await routineLibraryCall(scope);
           if (!alive.current || generation !== currentGeneration.current) return;
           setLibraryState(currentLibrary);
           if (!currentLibrary.writable) {
             const allowed = new Set(routineSelections(frozen).map(selectionKey));
-            personal.current = { sourceId, notes: currentLibrary.notes.find(item => item.routineId === sourceId)?.notes.filter(note => allowed.has(selectionKey(note))) ?? [], persisted: false };
+            personal.current = { sourceId: startingSourceId, notes: currentLibrary.notes.find(item => item.routineId === startingSourceId)?.notes.filter(note => allowed.has(selectionKey(note))) ?? [], persisted: false };
             setPersonalSnapshot(personal.current); sessionId.current = crypto.randomUUID();
           } else {
-            startPending.current ??= { id: crypto.randomUUID(), config: frozen, sourceId };
+            startPending.current ??= { id: crypto.randomUUID(), config: frozen, sourceId: startingSourceId };
             const response = await routineLibraryCall(scope, { action: "start", sessionId: startPending.current.id, config: startPending.current.config, sourceId: startPending.current.sourceId });
             if (!alive.current || generation !== currentGeneration.current) return;
             const accepted = response.item as { id: string; config: RoutineTimerConfig; notes: PersonalRoutineNote[]; sourceId: string | null };
@@ -261,6 +264,17 @@ export default function RoutineTimer({ scope, active, onExit, timeZone, onSaved,
     finally { pending.current = false; if (alive.current) setBusy(false); }
   }
   const capability = [audioNotice, wakeNotice, storageNotice].filter(Boolean).join(" ");
+  const preparation = view === "setup" ? <>
+    <h3>{libraryEnabled ? selected.name : INITIAL_ROUTINE.name}</h3>
+    <p>{selected.circuits.length} circuito(s) · {selected.circuits.map(c => `${c.rounds.length} vueltas`).join(" · ")}</p>
+    {!sourceId && libraryEnabled && <p className={libraryStyles.subdued}>Copia de sesión · podés ejecutarla sin vincularla a una rutina guardada.</p>}
+    <p className={libraryStyles.duration}>Duración: {focusClock(routineTotalSeconds(selected) * 1000)}</p>
+    <div className={libraryStyles.start}>
+      <button type="button" className={styles.primary} disabled={busy || !active || notesDirty || editingRoutine || (libraryEnabled && (!libraryState || (!!sourceId && !libraryState.routines.some(item => item.id === sourceId && !item.deletedAt))))} onClick={() => void begin("new")}>Iniciar rutina de fuerza</button>{notesDirty && <p role="status">Guardá tus cambios pendientes antes de iniciar la rutina.</p>}
+    </div>
+    <details><summary>Antes de entrenar</summary><p>Incluye el descanso de la última vuelta. No hay tiempo adicional entre bloques.</p><p>{SIDE_GUIDANCE}</p><p>La sesión se puede recuperar en pausa si recargás. {libraryEnabled ? "Al terminar podés registrar la sesión en tu diario." : "Esta rutina todavía no permite registrar en el diario."}</p></details>
+      <details><summary>Ver bloques y ejercicios</summary>{[selected.warmup, ...selected.circuits, selected.cooldown].filter(part => part !== null).map(part => <section key={part.id}><h3>{part.name}</h3><ol>{part.rounds.map((round, index) => <li key={round.id}><strong>Vuelta {index + 1}</strong><ul>{part.blocks.map(block => <li key={block.id}>{block.name} · {focusClock(block.durationSeconds * 1000)}{round.selections[block.id] ? ` · ${round.selections[block.id].exercise.name}` : ""}</li>)}</ul></li>)}</ol></section>)}</details>
+  </> : null;
   return <div className={view === "run" ? undefined : styles.routineLibraryScreen} data-testid="routine-timer" data-focus-mode={view === "run" ? "true" : undefined}>
     {error && <p role="alert" className={styles.error}>{error}</p>}
     {view === "identity" ? <p role="alert">El perfil cambió. Volvé a abrir Entrenamiento para continuar.</p> : view === "loading" ? <><p role="status">Verificando tu perfil…</p>{error && <button type="button" onClick={() => location.reload()}>Reintentar</button>}</> : view === "recover" ? <section className={styles.card} aria-label="Recuperar rutina">
@@ -272,16 +286,18 @@ export default function RoutineTimer({ scope, active, onExit, timeZone, onSaved,
       <h2 ref={title} tabIndex={-1}>{snapshot.complete ? "Rutina completa" : "Rutina parcial"}</h2><p>Tiempo ejecutado: {focusClock(snapshot.workMs + snapshot.restMs)}</p>
       {personalSnapshot && personalSnapshot.persisted !== false ? registered ? <p role="status">Registrada en tu diario.</p> : <><p>Se registrará el tiempo ejecutado, sin contar las pausas del reloj. La sesión conserva tus notas privadas.</p><label>Fecha del entrenamiento<input type="date" value={date} disabled={busy || hasPendingRegistration} onChange={e => setDate(e.target.value)} /></label><label>Esfuerzo (opcional)<select aria-label="Esfuerzo (opcional)" value={effort} disabled={busy || hasPendingRegistration} onChange={e => setEffort(e.target.value)}><option value="">Sin registrar</option>{Array.from({ length: 10 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}</select></label>{hasPendingRegistration && <p role="status">Envío pendiente: se reintentará con los mismos datos para evitar duplicados.</p>}<button type="button" disabled={busy || !libraryEnabled || !writable || snapshot.elapsedMs < 1} onClick={() => void register()}>{hasPendingRegistration ? "Reintentar registro" : "Registrar en mi diario"}</button></> : <p>Esta sesión se inició sin persistencia. El registro en el diario no está disponible.</p>}
       <button type="button" disabled={busy || hasPendingRegistration} onClick={() => void begin("new")}>Repetir rutina</button><button type="button" disabled={busy || hasPendingRegistration} onClick={() => void discard()}>Descartar sesión</button>
-    </section> : <section className={styles.card} aria-label="Rutina de fuerza">
-      <h2 ref={title} tabIndex={-1}>{libraryEnabled ? selected.name : INITIAL_ROUTINE.name}</h2><p>{libraryEnabled ? `${selected.circuits.length} circuito(s) · ${selected.circuits.map(c => `${c.rounds.length} vueltas`).join(" · ")}` : "Entrada en calor de 5 minutos · 6 vueltas de 12 minutos · cierre de 3 minutos."}</p>
-      <p>Incluye el descanso de la última vuelta. No hay tiempo adicional entre bloques.</p><p>{SIDE_GUIDANCE}</p>
-      <p>La sesión se puede recuperar en pausa si recargás. {libraryEnabled ? "Al terminar podés registrar la sesión en tu diario." : "Esta rutina todavía no permite registrar en el diario."}</p>
-      <details><summary>Ver bloques y ejercicios</summary>{[selected.warmup, ...selected.circuits, selected.cooldown].filter(part => part !== null).map(part => <section key={part.id}><h3>{part.name}</h3><ol>{part.rounds.map((round, index) => <li key={round.id}><strong>Vuelta {index + 1}</strong><ul>{part.blocks.map(block => <li key={block.id}>{block.name} · {focusClock(block.durationSeconds * 1000)}{round.selections[block.id] ? ` · ${round.selections[block.id].exercise.name}` : ""}</li>)}</ul></li>)}</ol></section>)}</details>
-      {libraryEnabled && !writable && <p role="status">Modo de consulta: podés ejecutar la rutina con tus notas guardadas. Esta sesión será local y no se registrará en el diario.</p>}
-      {libraryEnabled && <fieldset className={styles.fields} disabled={busy}><RoutineLibrary onEditing={setEditingRoutine} onUncertainChange={onUncertainChange} scope={scope} selectedId={sourceId} onState={value => { setLibraryState(value); const saved = value.routines.find(item => item.id === sourceId && !item.deletedAt); if (saved) setSelected(saved.config); }} onDirty={setNotesDirty} onSelect={(value, id) => { setSelected(value); setSourceId(id || null); startPending.current = null; }} /></fieldset>}
-      <button type="button" className={styles.primary} disabled={busy || !active || notesDirty || editingRoutine || (libraryEnabled && (!libraryState || (!!sourceId && !libraryState.routines.some(item => item.id === sourceId && !item.deletedAt))))} onClick={() => void begin("new")}>Iniciar rutina de fuerza</button>{notesDirty && <p role="status">Guardá tus notas antes de iniciar la rutina.</p>}
+    </section> : <section className={libraryStyles.preparation} aria-label="Rutina de fuerza">
+      <h2 className={libraryStyles.title} ref={title} tabIndex={-1}>Fuerza</h2>
+      {libraryEnabled ? <fieldset className={styles.fields} disabled={busy}><RoutineLibrary onEditing={setEditingRoutine} onUncertainChange={onUncertainChange} scope={scope} selectedId={sourceId} onState={value => { setLibraryState(value); const saved = value.routines.find(item => item.id === sourceId && !item.deletedAt); if (saved) setSelected(saved.config); }} onDirty={setNotesDirty} onSelect={(value, id) => { setSelected(value); setSourceId(id || null); startPending.current = null; }} startDisabled={busy || !active || notesDirty || editingRoutine} onStart={(value, id) => {
+        if (busy || !active || notesDirty || editingRoutine) return;
+        if (id !== sourceId || value.id !== selected.id) startPending.current = null;
+        setSelected(value); setSourceId(id || null);
+        void begin("new", { config: value, sourceId: id || null });
+      }}>
+        {libraryState && (!sourceId || libraryState.routines.some(item => item.id === sourceId && !item.deletedAt)) ? preparation : <><h3>Sin rutina seleccionada</h3><p>Elegí una rutina para preparar tu entrenamiento.</p><button type="button" disabled>Iniciar rutina de fuerza</button></>}
+      </RoutineLibrary></fieldset> : preparation}
     </section>}
     {capability && view !== "run" && <p role="status">{capability}</p>}
-    {view !== "run" && view !== "identity" && <button type="button" disabled={busy || hasPendingRegistration || editingRoutine} onClick={() => { if (!notesDirty || window.confirm("¿Salir sin guardar tus notas?")) onExit(); }}>Volver al temporizador</button>}
+    {view !== "run" && view !== "identity" && <button type="button" disabled={busy || hasPendingRegistration || editingRoutine} onClick={() => { if (!notesDirty || window.confirm("¿Salir sin guardar tus cambios?")) onExit(); }}>Volver al temporizador</button>}
   </div>;
 }

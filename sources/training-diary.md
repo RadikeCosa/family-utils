@@ -664,3 +664,11 @@ La biblioteca familiar v2 del temporizador conserva sesiones y notas privadas en
 sus tablas propias. Su registro crea una entrada actual con tiempo ejecutado y
 vínculo desde la sesión, sin reutilizar `sourceRoutineId` ni las Plantillas
 retiradas. Ver [contrato del temporizador de rutinas](training-routine-timer.md#entrega-b--biblioteca-y-sesiones-personales).
+
+### Navegación de Fuerza y banco de ejercicios
+
+El corte 1 de UX/UI separa Mi rutina, Rutinas y Ejercicios, conserva notas privadas
+y borradores y añade búsqueda local respetando la ñ e inicio desde tarjeta con el
+mismo flujo de sesión. Ver [contrato y estados de Fuerza](training-routine-timer.md#uxui-de-fuerza--corte-1-16122026).
+No modifica el editor de rutinas, el modo foco, los contratos de red ni el registro
+en Diario. La disponibilidad en código no acredita su publicación.

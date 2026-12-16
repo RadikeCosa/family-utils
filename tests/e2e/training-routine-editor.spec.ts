@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { diaryDatabase, diaryServer } from "../training-diary-fixture.mjs";
-import { openTimer, freezeTimerClock } from "../helpers/training-timer";
+import { openTimer, freezeTimerClock, routineActions, exerciseDetails } from "../helpers/training-timer";
 import { strengthRoutine } from "../../src/lib/training/routine-template";
 let db: Awaited<ReturnType<typeof diaryDatabase>>, server: Awaited<ReturnType<typeof diaryServer>>;
 test.skip(!process.env.FAMILY_UTILS_TEST_DATABASE_URL, "requires explicit isolated PostgreSQL");
@@ -11,9 +11,10 @@ test.afterAll(async () => { await server?.close(); await db?.close(); });
 async function library(page: Page) {
   await page.getByRole("button", { name: "Rutina de fuerza · 80 min", exact: true }).click();
   await page.getByRole("button", { name: "Cargar rutina y ejercicios iniciales", exact: true }).click();
+  await page.getByRole("button", { name: "Rutinas", exact: true }).click();
   await expect(page.getByRole("button", { name: "Crear rutina", exact: true })).toBeEnabled();
 }
-async function openOriginal(page: Page) { await page.getByRole("button", { name: "Editar rutina Rutina de fuerza — 80 minutos", exact: true }).click(); return page.getByTestId("routine-editor"); }
+async function openOriginal(page: Page) { await routineActions(page); await page.getByRole("button", { name: "Editar rutina Rutina de fuerza — 80 minutos", exact: true }).click(); return page.getByTestId("routine-editor"); }
 async function addExercise(page: Page, seconds: number, exercise: string, name: string) {
   const editor = page.getByTestId("routine-editor");
   await editor.getByRole("button", { name: "Agregar bloque de ejercicio", exact: true }).click();
@@ -80,15 +81,15 @@ test("shared conflict after draft reload preserves edits and permits a new copy;
   await editor.getByLabel("Nombre de la rutina", { exact: true }).fill("Mis cambios privados"); await editor.getByRole("button", { name: "Guardar borrador", exact: true }).click(); await expect(editor.getByText("Borrador privado guardado.", { exact: true })).toBeVisible();
   const config = { ...strengthRoutine(), name: "Cambio en otro dispositivo" };
   await db.pool.query("UPDATE training_routine_library SET version=version+1,config=$2 WHERE family_id=$1 AND id='strength-80-v1'", [owner.familyId, config]);
-  await page.reload(); await page.getByRole("button", { name: "Rutina de fuerza · 80 min", exact: true }).click(); await page.getByRole("button", { name: "Continuar mi borrador", exact: true }).click();
+  await page.reload(); await page.getByRole("button", { name: "Rutina de fuerza · 80 min", exact: true }).click(); await expect(page.getByRole("region", { name: "Mi rutina", exact: true })).toContainText("Cambio en otro dispositivo"); await page.getByRole("button", { name: "Continuar mi borrador", exact: true }).click();
   await editor.getByRole("button", { name: "Guardar original", exact: true }).click(); await expect(editor.getByRole("alert")).toContainText("Cambió en otro dispositivo");
   await expect(editor.getByLabel("Nombre de la rutina", { exact: true })).toHaveValue("Mis cambios privados");
   page.once("dialog", dialog => dialog.dismiss()); await editor.getByLabel("Cantidad de vueltas", { exact: true }).selectOption("2"); await expect(editor.getByLabel("Cantidad de vueltas", { exact: true })).toHaveValue("6");
   await editor.getByRole("button", { name: "Guardar como nueva rutina", exact: true }).click(); await expect(editor).toHaveCount(0);
   const multi = strengthRoutine(); multi.id = randomUUID(); multi.name = "Varios circuitos ficticios"; multi.circuits.push({ ...structuredClone(multi.circuits[0]), id: "second" });
   await db.pool.query("INSERT INTO training_routine_library(id,family_id,config,creation_hash) VALUES($1,$2,$3,$4)", [multi.id, owner.familyId, multi, "a".repeat(64)]);
-  await page.getByRole("button", { name: "Actualizar biblioteca", exact: true }).click(); await expect(page.getByRole("button", { name: "Editar rutina Varios circuitos ficticios", exact: true })).toBeDisabled();
-  await page.getByRole("button", { name: "Usar rutina Varios circuitos ficticios", exact: true }).click(); await expect(page.getByRole("button", { name: "Iniciar rutina de fuerza", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "Actualizar biblioteca", exact: true }).click(); await routineActions(page, "Varios circuitos ficticios"); await expect(page.getByRole("button", { name: "Editar rutina Varios circuitos ficticios", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Preparar rutina Varios circuitos ficticios", exact: true }).click(); await expect(page.getByRole("button", { name: "Iniciar rutina de fuerza", exact: true })).toBeEnabled();
   expect((await db.pool.query("SELECT config FROM training_routine_library WHERE family_id=$1 AND id=$2", [owner.familyId, multi.id])).rows[0].config.circuits).toHaveLength(2);
 });
 
@@ -107,11 +108,12 @@ test("editor remains usable on small screens with keyboard, large text and no ac
 
 test("catalog-linked bilateral replacement clears sides; a lost family-save response preserves a newer private draft", async ({ page, context }) => {
   const owner = await openTimer(page, context, server, db); await library(page);
-  await page.getByText("Ejercicios del catálogo", { exact: true }).click();
+  await page.getByRole("button", { name: "Ejercicios", exact: true }).click();
   await page.getByRole("button", { name: "Agregar ejercicio", exact: true }).click();
   await page.getByLabel("Nombre del ejercicio", { exact: true }).fill("Press bilateral ficticio");
   await page.getByLabel("Instrucciones del ejercicio", { exact: true }).fill("Movimiento bilateral de prueba, sin avisos por lado.");
   await page.getByRole("button", { name: "Guardar ejercicio", exact: true }).click();
+  await exerciseDetails(page, "Press en media rodilla");
   await page.getByRole("button", { name: "Editar Press en media rodilla", exact: true }).click();
   await page.getByLabel("Press bilateral ficticio", { exact: true }).check();
   expect((await new AxeBuilder({ page }).include('[data-testid="routine-timer"]').analyze()).violations).toEqual([]);
@@ -131,7 +133,7 @@ test("catalog-linked bilateral replacement clears sides; a lost family-save resp
     } else await route.continue();
   });
   await editor.getByRole("button", { name: "Guardar original", exact: true }).click(); await expect(editor).toHaveCount(0);
-  await expect(page.getByText("Borrador privado: Otro borrador privado", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Mi borrador de rutina", exact: true }).getByText(/Otro borrador privado/)).toBeVisible();
   const stored = (await db.pool.query("SELECT config,version FROM training_routine_library WHERE family_id=$1 AND id='strength-80-v1'", [owner.familyId])).rows[0];
   expect(stored.version).toBe(2); expect(stored.config.circuits[0].rounds[2].selections.upper.stages).toEqual([]);
 });

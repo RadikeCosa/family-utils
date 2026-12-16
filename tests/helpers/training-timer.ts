@@ -23,3 +23,22 @@ export async function finishTimer(page: Page) {
   await page.getByRole("button", { name: "Más opciones", exact: true }).click();
   await page.getByRole("button", { name: "Terminar y revisar", exact: true }).click();
 }
+
+export async function routineCard(page: Page, name = "Rutina de fuerza — 80 minutos") {
+  await page.getByRole("button", { name: "Rutinas", exact: true }).click();
+  return page.getByRole("region", { name: "Rutinas familiares", exact: true }).getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
+}
+
+export async function routineActions(page: Page, name = "Rutina de fuerza — 80 minutos") {
+  const card = await routineCard(page, name);
+  const details = card.locator("details");
+  if (!await details.evaluate((element: HTMLDetailsElement) => element.open)) await card.getByText("Administrar rutina", { exact: true }).click();
+  return card;
+}
+
+export async function exerciseDetails(page: Page, name: string) {
+  await page.getByRole("button", { name: "Ejercicios", exact: true }).click();
+  const back = page.getByRole("button", { name: "Volver a ejercicios", exact: true });
+  if (await back.isVisible()) await back.click();
+  await page.getByRole("button", { name: `Ver ficha de ${name}`, exact: true }).click();
+}
