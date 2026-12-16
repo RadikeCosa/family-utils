@@ -525,3 +525,49 @@ Referencias de patrones, enlaces comprobados el 16/12/2026:
 [Hevy](https://www.hevyapp.com/features/) y [Strong](https://www.strong.app/).
 Solo búsqueda, separación consulta/selección y controles accesibles; sin copiar
 marca, textos ni diseño ni incorporar sus datos o filtros.
+
+## UX/UI de Fuerza — corte 3: ejecución y resumen (16/12/2026)
+
+Se apila sobre el corte 2 aprobado, sin integrar ni publicar los cortes anteriores.
+Se conserva el motor, API, esquema, permisos, persistencia, tiempos, dependencias,
+banderas, tipografías y colores de fase. Los demás temporizadores mantienen su
+presentación: la variante se habilita únicamente al renderizar la rutina de Fuerza.
+
+Durante Fuerza, el nombre, lado y reloj preceden las indicaciones de la etapa. El
+reloj dice **Tiempo restante del bloque** y sigue leyendo `blockRemainingMs`, como
+antes. Instrucciones extensas y notas guardadas se consultan con **Instrucciones**;
+el panel pertenece al área desplazable y no tapa los controles de pausa/reanudación.
+Muestra la ficha y etapa congeladas de la sesión, y la nota privada correspondiente
+a ejercicio, bloque y vuelta. No consulta fichas actualizadas ni modifica copias.
+Las indicaciones de etapa siguen visibles y los anuncios semánticos se conservan.
+
+Abrir/cerrar el panel no llama a pausa, reanudación, guardado, selección, registro
+ni cambio de sonido. El reloj continúa si estaba ejecutándose y permanece en pausa
+si ya lo estaba. El encabezado recibe foco al abrir; cerrar o Escape devuelve el
+foco al botón. Cambiar de etapa actualiza las instrucciones a la etapa actual sin
+pausar. Se conserva el menú de otras acciones y sus confirmaciones y bloqueos.
+
+El resumen distingue **Rutina completa/parcial**, nombre congelado y tiempo ejecutado
+(`workMs + restMs`). Presenta ejercicio (`workMs`), descanso (`restMs`), pausas
+(`pausedMs`) y duración prevista (`totalMs`) de la instantánea existente. No suma
+pausas al registro ni calcula un resultado nuevo. Los relojes usan `focusClock`
+existente; la conversión/redondeo de registro del servidor también permanece igual.
+Fecha, esfuerzo, enviar, respuesta incierta, reintento, registrado, modo local,
+repetir y descartar conservan funciones, restricciones y carga útil anteriores.
+El estado incierto mantiene fecha/esfuerzo y repetir/descarte bloqueados para
+reintentar el mismo identificador. No se añaden estadísticas ni métricas guardadas.
+
+Controles de Fuerza ≥44 px, contraste, teclado, foco, zonas seguras, texto realmente
+ampliado al 200% y desbordamientos se comprueban con Chromium móvil/escritorio y
+WebKit, en 360×640, 667×375 y 1440×1000. Los controles de ejecución permanecen fuera
+del desplazamiento del contenido. Las capturas usan familias/perfiles ficticios y
+ninguna nota privada. Las pruebas cubren lectura sin alterar la sesión, estados de
+resumen y registro único después de respuesta perdida, además de regresiones de
+biblioteca, editor y temporizadores compartidos. La evidencia final del PR distingue
+verificación local, CI y prueba física de audio/Wake Lock todavía no acreditada.
+
+Activaciones para iniciar, encontrar/elegir y reemplazar se conservan respecto del
+corte 2. Abrir instrucciones tiene un acceso directo; cerrarlas, un botón o Escape.
+Referencias de patrones de jerarquía y controles: [Hevy](https://www.hevyapp.com/features/)
+y [Strong](https://www.strong.app/), enlaces recomprobados el 16/12/2026, sin copiar
+textos, diseño ni marca.

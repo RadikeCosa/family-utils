@@ -677,3 +677,8 @@ El corte 2 de UX/UI mejora la presentación del editor de Fuerza (estructura/blo
 búsqueda local y duraciones minutos/segundos). Mantiene borradores, conflictos,
 actualizaciones explícitas y formato de segundos. Ver el [contrato del corte 2](training-routine-timer.md#uxui-de-fuerza--corte-2-editor-16122026).
 No acredita publicación ni cambios de ejecución/resumen.
+
+El [corte 3 de UX/UI de Fuerza](training-routine-timer.md#uxui-de-fuerza--corte-3-ejecución-y-resumen-16122026)
+separa la lectura de instrucciones del reloj y ordena el resumen de sesión. No
+modifica tiempos, datos del diario, notas privadas ni protección contra registros
+duplicados. Su presencia no acredita publicación ni activación.
