@@ -50,7 +50,6 @@ export default function RoutineLibrary({ scope, onSelect, onState, onDirty, sele
     if (await mutate({ action: "notes", routineId: selected.id, version: savedNotes?.version ?? 0, notes: values })) { setNotesDirty(false); setNotes({}); }
   }
   function openEditor(config: RoutineTimerConfig, sourceId: string | null, sourceVersion: number | null, resumed = false) {
-    if (config.circuits.length !== 1) { setError("La edición de varios circuitos estará disponible en la próxima entrega. Se conservan todos los circuitos."); return; }
     if (catalogDirty && !window.confirm("¿Descartar los cambios sin guardar de la ficha para abrir el editor?")) return;
     if (notesDirty && !window.confirm("Tenés notas sin guardar. ¿Descartarlas para abrir el editor?")) return;
     if (!resumed && state?.draft && !window.confirm("Ya tenés un borrador privado. ¿Reemplazarlo por esta copia de edición?")) return;
@@ -85,10 +84,10 @@ export default function RoutineLibrary({ scope, onSelect, onState, onDirty, sele
           {item.id === selectedId && !item.deletedAt && <p>Seleccionada</p>}
           {!item.deletedAt && <div className={ui.actions}><button type="button" className={styles.primary} disabled={busy || startDisabled || notesDirty || catalogDirty} onClick={() => onStart(item.config, item.id)} aria-label={`Iniciar ${item.config.name}`}>Iniciar</button><button type="button" disabled={busy} onClick={() => select(item.config, item.id)} aria-label={`Preparar rutina ${item.config.name}`}>Preparar</button></div>}
           <details><summary>Administrar rutina</summary><div className={ui.actions}>
-            {state.editorEnabled && !item.deletedAt && <button type="button" disabled={busy || !state.writable || item.config.circuits.length !== 1} onClick={() => openEditor(item.config, item.id, item.version)}>Editar rutina {item.config.name}</button>}
+            {state.editorEnabled && !item.deletedAt && <button type="button" disabled={busy || !state.writable} onClick={() => openEditor(item.config, item.id, item.version)}>Editar rutina {item.config.name}</button>}
             {!item.deletedAt && <button type="button" disabled={busy || !state.writable} onClick={() => void mutate({ action: "copyRoutine", sourceId: item.id, id: crypto.randomUUID(), version: item.version })}>Guardar una copia de {item.config.name}</button>}
             <button type="button" disabled={busy || !state.writable} onClick={() => { if (item.deletedAt || window.confirm("¿Eliminar esta rutina? Podés restaurarla; sus copias y sesiones se conservan.")) void mutate({ action: item.deletedAt ? "restore" : "delete", kind: "routine", id: item.id, version: item.version }).then(ok => { if (ok) restoreNavigationFocus(); }); }}>{item.deletedAt ? "Restaurar" : "Eliminar"} rutina {item.config.name}</button>
-          </div>{item.config.circuits.length !== 1 && <p>Varios circuitos: ejecución disponible; editor en la próxima entrega.</p>}</details>
+          </div></details>
         </li>)}</ul>
         <details><summary>Mis sesiones recientes</summary><ul>{state.recent.map(item => <li key={item.id}>{item.config.name} · {new Date(item.createdAt).toLocaleDateString("es-AR")}<button type="button" disabled={busy} onClick={() => select(item.config, "")}>Usar copia de sesión {item.config.name}</button></li>)}</ul></details>
       </section>

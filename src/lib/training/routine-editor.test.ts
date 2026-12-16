@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { strengthRoutine, ROUTINE_EXERCISES } from "./routine-template.ts";
-import { addRoutineBlock, chooseRoutineExercise, editRoutinePart, moveRoutineBlock, newRoutine, removeRoutineBlock, routineRounds, routineTotalSeconds } from "./routine-editor.ts";
+import { addRoutineCircuit, duplicateRoutineCircuit, removeRoutineCircuit, moveRoutineCircuit, addRoutineBlock, chooseRoutineExercise, editRoutinePart, moveRoutineBlock, newRoutine, removeRoutineBlock, routineRounds, routineTotalSeconds } from "./routine-editor.ts";
 import { RoutineEditorDraft, type RoutineEditorOrigin } from "./routine-editor-client.ts";
 import { libraryConfig, type RoutineLibraryState } from "./routine-library.ts";
 import { applyRoutineStages, validateRoutine } from "./routine-timer.ts";
@@ -28,13 +28,27 @@ test("replacement uses only direct alternatives of the selected round and never 
   const push = chooseRoutineExercise(original, "strength", "strength-round-1", "upper", ROUTINE_EXERCISES.find(e => e.id === "push-elevated")!);
   assert.equal(push.circuits[0].rounds[0].selections.upper.exercise.id, "push-elevated");
 });
-test("incomplete stage drafts persist but a valid routine requires every block/round split; multiple circuits cannot be truncated by the editor", () => {
+test("incomplete stage drafts persist but a valid routine requires every block/round split; multiple circuits retain independent identities and contents", () => {
   let config = strengthRoutine(); config = editRoutinePart(config, "strength", part => { Object.assign(part, applyRoutineStages(part, "bike", [{ durationSeconds: 0, instruction: "" }])); });
   assert.doesNotThrow(() => libraryConfig(config, false)); assert.throws(() => libraryConfig(config));
   assert.ok(validateRoutine(config).some(e => e.circuit === "Circuito de fuerza" && e.round === 6 && e.block === "Bici" && e.exercise === "Bici"));
   assert.deepEqual(ROUTINE_EXERCISES.find(e => e.id === "bike")!.stages.map(s => s.durationSeconds), [45,45,30]);
   const multi = strengthRoutine(); multi.circuits.push({ ...structuredClone(multi.circuits[0]), id: "second" });
-  assert.throws(() => removeRoutineBlock(multi, "strength", "core"), /varios circuitos/);
+  const duplicate = duplicateRoutineCircuit(strengthRoutine(), "strength");
+  const [first, second] = duplicate.circuits;
+  assert.notEqual(first.id, second.id);
+  assert.notEqual(first.blocks[0].id, second.blocks[0].id);
+  assert.notEqual(first.rounds[0].id, second.rounds[0].id);
+  assert.deepEqual(second.rounds[0].selections[second.blocks[0].id], first.rounds[0].selections[first.blocks[0].id]);
+  const reordered = moveRoutineCircuit(duplicate, second.id, -1);
+  assert.equal(reordered.circuits[0].id, second.id);
+  const expandedSecond = routineRounds(reordered, second.id, 2);
+  assert.equal(expandedSecond.circuits[0].rounds.length, 2);
+  assert.equal(expandedSecond.circuits[1].rounds.length, 6);
+  assert.equal(removeRoutineCircuit(expandedSecond, second.id).circuits.length, 1);
+  assert.throws(() => removeRoutineCircuit(strengthRoutine(), "strength"));
+  assert.equal(addRoutineCircuit(multi).circuits.length, 3);
+  assert.doesNotThrow(() => removeRoutineBlock(multi, "strength", "core"));
   const blank = newRoutine("new"); const added = addRoutineBlock(blank, blank.circuits[0].id, "work"); assert.equal(added.circuits[0].blocks.length, 1); assert.ok(validateRoutine(added).length);
 });
 function origin(): RoutineEditorOrigin { return { config: strengthRoutine(), sourceId: "strength-80-v1", sourceVersion: 1, draftVersion: 0, resumed: false }; }
