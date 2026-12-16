@@ -21,6 +21,29 @@ async function duration(editor: Locator, label: string, seconds: number) {
   await editor.getByLabel(`${label}: minutos`, { exact: true }).fill(String(Math.floor(seconds / 60)));
   await editor.getByLabel(`${label}: segundos`, { exact: true }).fill(String(seconds % 60));
 }
+async function enlargeEditorText(editor: Locator) {
+  const control = editor.getByRole("textbox").first(), before = await control.evaluate(node => parseFloat(getComputedStyle(node).fontSize));
+  await editor.evaluate(root => {
+    const elements = [root, ...root.querySelectorAll<HTMLElement>("*")];
+    const sizes = elements.map(node => ({ node, size: parseFloat(getComputedStyle(node).fontSize) }));
+    for (const { node, size } of sizes) {
+      node.dataset.editorFontSize = node.style.getPropertyValue("font-size");
+      node.dataset.editorFontPriority = node.style.getPropertyPriority("font-size");
+      node.style.setProperty("font-size", `${size * 2}px`, "important");
+    }
+  });
+  expect(await control.evaluate(node => parseFloat(getComputedStyle(node).fontSize))).toBeCloseTo(before * 2, 1);
+}
+async function restoreEditorText(editor: Locator) {
+  await editor.evaluate(root => {
+    for (const node of [root, ...root.querySelectorAll<HTMLElement>("*")]) {
+      if (node.dataset.editorFontSize === undefined) continue;
+      if (node.dataset.editorFontSize) node.style.setProperty("font-size", node.dataset.editorFontSize, node.dataset.editorFontPriority);
+      else node.style.removeProperty("font-size");
+      delete node.dataset.editorFontSize; delete node.dataset.editorFontPriority;
+    }
+  });
+}
 async function pick(editor: Locator, name: string, replacement = false) { await editor.getByRole("button", { name: `${replacement ? "Reemplazar por" : "Elegir"} ${name}`, exact: true }).click(); }
 async function addExercise(page: Page, seconds: number, exercise: string, name: string) {
   const editor = page.getByTestId("routine-editor");
@@ -109,13 +132,22 @@ test("editor remains usable on small screens with keyboard, large text and no ac
     for (const [name, viewport] of Object.entries({ mobile: { width: 360, height: 640 }, landscape: { width: 667, height: 375 }, desktop: { width: 1440, height: 1000 } })) {
       await page.setViewportSize(viewport);
       for (const view of ["structure", "block"]) {
-        if (view === "structure") await showStructure(editor); else await editBlock(editor, 6);
+        if (view === "structure") await showStructure(editor); else { await editBlock(editor, 6); await editor.getByLabel("Vuelta para este bloque", { exact: true }).selectOption({ label: "Vuelta 3" }); }
+        if (scale === 200) await enlargeEditorText(editor);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
         const small = await editor.locator('button:visible, summary:visible').evaluateAll(nodes => nodes.filter(node => node.getBoundingClientRect().height < 44 || node.getBoundingClientRect().width < 44).map(node => node.textContent));
         expect(small).toEqual([]);
         expect((await new AxeBuilder({ page }).include('[data-testid="routine-editor"]').analyze()).violations).toEqual([]);
         await page.evaluate(() => { (document.activeElement as HTMLElement)?.blur(); window.scrollTo(0, 0); });
-        await page.screenshot({ path: info.outputPath(`editor-${view}-${name}-${scale}.png`), fullPage: true });
+        if (scale === 200) {
+          if (view === "block") {
+            await editor.getByLabel("Nombre del bloque", { exact: true }).focus(); await page.keyboard.press("Tab");
+            await expect(editor.getByLabel("Duración del bloque: minutos", { exact: true })).toBeFocused();
+            await editor.getByRole("group", { name: "Duración del bloque", exact: true }).evaluate(node => node.scrollIntoView({ block: "start" }));
+          } else await editor.getByRole("group", { name: "Estructura de la rutina", exact: true }).evaluate(node => node.scrollIntoView({ block: "start" }));
+        }
+        await page.screenshot({ path: info.outputPath(`editor-${view}-${name}-${scale}.png`), fullPage: scale === 100 });
+        if (scale === 200) await restoreEditorText(editor);
       }
     }
   }
