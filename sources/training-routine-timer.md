@@ -471,3 +471,57 @@ eliminación/restauración y catálogo vacío. Capturas usan perfiles y datos fi
 sin notas privadas, con móvil, horizontal, escritorio, texto al 200%, teclado,
 controles de 44 px, desbordamientos y Axe. La evidencia del PR distingue cobertura
 local, CI y pruebas físicas pendientes.
+
+## UX/UI de Fuerza — corte 2: editor (16/12/2026)
+
+Se apila sobre el corte 1, sin integrarlo ni acreditar publicación. No modifica
+la ejecución ni el resumen. Conserva la preparación oscura, fuentes, colores,
+editor de un circuito, API, esquema, permisos, persistencia y dependencias.
+
+El editor separa estructura y detalle de bloque. Abrir un bloque lleva el foco
+a su encabezado; volver devuelve el foco a su botón en la estructura. Las vueltas
+se eligen dentro del bloque y conservan asignaciones independientes. La duración
+total sigue proviniendo de `routineTotalSeconds`; no cambia el motor ni el cálculo.
+Guardar original, guardar como nueva, borrador, conflictos y reintentos mantienen
+el cliente y sus versiones actuales. Las notas privadas siguen fuera del editor.
+
+Asignar un bloque vacío muestra fichas activas del catálogo; reemplazar una selección
+muestra **exclusivamente sus alternativas directas** con la regla existente. Buscar
+es local sobre nombre e instrucciones: ignora mayúsculas y tildes, conserva ñ como
+letra distinta de n y no envía ni persiste consultas. Consultar instrucciones no
+selecciona. Elegir/reemplazar es explícito, afecta la vuelta actual y conserva la
+duración del bloque. Las copias existentes solo se actualizan desde el catálogo
+mediante la acción y confirmación anteriores. Catálogo vacío, falta de alternativas
+y búsqueda sin resultados tienen mensajes distintos; los errores de actualización
+conservan la última lista y permiten reintentar. No hay filtros de músculo/equipo.
+
+Duraciones de bloque y etapa se presentan en dos campos: minutos y segundos.
+Conversión exacta: `durationSeconds = minutos * 60 + segundos`; representación
+inversa de un entero: `minutos = floor(durationSeconds / 60)`, `segundos = durationSeconds % 60`.
+No se redondea, trunca, ajusta ni redistribuye un valor ingresado. Los campos aceptan
+minutos enteros no negativos y segundos enteros de 0 a 59; total de 1 a 3600 s
+(0:01 a 60:00) para completar. Se conservan los límites actuales: borrador admite
+0 incompleto; hasta 100 etapas por selección, 50 bloques en total, 1–100 vueltas
+y cuatro horas por rutina válida. Vacío se convierte en cero; entrada fuera de
+rango o decimal conserva el texto local con error y envía cero incompleto al
+borrador, nunca un tiempo redondeado. Recargar recupera ese cero, no el texto
+inválido; completar los campos restablece un entero válido con el flujo existente.
+
+El indicador «faltan/sobran» compara exclusivamente la suma de etapas de la selección
+con **la duración del bloque seleccionado**, no con la vuelta o la rutina. Es solo
+presentación: no altera segundos, validadores ni etapas. Sin etapas se usa el bloque
+completo, como antes. No agrega pausas ni cambia instrucciones de ejecución.
+
+Medición de activaciones, desde un bloque ya abierto y sin contar escritura ni
+scroll: asignar una ficha visible pasa de abrir selector + elegir (2) a Elegir (1);
+reemplazar una alternativa visible pasa de abrir selector + elegir (2) a Reemplazar
+(1). Buscar un nombre conocido requiere enfocar búsqueda y elegir resultado (2);
+antes no había búsqueda local por nombre/instrucciones en el editor. Consultar una
+ficha agrega una activación opcional y no reemplaza por sí solo. Iniciar desde
+Mi rutina sigue en 1 y desde una tarjeta de Rutinas sigue en 1 (corte 1). Para abrir
+otro bloque se vuelve explícitamente a la estructura; no se transfiere selección.
+
+Referencias de patrones, enlaces comprobados el 16/12/2026:
+[Hevy](https://www.hevyapp.com/features/) y [Strong](https://www.strong.app/).
+Solo búsqueda, separación consulta/selección y controles accesibles; sin copiar
+marca, textos ni diseño ni incorporar sus datos o filtros.

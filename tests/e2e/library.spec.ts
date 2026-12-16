@@ -271,6 +271,8 @@ test("mobile memories preserve partial dates, drafts, accessible spoilers and re
 
 test("drafts are isolated by identity and cleared on sign out", async ({page}) => {
   await page.goto("/cinemateca");
+  // Establish the loaded identity/collection before injecting storage and reloading.
+  await expect(page.getByRole("heading",{name:"Nuestra colección empieza acá"})).toBeVisible();
   await page.evaluate(() => sessionStorage.setItem("family-library-draft:v1:other-family:other-profile:new-work", JSON.stringify({title:"Privado"})));
   await page.reload();
   await expect(page.getByRole("heading",{name:"Nuestra colección empieza acá"})).toBeVisible();
