@@ -1,5 +1,7 @@
+import { strengthRoutine } from "../../src/lib/training/routine-template";
+import { ROUTINE_RECOVERY_KEY } from "../../src/lib/training/routine-recovery";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Locator } from "@playwright/test";
 import { diaryDatabase, diaryServer } from "../training-diary-fixture.mjs";
 import { openTimer, freezeTimerClock, finishTimer, routineActions, exerciseDetails } from "../helpers/training-timer";
 
@@ -22,7 +24,9 @@ test("private selection notes freeze into execution and lost diary response retr
   await page.getByRole("button", { name: "Guardar mis notas", exact: true }).click();
   await expect(page.getByRole("button", { name: "Guardar mis notas", exact: true })).toBeDisabled();
   await freezeTimerClock(page); await page.getByRole("button", { name: "Iniciar rutina de fuerza", exact: true }).click();
-  await expect(page.getByTestId("timer-focus")).toContainText("Mi adaptación ficticia");
+  await page.getByRole("button", { name: "Instrucciones", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Instrucciones de Fuerza", exact: true }).getByText("Mi adaptación ficticia", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Cerrar instrucciones", exact: true }).click();
   await page.clock.runFor(12345); await finishTimer(page); await page.clock.resume();
   let lost = false;
   await page.route("**/api/training/timer/v2", async route => {
@@ -41,7 +45,9 @@ test("private selection notes freeze into execution and lost diary response retr
   expect((await db.pool.query("SELECT notes FROM training_routine_sessions WHERE owner_member_id=$1", [owner.id])).rows[0].notes[0].text).toBe("Mi adaptación ficticia");
   expect((await new AxeBuilder({ page }).include('[data-testid="routine-timer"]').analyze()).violations).toEqual([]);
   await page.getByRole("button", { name: "Repetir rutina", exact: true }).click();
-  await expect(page.getByTestId("timer-focus")).toContainText("Mi adaptación ficticia");
+  await page.getByRole("button", { name: "Instrucciones", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Instrucciones de Fuerza", exact: true }).getByText("Mi adaptación ficticia", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Cerrar instrucciones", exact: true }).click();
   expect((await db.pool.query("SELECT count(*)::int n FROM training_entries WHERE owner_member_id=$1", [owner.id])).rows[0].n).toBe(1);
 });
 
@@ -241,4 +247,110 @@ test("a lost direct-start response retries the same session without duplicates",
   await start.click(); await expect(page.getByTestId("timer-focus")).toBeVisible();
   expect(ids).toHaveLength(2); expect(ids[0]).toBe(ids[1]);
   expect((await db.pool.query("SELECT count(*)::int n FROM training_routine_sessions WHERE owner_member_id=$1", [owner.id])).rows[0].n).toBe(1);
+});
+
+async function shortSession(page: Page, owner: { familyId: string }) {
+  const config = strengthRoutine(); config.name = "Fuerza de ejemplo"; config.warmup = null; config.cooldown = null;
+  config.circuits = [{ id: "example", name: "Circuito de ejemplo", blocks: [
+    { id: "work", name: "Movilidad", kind: "work", durationSeconds: 5 }, { id: "rest", name: "Descanso", kind: "rest", durationSeconds: 3 },
+  ], rounds: [{ id: "round", selections: { work: { exercise: { id: "mobility", name: "Movilidad suave", description: "Indicaciones ficticias para una práctica cómoda. ".repeat(20), stages: [], alternativeIds: [] }, stages: [] } } }] }];
+  await db.pool.query("UPDATE training_routine_library SET config=$2,version=version+1 WHERE family_id=$1 AND id='strength-80-v1'", [owner.familyId, config]);
+  await page.getByRole("button", { name: "Actualizar biblioteca", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Mi rutina", exact: true })).toContainText("Fuerza de ejemplo");
+  await freezeTimerClock(page); await page.getByRole("button", { name: "Iniciar rutina de fuerza", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Pausar", exact: true })).toBeVisible();
+}
+async function checkpoint(page: Page) { return page.evaluate(key => JSON.parse(localStorage.getItem(key)!), ROUTINE_RECOVERY_KEY); }
+async function presentationCheck(page: Page, root: Locator, scale: number) {
+  let fonts: { selector: string; size: number }[] = [];
+  if (scale === 200) {
+    const before = await root.getByRole("button").first().evaluate(node => parseFloat(getComputedStyle(node).fontSize));
+    fonts = await root.evaluate(element => {
+      const nodes = [element, ...element.querySelectorAll<HTMLElement>("*")], values = nodes.map(node => ({ node, size: parseFloat(getComputedStyle(node).fontSize) }));
+      values.forEach(({ node, size }, index) => { node.dataset.textTestId = String(index); node.dataset.oldFont = node.style.getPropertyValue("font-size"); node.dataset.oldFontPriority = node.style.getPropertyPriority("font-size"); node.style.setProperty("font-size", `${size * 2}px`, "important"); });
+      return values.map(({ size }, index) => ({ selector: `[data-text-test-id="${index}"]`, size }));
+    });
+    expect(await root.getByRole("button").first().evaluate(node => parseFloat(getComputedStyle(node).fontSize))).toBeCloseTo(before * 2, 1);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const small = await root.locator('button:visible, input:visible, select:visible').evaluateAll(nodes => nodes.filter(node => node.getBoundingClientRect().width < 44 || node.getBoundingClientRect().height < 44).map(node => node.textContent));
+  expect(small).toEqual([]);
+  expect((await new AxeBuilder({ page }).include('[data-testid="routine-timer"]').analyze()).violations).toEqual([]);
+  return async () => {
+    if (!fonts.length) return;
+    await root.evaluate(element => {
+      for (const node of [element, ...element.querySelectorAll<HTMLElement>("*")]) {
+        if (node.dataset.oldFont === undefined) continue;
+        if (node.dataset.oldFont) node.style.setProperty("font-size", node.dataset.oldFont, node.dataset.oldFontPriority); else node.style.removeProperty("font-size");
+        delete node.dataset.textTestId; delete node.dataset.oldFont; delete node.dataset.oldFontPriority;
+      }
+    });
+  };
+}
+
+test("instructions are read-only during work and pause, preserve frozen notes and keep the clock and registration exact", async ({ page, context }) => {
+  const owner = await openTimer(page, context, server, db); await library(page); await shortSession(page, owner);
+  const focus = page.getByTestId("timer-focus"), before = await checkpoint(page);
+  await focus.getByRole("button", { name: "Instrucciones", exact: true }).focus(); await page.keyboard.press("Enter");
+  await expect(focus.getByRole("heading", { name: "Instrucciones y notas", exact: true })).toBeFocused();
+  const panel = focus.getByRole("region", { name: "Instrucciones de Fuerza", exact: true });
+  await expect(panel).toContainText("El reloj sigue en marcha."); await expect(focus).toHaveAttribute("data-paused", "false");
+  await page.clock.runFor(1200); const after = await checkpoint(page);
+  expect(after.config).toEqual(before.config); expect(after.library).toEqual(before.library); expect(after.sessionId).toBe(before.sessionId); expect(after.elapsedMs).toBeGreaterThan(before.elapsedMs); expect(after.pausedMs).toBe(before.pausedMs);
+  await page.keyboard.press("Escape"); await expect(focus.getByRole("button", { name: "Instrucciones", exact: true })).toBeFocused();
+  await focus.getByRole("button", { name: "Pausar", exact: true }).click();
+  const paused = await checkpoint(page); await focus.getByRole("button", { name: "Instrucciones", exact: true }).click();
+  await expect(panel).toContainText("La sesión está en pausa."); await page.clock.runFor(2000);
+  await focus.getByRole("button", { name: "Cerrar instrucciones", exact: true }).click();
+  await focus.getByRole("button", { name: "Reanudar", exact: true }).click(); await expect(focus.getByRole("button", { name: "Pausar", exact: true })).toBeVisible(); await page.clock.runFor(1000);
+  await finishTimer(page); const summary = page.getByRole("region", { name: "Resumen de rutina", exact: true });
+  await expect(summary.getByRole("heading", { name: "Rutina parcial", exact: true })).toBeFocused();
+  const finished = await checkpoint(page); expect(finished.elapsedMs).toBe(paused.elapsedMs + 1000); expect(finished.pausedMs).toBeGreaterThanOrEqual(2000);
+  await expect(summary).toContainText("Tiempo ejecutado: 0:03"); await expect(summary).toContainText("Las pausas del reloj no forman parte del tiempo ejecutado.");
+  await page.clock.resume(); await summary.getByRole("button", { name: "Registrar en mi diario", exact: true }).click();
+  await expect(summary.getByRole("status")).toHaveText("Registrada en tu diario.");
+  const entries = (await db.pool.query("SELECT result FROM training_entries WHERE owner_member_id=$1", [owner.id])).rows;
+  expect(entries).toHaveLength(1); expect(entries[0].result.durationSeconds).toBe(Math.max(1, Math.round(finished.elapsedMs / 1000)));
+});
+
+test("strength execution and partial complete pending and registered summaries are accessible across viewports and actual 200 percent text", async ({ page, context }, info) => {
+  test.setTimeout(180_000);
+  const owner = await openTimer(page, context, server, db); await library(page); await shortSession(page, owner); await page.clock.runFor(2000);
+  const focus = page.getByTestId("timer-focus");
+  await page.setViewportSize({ width: 360, height: 640 }); await expect(focus.locator("header")).toBeInViewport({ ratio: 1 }); await page.screenshot({ path: info.outputPath("session-work-mobile.png") });
+  await focus.getByRole("button", { name: "Pausar", exact: true }).click(); await page.clock.resume();
+  const viewports = { mobile: { width: 360, height: 640 }, landscape: { width: 667, height: 375 }, desktop: { width: 1440, height: 1000 } };
+  for (const [name, viewport] of Object.entries(viewports)) {
+    await page.setViewportSize(viewport);
+    for (const scale of [100, 200]) {
+      const restore = await presentationCheck(page, focus, scale);
+      await expect(focus.getByRole("button", { name: "Reanudar", exact: true })).toBeInViewport();
+      if (scale === 100) await expect(focus.locator('p[class*="hiitClock"]')).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: info.outputPath(`session-paused-${name}-${scale}.png`) });
+      await focus.getByRole("button", { name: "Instrucciones", exact: true }).click(); await expect(focus.getByRole("region", { name: "Instrucciones de Fuerza", exact: true })).toBeVisible();
+      expect((await new AxeBuilder({ page }).include('[data-testid="timer-focus"]').analyze()).violations).toEqual([]);
+      await page.screenshot({ path: info.outputPath(`session-instructions-${name}-${scale}.png`) });
+      await page.keyboard.press("Escape"); await expect(focus.getByRole("button", { name: "Instrucciones", exact: true })).toBeFocused(); await restore();
+    }
+  }
+  await finishTimer(page); const summary = page.getByRole("region", { name: "Resumen de rutina", exact: true });
+  for (const [name, viewport] of Object.entries(viewports)) {
+    await page.setViewportSize(viewport);
+    for (const scale of [100, 200]) {
+      const restore = await presentationCheck(page, summary, scale); await page.evaluate(() => { (document.activeElement as HTMLElement)?.blur(); window.scrollTo(0, 0); });
+      await page.screenshot({ path: info.outputPath(`session-partial-${name}-${scale}.png`), fullPage: true }); await restore();
+    }
+  }
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
+  await summary.getByRole("button", { name: "Repetir rutina", exact: true }).click(); await expect(focus.getByRole("button", { name: "Pausar", exact: true })).toBeVisible(); await page.clock.runFor(5500);
+  await expect(focus).toHaveAttribute("data-stage", "rest"); await page.setViewportSize(viewports.mobile); await page.screenshot({ path: info.outputPath("session-rest-mobile.png") });
+  await page.clock.runFor(2500); await expect(summary.getByRole("heading", { name: "Rutina completa", exact: true })).toBeVisible(); await expect(summary).toContainText("Tiempo ejecutado: 0:08");
+  await page.clock.resume(); let lost = false;
+  await page.route("**/api/training/timer/v2", async route => { if (route.request().postDataJSON()?.action === "register" && !lost) { lost = true; await route.fetch(); await route.abort("failed"); } else await route.continue(); });
+  await summary.getByRole("button", { name: "Registrar en mi diario", exact: true }).click(); await expect(summary.getByRole("button", { name: "Reintentar registro", exact: true })).toBeEnabled();
+  await expect(summary.getByLabel("Fecha del entrenamiento", { exact: true })).toBeDisabled(); await expect(summary.getByRole("button", { name: "Repetir rutina", exact: true })).toBeDisabled();
+  await page.screenshot({ path: info.outputPath("session-pending-mobile.png"), fullPage: true });
+  await summary.getByRole("button", { name: "Reintentar registro", exact: true }).click(); await expect(summary.getByRole("status")).toHaveText("Registrada en tu diario.");
+  for (const [name, viewport] of Object.entries(viewports)) { await page.setViewportSize(viewport); const restore = await presentationCheck(page, summary, 200); await page.evaluate(() => { (document.activeElement as HTMLElement)?.blur(); window.scrollTo(0, 0); }); await page.screenshot({ path: info.outputPath(`session-registered-${name}-200.png`), fullPage: true }); await restore(); }
+  expect((await db.pool.query("SELECT count(*)::int AS count FROM training_entries WHERE owner_member_id=$1", [owner.id])).rows[0].count).toBe(1);
 });
