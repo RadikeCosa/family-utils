@@ -118,7 +118,14 @@ test("shared conflict after draft reload preserves edits and permits a new copy;
   await editor.getByRole("button", { name: "Guardar como nueva rutina", exact: true }).click(); await expect(editor).toHaveCount(0);
   const multi = strengthRoutine(); multi.id = randomUUID(); multi.name = "Varios circuitos ficticios"; multi.circuits.push({ ...structuredClone(multi.circuits[0]), id: "second" });
   await db.pool.query("INSERT INTO training_routine_library(id,family_id,config,creation_hash) VALUES($1,$2,$3,$4)", [multi.id, owner.familyId, multi, "a".repeat(64)]);
-  await page.getByRole("button", { name: "Actualizar biblioteca", exact: true }).click(); await routineActions(page, "Varios circuitos ficticios"); await expect(page.getByRole("button", { name: "Editar rutina Varios circuitos ficticios", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Actualizar biblioteca", exact: true }).click(); await routineActions(page, "Varios circuitos ficticios"); await page.getByRole("button", { name: "Editar rutina Varios circuitos ficticios", exact: true }).click();
+  await expect(editor.getByRole("region", { name: "Circuitos" })).toBeVisible();
+  await editor.getByRole("button", { name: "Duplicar circuito 2", exact: true }).click();
+  await expect(editor.getByRole("button", { name: "Eliminar circuito 3", exact: true })).toBeVisible();
+  await editor.getByRole("button", { name: "Subir circuito 3", exact: true }).click();
+  page.once("dialog", dialog => dialog.accept());
+  await editor.getByRole("button", { name: "Eliminar circuito 2", exact: true }).click();
+  await editor.getByRole("button", { name: "Volver a biblioteca", exact: true }).click();
   await page.getByRole("button", { name: "Preparar rutina Varios circuitos ficticios", exact: true }).click(); await expect(page.getByRole("button", { name: "Iniciar rutina de fuerza", exact: true })).toBeEnabled();
   expect((await db.pool.query("SELECT config FROM training_routine_library WHERE family_id=$1 AND id=$2", [owner.familyId, multi.id])).rows[0].config.circuits).toHaveLength(2);
 });
@@ -272,4 +279,22 @@ test("duration presentation preserves exact seconds and incomplete draft recover
   await editor.getByRole("button", { name: "Agregar etapa", exact: true }).click();
   await editor.getByRole("button", { name: "Eliminar etapa 3", exact: true }).focus(); await page.keyboard.press("Enter");
   await expect(editor.getByRole("button", { name: "Agregar etapa", exact: true })).toBeFocused();
+});
+
+test("multiple circuits retain independent rounds through save and reload", async ({ page, context }) => {
+  await openTimer(page, context, server, db);
+  await library(page);
+  const editor = await openOriginal(page);
+  await editor.getByRole("button", { name: "Duplicar circuito 1", exact: true }).click();
+  await editor.getByLabel("Parte de la rutina", { exact: true }).selectOption({ label: "Circuito de fuerza (copia)" });
+  await editor.getByLabel("Nombre de esta parte", { exact: true }).fill("Segundo circuito");
+  page.once("dialog", dialog => dialog.accept());
+  await editor.getByLabel("Cantidad de vueltas", { exact: true }).selectOption("2");
+  await editor.getByRole("button", { name: "Subir circuito 2", exact: true }).click();
+  await editor.getByRole("button", { name: "Guardar como nueva rutina", exact: true }).click();
+  await expect(editor).toHaveCount(0);
+  await page.reload();
+  await page.getByRole("button", { name: "Rutina de fuerza · 80 min", exact: true }).click();
+  await page.getByRole("button", { name: "Rutinas", exact: true }).click();
+  await expect(page.getByText(/2 circuito\(s\) · 2 vueltas · 6 vueltas/)).toBeVisible();
 });

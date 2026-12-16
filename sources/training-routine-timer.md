@@ -525,3 +525,22 @@ Referencias de patrones, enlaces comprobados el 16/12/2026:
 [Hevy](https://www.hevyapp.com/features/) y [Strong](https://www.strong.app/).
 Solo búsqueda, separación consulta/selección y controles accesibles; sin copiar
 marca, textos ni diseño ni incorporar sus datos o filtros.
+
+### Entrega D — editor de varios circuitos
+
+El editor permite agregar, duplicar, ordenar y eliminar circuitos. Conserva al
+menos uno y mantiene entrada en calor y cierre como partes únicas. Cada circuito
+tiene nombre, bloques y cantidad de vueltas independientes. Duplicar crea nuevas
+identidades de circuito, bloque y vuelta, conserva las selecciones y etapas y no
+copia notas personales. Reordenar conserva identidades y sus notas vinculadas.
+Eliminar pide confirmación y afecta solo al borrador hasta guardar.
+
+Se mantienen los límites de 50 bloques totales, 100 vueltas por circuito y cuatro
+horas. La validación informa circuito, vuelta, bloque y ejercicio. El guardado y
+la ejecución utilizan el contrato v2 existente, con las mismas reglas de privacidad,
+conflictos y registro en Diario. No requiere migraciones nuevas.
+
+Verificar creación y edición de varios circuitos, duplicación independiente,
+reordenamiento, eliminación, vueltas distintas, recuperación de borrador y
+registro del orden y duración en Diario. Comprobar controles con teclado,
+pantallas móviles y accesibilidad.
