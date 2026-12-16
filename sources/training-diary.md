@@ -672,3 +672,8 @@ y borradores y añade búsqueda local respetando la ñ e inicio desde tarjeta co
 mismo flujo de sesión. Ver [contrato y estados de Fuerza](training-routine-timer.md#uxui-de-fuerza--corte-1-16122026).
 No modifica el editor de rutinas, el modo foco, los contratos de red ni el registro
 en Diario. La disponibilidad en código no acredita su publicación.
+
+El corte 2 de UX/UI mejora la presentación del editor de Fuerza (estructura/bloque,
+búsqueda local y duraciones minutos/segundos). Mantiene borradores, conflictos,
+actualizaciones explícitas y formato de segundos. Ver el [contrato del corte 2](training-routine-timer.md#uxui-de-fuerza--corte-2-editor-16122026).
+No acredita publicación ni cambios de ejecución/resumen.
