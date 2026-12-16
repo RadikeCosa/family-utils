@@ -428,3 +428,46 @@ consultar ni restaurar producción como fixture. No se modificó el código B ni
 Estas comprobaciones no sustituyen CI completo del candidato con main vigente.
 WebKit local conserva la limitación de libxml2 ya documentada; debe cubrirse en CI.
 Publicar C, aplicar 0080 y activar su bandera requiere autorización explícita nueva.
+
+## UX/UI de Fuerza — corte 1 (16/12/2026)
+
+Navegación local dentro de Fuerza: **Mi rutina**, **Rutinas** y **Ejercicios**.
+No cambia la navegación ni la ejecución de los demás temporizadores. Conserva
+preparación oscura, tipografías y colores de fase. Este cambio no acredita una
+publicación ni autoriza activar banderas.
+
+Mi rutina muestra la selección utilizable y un inicio explícito. Sin selección
+válida, explica cómo elegir otra y deshabilita inicio; no presenta la plantilla
+interna como una selección guardada. Una copia reciente sin vínculo a un guardado
+sí es ejecutable y se identifica como copia de sesión. La primera carga de la
+biblioteca sigue siendo explícita y no sobrescribe datos. Borrador recuperable y
+selección se muestran separados, sin reemplazos automáticos.
+
+Las tarjetas de Rutinas permiten iniciar en una sola activación o usar/preparar
+la selección para consultar bloques y notas. El inicio directo pasa configuración
+y origen explícitos al flujo existente, conserva audio desde el gesto del usuario,
+verificación de perfil, bloqueo entre pestañas, sesión congelada y protección de
+doble inicio. Con cambios pendientes de notas o fichas, el inicio se deshabilita.
+Copiar, editar, eliminar y restaurar siguen sujetos a permisos/versiones actuales.
+El editor de rutinas y el modo foco no se rediseñan en este corte.
+
+Ejercicios separa listado, ficha de consulta y formulario. Buscar opera localmente
+sobre nombre e instrucciones, conserva el orden y no guarda ni envía consultas.
+Normaliza Unicode NFC, mayúsculas y diacríticos, excepto **ñ**, que se conserva:
+`bíceps` coincide con `biceps`; `muñeca` no equivale a `muneca`. Consulta vacía
+muestra todos los ejercicios de la vista activa. Eliminados se consultan por
+separado; actualizar una ficha no cambia las copias de las rutinas.
+
+Carga fallida no equivale a biblioteca vacía. Reintentar y actualizar conservan
+selección, notas y formularios locales pendientes. Catálogo vacío y búsqueda sin
+resultados tienen mensajes distintos; las rutinas con copias guardadas siguen
+siendo ejecutables. Cambiar entre vistas conserva el formulario de ficha y las
+notas; salir o abrir el editor exige confirmar los descartes correspondientes.
+No cambian API, esquema, permisos, motor, tiempos, persistencia ni dependencias.
+
+Verificación del corte: búsqueda Unicode, inicialización/errores, cambios sin
+guardar entre vistas, inicio directo exactamente una vez, copias recientes,
+eliminación/restauración y catálogo vacío. Capturas usan perfiles y datos ficticios
+sin notas privadas, con móvil, horizontal, escritorio, texto al 200%, teclado,
+controles de 44 px, desbordamientos y Axe. La evidencia del PR distingue cobertura
+local, CI y pruebas físicas pendientes.
