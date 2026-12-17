@@ -42,6 +42,8 @@ export default function TimerFocus({ model, routineDetails, unified = false, rea
     "--focus-hover": FOCUS_COLORS.hover, "--focus-pressed": FOCUS_COLORS.pressed, "--focus-disabled": FOCUS_COLORS.disabled,
   } as CSSProperties;
   const label = unified && model.stage === "work" ? "Ejercicio" : STAGE_LABELS[model.stage];
+  const context = focusContext(model);
+  const showContext = !(routineMode && model.stage === "warmup" && context === "Entrada en calor");
   return <section className={styles.focus} style={tokens} data-timer-focus={focused ? model.paused ? "paused" : model.stage : undefined} data-testid="timer-focus" data-routine-focus={routineDetails ? "true" : undefined} data-stage={model.stage} data-paused={model.paused} aria-label="Sesión del temporizador" onPointerDown={() => { keyboardNavigation.current = false; }} onKeyDown={event => {
     if (event.key === "Tab") keyboardNavigation.current = true;
     if (event.key === "Escape" && options) { event.preventDefault(); setOptions(false); trigger.current?.focus({ preventScroll: true }); } else if (event.key === "Escape" && instructions) { event.preventDefault(); closeInstructions(); }
@@ -49,13 +51,14 @@ export default function TimerFocus({ model, routineDetails, unified = false, rea
     <div ref={scrollArea} className={styles.scroll} tabIndex={model.current.description ? 0 : undefined} role={model.current.description ? "region" : undefined} aria-label={model.current.description ? "Actividad e instrucciones" : undefined}>
       <header className={styles.context}>
         <p className={styles.hiitStage}>{model.paused ? `PAUSADO · ${label.toUpperCase()}` : label.toUpperCase()}</p>
-        <p>{focusContext(model)}</p>
+        {showContext && <p>{context}</p>}
       </header>
       <div className={`${styles.content} ${model.stage === "change" ? styles.changing : ""}`}>
         <div className={styles.activity} data-testid="focus-activity">
           {(!unified || model.stage === "change") && <span className={styles.caption}>{model.stage === "change" ? "Preparate para" : "Ahora"}</span>}
-          {model.current.group && <p className={styles.group}>{model.current.group}</p>}
+          {model.current.group && model.current.group !== model.current.name && <p className={styles.group}>{model.current.group}</p>}
           <h1 className={styles.exercise}>{model.current.name}</h1>
+          {routineDetails && model.current.description && <p className={`${styles.description} ${styles.routineDescription}`}>{model.current.description}</p>}
           {!routineDetails && model.current.description && <p className={styles.description}>{model.current.description}</p>}
           {!routineDetails && model.current.instruction && <p className={styles.instruction}>{model.current.instruction}</p>}
           {model.current.side && <p className={styles.side}>{model.current.side.toUpperCase()}</p>}
@@ -64,7 +67,7 @@ export default function TimerFocus({ model, routineDetails, unified = false, rea
         </div>
         {model.stage !== "change" && <aside className={styles.next} aria-label="Siguiente">
           <span className={styles.caption}>{model.next ? "Siguiente" : "Última etapa"}</span>
-          {model.next?.group && <p>{model.next.group}</p>}
+          {model.next?.group && model.next.group !== model.next.name && <p>{model.next.group}</p>}
           {model.next && <p className={styles.nextName}>{model.next.name}</p>}
           {model.next?.side && <p className={styles.nextSide}>{model.next.side.toUpperCase()}</p>}
         </aside>}

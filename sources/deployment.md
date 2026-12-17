@@ -38,6 +38,19 @@ y agregar una regresión. Aplicar el mismo criterio después de la ventana.
 
 ## Evidencia previa a producción
 
+Excepción acordada para arreglos visuales menores: textos, espaciado, jerarquía
+o duplicaciones sin cambios de lógica, datos, permisos, dependencias ni
+configuración. Basta comprobación puntual de la pantalla (desktop, móvil y
+controles afectados) y CI por impacto aprobado sobre el candidato con `main`
+vigente, sin suite completa previa a cada despliegue. Se conserva PR, autorización
+de publicación y recuperación por rollback. `main` y ejecuciones manuales siguen
+ejecutando el catálogo completo; los cambios operativos de esta regla conservan
+su cobertura completa en CI. El preflight actual exige `fullSuite`: para esta
+excepción registrar manualmente SHA, enlace de CI, comprobación puntual, destino
+y versión de rollback, sin presentar esa evidencia como una suite completa.
+
+Para los demás cambios:
+
 Antes de pedir autorización, el candidato debe incluir el `main` vigente y tener
 una suite completa aprobada exactamente para su SHA. Ejecutar el modo manual de
 CI sobre esa referencia y conservar enlace, SHA y alcance completo. Si cambia el

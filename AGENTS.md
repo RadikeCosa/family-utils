@@ -87,7 +87,8 @@
 - Ejecutar comprobaciones locales por impacto durante el desarrollo; usar CI y la [guía de publicación](sources/deployment.md) para la evidencia completa previa a producción.
 - `bash scripts/verificar-todo.sh` selecciona por impacto; agregar `--full` para todas las suites.
 - Todo PR ejecuta CI. `main` y la ejecución manual solicitada ejecutan el inventario completo del catálogo.
-- Antes de autorizar producción, la suite completa debe aprobar sobre el SHA candidato que incluye el `main` vigente.
+- Para arreglos visuales menores (textos, espaciado, jerarquía o duplicaciones, sin cambiar lógica, datos, permisos, dependencias ni configuración), basta comprobación puntual de la pantalla y CI por impacto aprobado sobre el candidato con `main` vigente; no se exige suite completa previa a cada despliegue.
+- Para los demás cambios, antes de autorizar producción, la suite completa debe aprobar sobre el SHA candidato que incluye el `main` vigente.
 - Si una suite completa de `main` descubre un fallo reproducible que el PR por impacto no ejecutó, suspender selección por impacto y volver a suite completa hasta corregir y cubrir el selector.
 - Esa herramienta acepta solo PostgreSQL local en la base descartable `champions_test`.
 - Preparar PostgreSQL 18 y navegadores según la guía; no reutilizar el volumen de PostgreSQL 17.
