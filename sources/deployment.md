@@ -38,6 +38,36 @@ y agregar una regresión. Aplicar el mismo criterio después de la ventana.
 
 ## Evidencia previa a producción
 
+### Excepción de Entrenamiento: dos PR
+
+El PR del mecanismo conserva suite completa sobre el candidato y debe medir un
+paquete preparatorio de hasta 80 s. No modifica pantallas ni autoriza publicar.
+La política de la base solo permite después el diff exacto del reinicio de
+Entrenamiento; cualquier duda de alcance/evidencia selecciona completa.
+
+Para el PR funcional, exigir build del candidato, paquete definitivo aprobado en
+hasta 120 s y, además, ejecución focalizada de
+`tests/e2e/training-diary.spec.ts` en todos sus proyectos, sobre el mismo SHA,
+aunque supere ese presupuesto. Informar su tiempo por separado. Comando y
+contenido del presupuesto en [Verificación](verification.md#vía-rápida-acotada-a-entrenamiento).
+No iniciar ese PR hasta aprobación del resultado del PR del mecanismo.
+
+Preparar evidencia de SHA, main vigente, CI, tiempos, destino, versión actual y
+rollback compatible. La transición del Diario debe estar ya aplicada: no migrar
+ni activarla incidentalmente. Confirmar esto antes de pedir autorización.
+Obtener autorización explícita antes de cada publicación o merge que despliegue.
+Verificar después el SHA servido y el recorrido de consulta en producción, sin
+crear datos de prueba ni escrituras del dominio. Recuperación por rollback de
+código compatible; conservar base, registros, permisos y migraciones.
+
+El preflight actual exige `fullSuite` y no acredita esta excepción: registrar
+manualmente los enlaces y resultados específicos anteriores, sin presentarlos como
+una suite completa ni modificar el preflight fuera del alcance de estos PR.
+Al cerrar, Git debe quedar sincronizado, con cambios propios confirmados, sin
+artefactos propios pendientes y conservando trabajo ajeno.
+
+Para los cambios fuera de esta excepción:
+
 Antes de pedir autorización, el candidato debe incluir el `main` vigente y tener
 una suite completa aprobada exactamente para su SHA. Ejecutar el modo manual de
 CI sobre esa referencia y conservar enlace, SHA y alcance completo. Si cambia el

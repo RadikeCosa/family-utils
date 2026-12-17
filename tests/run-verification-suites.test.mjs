@@ -101,6 +101,10 @@ test("every declared browser suite has an executable runner and passes its exact
   }
   const diary = plan.find((item) => item.kind === "training-diary");
   const blocks = plan.find((item) => item.kind === "block-timer");
+  assert.equal(diary.command, "npm");
+  const fast = plan.find(item => item.kind === "training-fast");
+  assert.equal(fast.command, process.execPath);
+  assert.ok(fast.args.includes("playwright.training-fast.config.ts"));
   assert.ok(blocks.args.includes("tests/e2e/training-block-timer.spec.ts"));
   assert.equal(diary.args.includes("tests/e2e/training-block-timer.spec.ts"), false);
 });

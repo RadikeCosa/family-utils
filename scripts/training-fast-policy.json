@@ -1,0 +1,583 @@
+{
+  "version": 1,
+  "limits": {
+    "baselineMs": 80000,
+    "candidateMs": 120000
+  },
+  "operations": {
+    "src/app/entrenamiento/ActivityMonth.tsx": [
+      "A",
+      "M"
+    ],
+    "src/app/entrenamiento/ActivityDayDetails.tsx": [
+      "A",
+      "M"
+    ],
+    "src/app/entrenamiento/TrainingConstruction.tsx": [
+      "A",
+      "M"
+    ],
+    "src/app/entrenamiento/activity-month.module.css": [
+      "A",
+      "M"
+    ],
+    "src/lib/training/activity-month.ts": [
+      "A",
+      "M"
+    ],
+    "src/lib/training/activity-month.test.ts": [
+      "A",
+      "M"
+    ],
+    "src/lib/training/month-reader.ts": [
+      "A",
+      "M"
+    ],
+    "src/lib/training/month-reader.test.ts": [
+      "A",
+      "M"
+    ],
+    "tests/e2e/training-readonly.spec.ts": [
+      "A",
+      "M"
+    ],
+    "tests/fixtures/training-readonly/month.json": [
+      "A",
+      "M"
+    ],
+    "src/app/entrenamiento/DiaryApp.tsx": [
+      "M"
+    ],
+    "src/app/entrenamiento/training.module.css": [
+      "M"
+    ],
+    "tests/e2e/training-diary.spec.ts": [
+      "M"
+    ],
+    "scripts/verification-catalog.json": [
+      "M"
+    ],
+    "sources/training-diary.md": [
+      "M"
+    ],
+    "sources/training-routine-timer.md": [
+      "M"
+    ],
+    "sources/training-timer-unification.md": [
+      "M"
+    ],
+    "src/app/entrenamiento/ActivityDashboard.tsx": [
+      "D"
+    ],
+    "src/app/entrenamiento/ActivityDetails.tsx": [
+      "D"
+    ],
+    "src/app/entrenamiento/activity-dashboard.module.css": [
+      "D"
+    ],
+    "src/app/entrenamiento/activity-format.ts": [
+      "D"
+    ],
+    "src/app/entrenamiento/DiaryEditor.tsx": [
+      "D"
+    ],
+    "src/app/entrenamiento/ActivityTimingFields.tsx": [
+      "D"
+    ],
+    "src/app/entrenamiento/TimerModes.tsx": [
+      "D"
+    ],
+    "src/app/entrenamiento/BlockTimer.tsx": [
+      "D"
+    ],
+    "src/app/entrenamiento/TimerSequenceEditor.tsx": [
+      "D"
+    ],
+    "src/app/entrenamiento/TimerLibrary.tsx": [
+      "D"
+    ],
+    "src/app/entrenamiento/TimerFeedback.tsx": [
+      "D"
+    ],
+    "src/app/entrenamiento/useTimerConfiguration.ts": [
+      "D"
+    ],
+    "src/app/entrenamiento/RoutineTimer.tsx": [
+      "D"
+    ],
+    "src/app/entrenamiento/RoutineLibrary.tsx": [
+      "D"
+    ],
+    "src/app/entrenamiento/ExerciseCatalog.tsx": [
+      "D"
+    ],
+    "src/app/entrenamiento/RoutineEditor.tsx": [
+      "D"
+    ],
+    "src/app/entrenamiento/RoutineExercisePicker.tsx": [
+      "D"
+    ],
+    "src/app/entrenamiento/RoutineStagesEditor.tsx": [
+      "D"
+    ],
+    "src/app/entrenamiento/RoutineDurationFields.tsx": [
+      "D"
+    ],
+    "src/app/entrenamiento/routine-editor.module.css": [
+      "D"
+    ],
+    "src/app/entrenamiento/routine-library.module.css": [
+      "D"
+    ],
+    "src/app/entrenamiento/routine-session.module.css": [
+      "D"
+    ],
+    "src/app/entrenamiento/TimerFocus.tsx": [
+      "D"
+    ],
+    "src/app/entrenamiento/timer-focus.module.css": [
+      "D"
+    ],
+    "tests/e2e/training-activity.spec.ts": [
+      "D"
+    ],
+    "tests/e2e/training-analytics.spec.ts": [
+      "D"
+    ],
+    "tests/e2e/training-block-timer.spec.ts": [
+      "D"
+    ],
+    "tests/e2e/training-hiit.spec.ts": [
+      "D"
+    ],
+    "tests/e2e/training-routine-editor.spec.ts": [
+      "D"
+    ],
+    "tests/e2e/training-routine-library.spec.ts": [
+      "D"
+    ],
+    "tests/e2e/training-routine-timer.spec.ts": [
+      "D"
+    ],
+    "tests/e2e/training-strength-timer.spec.ts": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts": [
+      "D"
+    ],
+    "tests/helpers/training-timer.ts": [
+      "D"
+    ],
+    "tests/timer-focus-fixture.tsx": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-change-active-1024x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-change-active-1366x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-change-active-360x640-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-change-active-390x844-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-change-active-667x375-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-change-paused-1024x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-change-paused-1366x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-change-paused-360x640-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-change-paused-390x844-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-change-paused-667x375-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-last-1024x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-last-1366x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-last-360x640-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-last-390x844-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-last-667x375-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-rest-active-1024x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-rest-active-1366x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-rest-active-360x640-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-rest-active-390x844-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-rest-active-667x375-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-rest-paused-1024x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-rest-paused-1366x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-rest-paused-360x640-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-rest-paused-390x844-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-rest-paused-667x375-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-work-active-1024x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-work-active-1366x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-work-active-360x640-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-work-active-390x844-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-work-active-667x375-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-work-paused-1024x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-work-paused-1366x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-work-paused-360x640-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-work-paused-390x844-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-blocks-work-paused-667x375-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-forced-colors-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-last-1024x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-last-1366x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-last-360x640-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-last-390x844-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-last-667x375-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-preparation-active-1024x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-preparation-active-1366x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-preparation-active-360x640-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-preparation-active-390x844-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-preparation-active-667x375-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-preparation-paused-1024x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-preparation-paused-1366x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-preparation-paused-360x640-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-preparation-paused-390x844-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-preparation-paused-667x375-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-rest-active-1024x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-rest-active-1366x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-rest-active-360x640-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-rest-active-390x844-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-rest-active-667x375-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-rest-paused-1024x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-rest-paused-1366x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-rest-paused-360x640-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-rest-paused-390x844-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-rest-paused-667x375-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-work-active-1024x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-work-active-1366x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-work-active-360x640-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-work-active-390x844-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-work-active-667x375-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-work-paused-1024x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-work-paused-1366x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-work-paused-360x640-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-work-paused-390x844-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-hiit-work-paused-667x375-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-change-active-1024x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-change-active-1366x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-change-active-360x640-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-change-active-390x844-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-change-active-667x375-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-change-paused-1024x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-change-paused-1366x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-change-paused-360x640-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-change-paused-390x844-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-change-paused-667x375-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-last-1024x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-last-1366x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-last-360x640-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-last-390x844-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-last-667x375-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-rest-active-1024x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-rest-active-1366x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-rest-active-360x640-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-rest-active-390x844-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-rest-active-667x375-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-rest-paused-1024x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-rest-paused-1366x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-rest-paused-360x640-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-rest-paused-390x844-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-rest-paused-667x375-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-warmup-active-1024x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-warmup-active-1366x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-warmup-active-360x640-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-warmup-active-390x844-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-warmup-active-667x375-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-warmup-paused-1024x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-warmup-paused-1366x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-warmup-paused-360x640-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-warmup-paused-390x844-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-warmup-paused-667x375-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-work-active-1024x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-work-active-1366x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-work-active-360x640-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-work-active-390x844-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-work-active-667x375-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-work-paused-1024x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-work-paused-1366x768-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-work-paused-360x640-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-work-paused-390x844-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/focus-strength-work-paused-667x375-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/large-text-change-1366-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/large-text-change-320-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/large-text-change-360-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/large-text-change-667-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/large-text-work-1366-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/large-text-work-320-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/large-text-work-360-diary-desktop-linux.png": [
+      "D"
+    ],
+    "tests/e2e/training-focus.spec.ts-snapshots/large-text-work-667-diary-desktop-linux.png": [
+      "D"
+    ]
+  },
+  "catalogDelta": {
+    "nodeAdd": [
+      "src/lib/training/activity-month.test.ts",
+      "src/lib/training/month-reader.test.ts"
+    ],
+    "browserAdd": [
+      "tests/e2e/training-readonly.spec.ts"
+    ],
+    "browserRemove": [
+      "tests/e2e/training-activity.spec.ts",
+      "tests/e2e/training-analytics.spec.ts",
+      "tests/e2e/training-block-timer.spec.ts",
+      "tests/e2e/training-hiit.spec.ts",
+      "tests/e2e/training-routine-editor.spec.ts",
+      "tests/e2e/training-routine-library.spec.ts",
+      "tests/e2e/training-routine-timer.spec.ts",
+      "tests/e2e/training-strength-timer.spec.ts",
+      "tests/e2e/training-focus.spec.ts"
+    ]
+  },
+  "mechanismTests": [
+    "tests/verification-impact.test.mjs",
+    "tests/run-verification-suites.test.mjs",
+    "tests/training-fast-policy.test.mjs",
+    "tests/check-main-ci-evidence.test.mjs"
+  ],
+  "candidateTests": [
+    "src/lib/training/activity-month.test.ts",
+    "src/lib/training/month-reader.test.ts"
+  ],
+  "candidateBrowser": [
+    "tests/e2e/training-readonly.spec.ts"
+  ],
+  "baselineBrowser": [
+    "tests/e2e/training-fast-baseline.spec.ts"
+  ]
+}

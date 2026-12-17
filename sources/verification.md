@@ -48,6 +48,76 @@ docker compose --profile verification stop postgres-test
 
 ## Selección por impacto
 
+### Vía rápida acotada a Entrenamiento
+
+El mecanismo se entrega primero en un PR sin cambios funcionales, con los controles
+completos vigentes y un paquete preparatorio de **hasta 80 s**. Solo después de su
+aprobación se inicia el PR funcional. La medición preparatoria no acredita el tiempo
+del PR funcional: este debe aprobar su paquete definitivo en **hasta 120 s**.
+
+`scripts/training-fast-policy.json` enumera rutas y operaciones exactas, incluidas
+altas futuras y las 124 bajas de snapshots. No habilita directorios completos.
+La política se lee desde la base de comparación; el candidato no puede ampliarla.
+Se inspeccionan borrados y ambos lados de renombrados sobre el rango completo.
+Los cambios al propio mecanismo fuerzan completa.
+
+El catálogo se compara como JSON completo contra una copia de la base a la que
+solo se aplican altas/bajas autorizadas de pruebas que también constan en el diff.
+Cambiar reglas globales, otros dominios, dependencias, runners o pruebas de backend
+no cumple la excepción. Ruta desconocida, diff/base ilegible, catálogo inválido o
+alcance incierto selecciona completa. Fallo/timeout del paquete rápido solo bloquea;
+no dispara otra batería ni admite casos omitidos o reintentos.
+
+En PR se compara desde el ancestro común. En `main` se compara todo
+`github.event.before..github.sha`, únicamente si el SHA anterior tiene la ejecución
+más reciente aplicable de CI de tipo push a main y su job `check` aprobados.
+Evidencia pendiente, fallida, cancelada, ausente, ambigua o inaccesible fuerza
+completa; también una base nula/no ancestral. Así un push pequeño posterior no
+publica por vía rápida cambios de un push anterior que nunca aprobó. La lectura
+de evidencia usa la implementación de la base, no la del candidato.
+
+El presupuesto incluye tipos de toda la aplicación (`tsc --noEmit`), lint afectado,
+pruebas del mecanismo y específicas, datos ficticios, autenticación real, arranque
+del servidor, navegador y cierre. Se mide con reloj monotónico y un plazo global.
+Quedan fuera checkout, instalación, preparación/migración de PostgreSQL y build;
+sus tiempos figuran por separado en los pasos de CI y la preparación en el JSON.
+No se promete un despliegue total de dos minutos. El preparatorio exige 80 s,
+reservando 40 s para los casos del PR funcional.
+
+El fixture nuevo reutiliza `tests/training-diary-fixture.mjs` sin modificarlo.
+PostgreSQL es local, aislado y ficticio; servidor y autenticación son reales.
+El esquema se prepara fuera del cronómetro; perfiles, sesiones y datos se crean
+dentro. No se reutiliza un servidor previamente arrancado.
+
+El job obligatorio sigue siendo `check`; siempre valida selección y evidencia de
+ejecución. Pasos omitidos, reportes vacíos, ejecuciones parciales o SHA distinto
+no permiten aprobar. La ejecución manual conserva completa y se respeta la
+suspensión global `forceFull`.
+
+```sh
+# Después de preparar PostgreSQL 18 local y el build del candidato:
+FAMILY_UTILS_TEST_DATABASE_URL=postgres://family:family@127.0.0.1:55432/champions_test node scripts/run-training-fast.mjs --baseline
+```
+
+El reporte privado queda en `verification-results/training-fast/report.json`, con
+resultado, límite, duración por etapa, preparación y cierre. Los fallos conservan
+su salida para diagnóstico. El preparatorio no sustituye la suite completa del
+PR del mecanismo. Si supera 80 s, detener el trabajo y consultar antes de ajustar
+alcance o presupuesto.
+
+**Aceptación adicional del PR funcional:** `tests/e2e/training-diary.spec.ts` debe
+aprobar separadamente sobre el SHA candidato actualizado antes de pedir publicación.
+Con build listo y conexión local explícita:
+
+```sh
+time npx playwright test --config playwright.training-diary.config.ts tests/e2e/training-diary.spec.ts
+```
+
+Ejecutar todos los proyectos de esa configuración sin filtros ni omisiones.
+Registrar SHA, duración y resultado como evidencia focalizada adicional, fuera de
+los 120 s. No iniciar el PR funcional hasta la aprobación explícita del resultado
+del PR preparatorio. Cada publicación/merge que despliegue exige autorización.
+
 El catálogo único está en `scripts/verification-catalog.json`. Cada dominio
 enumera rutas, suites de reglas e integración, handlers y recorridos de navegador.
 Las dependencias declaradas amplían la selección a consumidores transitivos.
@@ -74,8 +144,9 @@ Si la política no puede interpretarse, se elige cobertura completa.
 
 CI siempre inicia en PR y `main`; no usa filtros de rutas a nivel del workflow.
 Los PR seleccionan por impacto usando el ancestro común y checkout de historial
-completo. Si no se puede resolver, se alerta y se elige todo. `main` y `workflow_dispatch`
-con referencia explícita ejecutan la suite completa. Solo PR cancela una ejecución
+completo. Si no se puede resolver, se alerta y se elige todo. `main` ejecuta completa
+salvo la excepción de Entrenamiento anterior; `workflow_dispatch` con referencia
+explícita ejecuta la suite completa. Solo PR cancela una ejecución
 anterior del mismo número; eventos de `main` y manuales no se cancelan.
 
 En local:
@@ -108,7 +179,9 @@ La carpeta local `verification-results/` está excluida de Git.
 
 ## Reglas para preparar producción
 
-La suite completa debe aprobar sobre el SHA candidato antes de pedir autorización.
+La suite completa debe aprobar sobre el SHA candidato antes de pedir autorización,
+salvo la excepción de Entrenamiento anterior (paquete rápido y ejecución focalizada
+del Diario adicionales a build y candidato actualizado).
 El candidato incorpora `main` vigente; cualquier movimiento de `main` o del
 candidato invalida la evidencia. Si el merge publica automáticamente, la
 autorización se pide antes del merge. La suite completa posterior de `main` es
