@@ -19,7 +19,7 @@ async function state(tx: PoolClient, member: string, family: string) {
   const args = [member, family];
   const preferences = (await tx.query("SELECT mode,sound FROM training_timer_preferences WHERE owner_member_id=$1 AND family_id=$2", args)).rows[0] ?? { mode: "hiit", sound: true };
   const draft = (await tx.query<TimerDraft>('SELECT config,source_saved AS "sourceSaved",version FROM training_timer_drafts WHERE owner_member_id=$1 AND family_id=$2', args)).rows[0] ?? null;
-  const saved = (await tx.query<SavedTimer>('SELECT id,name,config,version,updated_at AS "updatedAt" FROM training_timer_saved WHERE owner_member_id=$1 AND family_id=$2 ORDER BY updated_at DESC,id DESC', args)).rows;
+  const saved = (await tx.query<SavedTimer>('SELECT id,name,config,version,updated_at AS "updatedAt" FROM training_timer_saved s WHERE owner_member_id=$1 AND family_id=$2 AND NOT EXISTS(SELECT 1 FROM training_unified_timer_library r WHERE r.legacy_timer_id=s.id AND r.unified) ORDER BY updated_at DESC,id DESC', args)).rows;
   const recent = (await tx.query<RecentTimer>('SELECT id,config,schema_version AS "schemaVersion",fingerprint,used_at AS "usedAt" FROM training_timer_recent WHERE owner_member_id=$1 AND family_id=$2 ORDER BY used_at DESC,id DESC', args)).rows;
   return { preferences, draft, saved, recent };
 }

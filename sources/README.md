@@ -17,7 +17,7 @@ contradicen, explicitar la diferencia y acordar cualquier cambio de producto.
 | Cinemateca | [Cinemateca familiar](cinemateca-familiar.md) | [Datos](cinemateca-datos.md), [géneros](cinemateca-generos.md), [pares](cinemateca-pares.md), [ficha y vistas](cinemateca-ficha-vistas.md), [Cine con Cami](cinemateca-cami.md) |
 | Clima | [Pronóstico cotidiano](clima.md) | [Entregas y registro operativo](clima-entregas.md) |
 | Cocina | [Conversor](kitchen-converter.md) | Datos, precisión y verificación en el mismo documento |
-| Entrenamiento | [Diario, contrato 3](training-diary.md) | [Contrato anterior](training.md); conservar compatibilidad y transición explícita |
+| Entrenamiento | [Diario, contrato 3](training-diary.md) | [Simplificación de Diario, Resumen y Temporizadores](training-simplification.md); [Contrato anterior](training.md); conservar compatibilidad y transición explícita |
 | Navegación y presentación | [Experiencia unificada](unified-experience.md) | Activación, sistema visual y recorridos compartidos |
 | Deportes | [Funcionamiento y UX/UI](deportes-ux-ui.md) | [Alcance implementado](deportes-plan.md), [entregas](deportes-entregas.md) |
 | Galería cálida y enlaces temporales | [Galería cálida y enlaces temporales](gallery.md) | Experiencia, permisos, enlaces temporales, privacidad, recuperación y [publicación](deployment.md#publicacion-de-galeria-con-enlaces-temporales) |

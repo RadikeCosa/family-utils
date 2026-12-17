@@ -28,13 +28,13 @@ test("replacement uses only direct alternatives of the selected round and never 
   const push = chooseRoutineExercise(original, "strength", "strength-round-1", "upper", ROUTINE_EXERCISES.find(e => e.id === "push-elevated")!);
   assert.equal(push.circuits[0].rounds[0].selections.upper.exercise.id, "push-elevated");
 });
-test("incomplete stage drafts persist but a valid routine requires every block/round split; multiple circuits cannot be truncated by the editor", () => {
+test("incomplete stage drafts persist but a valid routine requires every block/round split; multiple circuits can be edited independently", () => {
   let config = strengthRoutine(); config = editRoutinePart(config, "strength", part => { Object.assign(part, applyRoutineStages(part, "bike", [{ durationSeconds: 0, instruction: "" }])); });
   assert.doesNotThrow(() => libraryConfig(config, false)); assert.throws(() => libraryConfig(config));
   assert.ok(validateRoutine(config).some(e => e.circuit === "Circuito de fuerza" && e.round === 6 && e.block === "Bici" && e.exercise === "Bici"));
   assert.deepEqual(ROUTINE_EXERCISES.find(e => e.id === "bike")!.stages.map(s => s.durationSeconds), [45,45,30]);
   const multi = strengthRoutine(); multi.circuits.push({ ...structuredClone(multi.circuits[0]), id: "second" });
-  assert.throws(() => removeRoutineBlock(multi, "strength", "core"), /varios circuitos/);
+  const changed = removeRoutineBlock(multi, "strength", "core"); assert.equal(changed.circuits.length, 2); assert.deepEqual(changed.circuits[1], multi.circuits[1]); assert.equal(changed.circuits[0].blocks.some(b => b.id === "core"), false);
   const blank = newRoutine("new"); const added = addRoutineBlock(blank, blank.circuits[0].id, "work"); assert.equal(added.circuits[0].blocks.length, 1); assert.ok(validateRoutine(added).length);
 });
 function origin(): RoutineEditorOrigin { return { config: strengthRoutine(), sourceId: "strength-80-v1", sourceVersion: 1, draftVersion: 0, resumed: false }; }

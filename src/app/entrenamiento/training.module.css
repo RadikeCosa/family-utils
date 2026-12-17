@@ -250,3 +250,13 @@
 .unifiedTimer .routineLibraryScreen .error { color:var(--timer-error); background:#39251f; }
 .unifiedTimer .routineLibraryScreen label { color:var(--timer-ink); }
 .unifiedTimer .routineLibraryScreen :is(fieldset,legend) { color:var(--timer-ink); }
+
+.diaryToolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.diaryDate { font-size:.95rem; margin:20px 0 8px; color:#526158; }
+.diaryEntry { display:flex; width:100%; align-items:center; gap:14px; text-align:left; padding:16px; background:var(--surface,#fff); border:1px solid var(--line,#d9dfd9); border-radius:16px; min-height:72px; color:inherit; }
+.diaryEntryIcon { display:grid; place-items:center; flex:0 0 40px; height:40px; border-radius:12px; background:#e7eee3; color:#36553d; }
+.diaryEntryBody { flex:1; min-width:0; display:grid; gap:4px; }
+.diaryExcerpt { overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; font-size:.9rem; font-weight:400; }
+.diaryEntry small { font-weight:400; }
+.diarySearch { margin-block:16px; }
+.diarySearch > summary, .diaryOptions > summary { cursor:pointer; min-height:44px; display:flex; align-items:center; }

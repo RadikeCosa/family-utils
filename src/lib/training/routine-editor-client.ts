@@ -4,7 +4,7 @@ import type { RoutineTimerConfig } from "./routine-timer.ts";
 export type RoutineEditorOrigin = { config: RoutineTimerConfig; sourceId: string | null; sourceVersion: number | null; draftVersion: number; resumed: boolean };
 type State = RoutineEditorOrigin & { dirty: boolean; saving: boolean; error: string; conflict: RoutineLibraryState | null };
 type Call = (body?: Record<string, unknown>) => Promise<RoutineLibraryState>;
-function payload(state: RoutineEditorOrigin) { return { config: libraryConfig(state.config, false), sourceId: state.sourceId, sourceVersion: state.sourceVersion }; }
+function payload(state: RoutineEditorOrigin, parse = libraryConfig) { return { config: parse(state.config, false), sourceId: state.sourceId, sourceVersion: state.sourceVersion }; }
 export function canonicalEditorValue(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalEditorValue).join(",")}]`;
   if (value && typeof value === "object") return `{${Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => `${JSON.stringify(key)}:${canonicalEditorValue(item)}`).join(",")}}`;
@@ -20,10 +20,11 @@ export class RoutineEditorDraft {
   private live = true;
   private call: Call;
   private delay: number;
-  constructor(origin: RoutineEditorOrigin, call: Call, delay = 700) {
-    this.call = call; this.delay = delay;
+  private parse: typeof libraryConfig;
+  constructor(origin: RoutineEditorOrigin, call: Call, delay = 700, parse = libraryConfig) {
+    this.call = call; this.delay = delay; this.parse = parse;
     this.state = { ...origin, dirty: !origin.resumed, saving: false, error: "", conflict: null };
-    this.acknowledged = origin.resumed ? canonicalEditorValue(payload(origin)) : null;
+    this.acknowledged = origin.resumed ? canonicalEditorValue(payload(origin, this.parse)) : null;
   }
   getSnapshot = () => this.state;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => this.listeners.delete(listener); };
@@ -43,7 +44,7 @@ export class RoutineEditorDraft {
     this.emit({ saving: true, error: "" });
     try {
       while (this.live) {
-        const captured = payload(this.state), key = canonicalEditorValue(captured);
+        const captured = payload(this.state, this.parse), key = canonicalEditorValue(captured);
         if (key === this.acknowledged) { this.emit({ dirty: false }); return true; }
         const version = this.state.draftVersion;
         let result: RoutineLibraryState;

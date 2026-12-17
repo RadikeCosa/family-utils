@@ -1,5 +1,9 @@
 # Temporizador de rutinas con varios circuitos
 
+Evolución local del 16/12: [Entrenamiento simplificado](training-simplification.md)
+actualiza Diario, Resumen y la biblioteca común detrás de bandera. No acredita publicación.
+
+
 ## Acuerdo y estado
 
 Plan aprobado el 14/12/2026. Entregas secuenciales A–D. Este documento no acredita

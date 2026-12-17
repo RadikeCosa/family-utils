@@ -1,5 +1,9 @@
 # Temporizador único — implementación por fases
 
+Evolución local del 16/12: [Entrenamiento simplificado](training-simplification.md)
+actualiza Diario, Resumen y la biblioteca común detrás de bandera. No acredita publicación.
+
+
 ## Estado y alcance aprobado
 
 Maquetas aprobadas explícitamente en este chat. Fases 1–4 implementadas localmente;

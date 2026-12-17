@@ -19,7 +19,7 @@ test("preferencias antiguas no recrean Fuerza; su historial permanece consultabl
     await expect(page.getByRole("button", { name: /^Fuerza|^Intervalos|^Por bloques/ })).toHaveCount(0);
   }
   await page.goto(`${server.origin}/entrenamiento?fecha=${today}&detalle=${saved.body.item.id}`);
-  await expect(page.getByRole("article").getByText("Sesión histórica", { exact: true })).toBeVisible();
+  await expect(page.locator("section[aria-labelledby=entry-detail-title]").getByText("Sesión histórica", { exact: true })).toBeVisible();
 });
 
 test("consulta ejecuta el temporizador sin persistir cambios, recientes ni diario", async ({ page, context }) => {

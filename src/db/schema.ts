@@ -1366,10 +1366,11 @@ export const geographyOperations = pgTable("geography_operations", {
 
 // V2 family library is separate from historical training_routines and personal v1 timers.
 export const trainingRoutineLibrary = pgTable("training_routine_library", {
+  ownerMemberId: uuid("owner_member_id"), legacyTimerId: uuid("legacy_timer_id"), unified: boolean("unified").notNull().default(false),
   id: text("id").notNull(), familyId: uuid("family_id").notNull().references(() => families.id),
   config: jsonb("config").$type<import("@/lib/training/routine-timer").RoutineTimerConfig>().notNull(),
   version: integer("version").notNull().default(1), creationHash: text("creation_hash").notNull(), deletedAt: timestamp("deleted_at", { withTimezone: true }), updatedAt: updatedAt(),
-}, t => [uniqueIndex("training_routine_library_identity").on(t.id, t.familyId), check("training_routine_library_version", sql`${t.version}>0`)]);
+}, t => [check("training_legacy_library_family_only", sql`${t.ownerMemberId} IS NULL`), uniqueIndex("training_routine_library_identity").on(t.id, t.familyId), uniqueIndex("training_routine_legacy_timer_unique").on(t.legacyTimerId), foreignKey({ columns: [t.ownerMemberId, t.familyId], foreignColumns: [members.id, members.familyId] }), check("training_routine_library_version", sql`${t.version}>0`)]);
 export const trainingExerciseLibrary = pgTable("training_exercise_library", {
   id: text("id").notNull(), familyId: uuid("family_id").notNull().references(() => families.id),
   exercise: jsonb("exercise").$type<import("@/lib/training/routine-timer").TimerExercise>().notNull(),
@@ -1383,8 +1384,29 @@ export const trainingRoutineDrafts = pgTable("training_routine_drafts", {
   ownerMemberId: uuid("owner_member_id").primaryKey(), familyId: uuid("family_id").notNull(), config: jsonb("config").$type<import("@/lib/training/routine-timer").RoutineTimerConfig>().notNull(), sourceId: text("source_id"), sourceVersion: integer("source_version"), clearedAt: timestamp("cleared_at", { withTimezone: true }), version: integer("version").notNull().default(1),
 }, t => [foreignKey({ columns: [t.ownerMemberId, t.familyId], foreignColumns: [members.id, members.familyId] }), check("training_routine_drafts_version", sql`${t.version}>0`), check("training_routine_drafts_source_version", sql`${t.sourceVersion} IS NULL OR (${t.sourceId} IS NOT NULL AND ${t.sourceVersion}>0)` )]);
 export const trainingRoutineSessions = pgTable("training_routine_sessions", {
+  unifiedSourceId: text("unified_source_id"), unifiedSession: boolean("unified_session").notNull().default(false),
   id: uuid("id").primaryKey(), familyId: uuid("family_id").notNull(), ownerMemberId: uuid("owner_member_id").notNull(), sourceId: text("source_id"),
   config: jsonb("config").$type<import("@/lib/training/routine-timer").RoutineTimerConfig>().notNull(), notes: jsonb("notes").$type<import("@/lib/training/routine-library").PersonalRoutineNote[]>().notNull(),
   creationHash: text("creation_hash").notNull(), registration: jsonb("registration").$type<import("@/lib/training/routine-library").RoutineRegistration>(),
   entryId: uuid("entry_id"), createdAt: createdAt(),
-}, t => [foreignKey({ columns: [t.ownerMemberId, t.familyId], foreignColumns: [members.id, members.familyId] }), foreignKey({ columns: [t.sourceId, t.familyId], foreignColumns: [trainingRoutineLibrary.id, trainingRoutineLibrary.familyId] }), foreignKey({ columns: [t.entryId, t.ownerMemberId, t.familyId], foreignColumns: [trainingEntries.id, trainingEntries.ownerMemberId, trainingEntries.familyId] }).onDelete("restrict"), index("training_routine_sessions_recent").on(t.ownerMemberId, t.familyId, t.createdAt.desc())]);
+}, t => [foreignKey({ columns: [t.ownerMemberId, t.familyId], foreignColumns: [members.id, members.familyId] }), foreignKey({ columns: [t.sourceId, t.familyId], foreignColumns: [trainingRoutineLibrary.id, trainingRoutineLibrary.familyId] }), foreignKey({ columns: [t.entryId, t.ownerMemberId, t.familyId], foreignColumns: [trainingEntries.id, trainingEntries.ownerMemberId, trainingEntries.familyId] }).onDelete("restrict"), foreignKey({ columns: [t.unifiedSourceId,t.familyId], foreignColumns: [trainingUnifiedTimerLibrary.id,trainingUnifiedTimerLibrary.familyId] }), index("training_routine_sessions_recent").on(t.ownerMemberId, t.familyId, t.createdAt.desc())]);
+
+export const trainingTimerBlocks = pgTable("training_timer_blocks", {
+  id: text("id").notNull(), familyId: uuid("family_id").notNull().references(() => families.id), ownerMemberId: uuid("owner_member_id"),
+  config: jsonb("config").$type<import("@/lib/training/routine-timer").RoutineTimerConfig>().notNull(), version: integer("version").notNull().default(1), deletedAt: timestamp("deleted_at", { withTimezone: true }), updatedAt: updatedAt(),
+}, t => [uniqueIndex("training_timer_blocks_identity").on(t.id,t.familyId), foreignKey({ columns: [t.ownerMemberId,t.familyId], foreignColumns: [members.id,members.familyId] }), check("training_timer_blocks_version",sql`${t.version}>0`)]);
+export const trainingUnifiedTimerDrafts = pgTable("training_unified_timer_drafts", {
+  ownerMemberId: uuid("owner_member_id").primaryKey(), familyId: uuid("family_id").notNull(), config: jsonb("config").$type<import("@/lib/training/routine-timer").RoutineTimerConfig>().notNull(), sourceId: text("source_id"), sourceVersion: integer("source_version"), clearedAt: timestamp("cleared_at", { withTimezone: true }), version: integer("version").notNull().default(1),
+}, t => [foreignKey({ columns: [t.ownerMemberId,t.familyId], foreignColumns: [members.id,members.familyId] }), check("training_unified_draft_version",sql`${t.version}>0`)]);
+export const trainingUnifiedTimerOperations = pgTable("training_unified_timer_operations", {
+  ownerMemberId: uuid("owner_member_id").notNull(), familyId: uuid("family_id").notNull(), operationId: uuid("operation_id").notNull(), fingerprint: text("fingerprint").notNull(), createdAt: createdAt(),
+}, t => [uniqueIndex("training_unified_operation_identity").on(t.ownerMemberId,t.operationId), foreignKey({ columns: [t.ownerMemberId,t.familyId], foreignColumns: [members.id,members.familyId] })]);
+
+// Separate storage keeps pre-v3 family-only readers unable to see personal timers.
+export const trainingUnifiedTimerLibrary = pgTable("training_unified_timer_library", {
+  id: text("id").notNull(), familyId: uuid("family_id").notNull().references(() => families.id), ownerMemberId: uuid("owner_member_id"), legacyTimerId: uuid("legacy_timer_id"), legacyRoutineId: text("legacy_routine_id"), unified: boolean("unified").notNull().default(true),
+  config: jsonb("config").$type<import("@/lib/training/routine-timer").RoutineTimerConfig>().notNull(), version: integer("version").notNull().default(1), creationHash: text("creation_hash").notNull(), deletedAt: timestamp("deleted_at", { withTimezone: true }), updatedAt: updatedAt(),
+}, t => [uniqueIndex("training_unified_library_identity").on(t.id,t.familyId), uniqueIndex("training_unified_legacy_timer_unique").on(t.legacyTimerId), uniqueIndex("training_unified_legacy_routine_unique").on(t.legacyRoutineId,t.familyId), foreignKey({ columns: [t.ownerMemberId,t.familyId], foreignColumns: [members.id,members.familyId] }), foreignKey({ columns: [t.legacyRoutineId,t.familyId], foreignColumns: [trainingRoutineLibrary.id,trainingRoutineLibrary.familyId] }), check("training_unified_library_version",sql`${t.version}>0`)]);
+export const trainingUnifiedTimerNotes = pgTable("training_unified_timer_notes", {
+  ownerMemberId: uuid("owner_member_id").notNull(), familyId: uuid("family_id").notNull(), routineId: text("routine_id").notNull(), notes: jsonb("notes").$type<import("@/lib/training/routine-library").PersonalRoutineNote[]>().notNull(), version: integer("version").notNull().default(1), unified: boolean("unified").notNull().default(false),
+}, t => [uniqueIndex("training_unified_notes_identity").on(t.ownerMemberId,t.routineId,t.familyId), foreignKey({ columns: [t.ownerMemberId,t.familyId], foreignColumns: [members.id,members.familyId] }), foreignKey({ columns: [t.routineId,t.familyId], foreignColumns: [trainingUnifiedTimerLibrary.id,trainingUnifiedTimerLibrary.familyId] }),check("training_unified_notes_version",sql`${t.version}>0`)]);

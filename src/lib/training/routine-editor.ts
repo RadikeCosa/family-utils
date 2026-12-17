@@ -9,7 +9,7 @@ export function newRoutine(id = crypto.randomUUID()): RoutineTimerConfig {
 export function newRoutinePart(name: string): RoutineCircuit { return { id: crypto.randomUUID(), name, blocks: [], rounds: [{ id: crypto.randomUUID(), selections: {} }] }; }
 export function routineParts(config: RoutineTimerConfig) { return [config.warmup, ...config.circuits, config.cooldown].filter((part): part is RoutineCircuit => part !== null); }
 export function editRoutinePart(config: RoutineTimerConfig, id: string, edit: (part: RoutineCircuit) => void): RoutineTimerConfig {
-  assertSingleCircuit(config); const copy = structuredClone(config), part = routineParts(copy).find(item => item.id === id);
+  const copy = structuredClone(config), part = routineParts(copy).find(item => item.id === id);
   if (!part) throw new Error("No encontramos esa parte de la rutina."); edit(part); return copy;
 }
 export function addRoutineBlock(config: RoutineTimerConfig, partId: string, kind: "work" | "rest", id = crypto.randomUUID()) {
@@ -24,7 +24,7 @@ export function moveRoutineBlock(config: RoutineTimerConfig, partId: string, blo
 }
 export function routineRounds(config: RoutineTimerConfig, partId: string, count: number, newId = () => crypto.randomUUID()) {
   if (!Number.isInteger(count) || count < 1 || count > 100) throw new Error("Usá entre 1 y 100 vueltas.");
-  if (config.circuits[0]?.id !== partId && count !== 1) throw new Error("Entrada en calor y cierre se ejecutan una sola vez.");
+  if (!config.circuits.some(part => part.id === partId) && count !== 1) throw new Error("Entrada en calor y cierre se ejecutan una sola vez.");
   return editRoutinePart(config, partId, part => {
     while (part.rounds.length < count) part.rounds.push({ id: newId(), selections: structuredClone(part.rounds.at(-1)?.selections ?? {}) });
     part.rounds = part.rounds.slice(0, count);
@@ -38,4 +38,4 @@ export function chooseRoutineExercise(config: RoutineTimerConfig, partId: string
     round.selections[blockId] = previous ? replaceRoutineSelection(previous, exercise) : { exercise: structuredClone(exercise), stages: structuredClone(exercise.stages) };
   });
 }
-export function routineTotalSeconds(config: RoutineTimerConfig) { return routineParts(config).reduce((sum, part) => sum + part.blocks.reduce((n, block) => n + block.durationSeconds, 0) * part.rounds.length, 0); }
+export function routineTotalSeconds(config: RoutineTimerConfig) { return routineParts(config).reduce((sum, part) => sum + part.blocks.reduce((n, block) => n + block.durationSeconds, 0) * part.rounds.length - (part.omitFinalRest && part.blocks.at(-1)?.kind === "rest" ? part.blocks.at(-1)!.durationSeconds : 0) + Math.max(0, part.blocks.length * part.rounds.length - (part.omitFinalRest && part.blocks.at(-1)?.kind === "rest" ? 1 : 0) - 1) * (part.changeSeconds ?? 0), 0); }

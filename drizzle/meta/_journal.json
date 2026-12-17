@@ -498,6 +498,27 @@
       "when": 1797366835492,
       "tag": "0080_training_routine_editor",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797461602975,
+      "tag": "0081_training_unified_timers",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797504037440,
+      "tag": "0082_training_timer_compatibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797504516672,
+      "tag": "0083_training_timer_permissions",
+      "breakpoints": true
     }
   ]
 }
