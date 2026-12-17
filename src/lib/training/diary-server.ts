@@ -104,7 +104,7 @@ export async function diaryRead(request: Request, mode: "entries" | "search" | "
     const url = new URL(request.url);
     if (url.searchParams.has("q")) throw new TrainingValidationError("La búsqueda debe enviarse en el cuerpo de la consulta.");
     const body = mode === "search" ? await readTrainingBody(request) : Object.fromEntries(url.searchParams);
-    onlyKeys(body, mode === "search" ? ["query", "archived", "limit", "cursor"] : mode === "summary" ? ["weekStart"] : ["date", "archived", "limit", "cursor"]);
+    onlyKeys(body, mode === "search" ? ["query", "archived", "limit", "cursor"] : mode === "summary" ? ["weekStart"] : ["date", "view", "from", "to", "archived", "limit", "cursor"]);
     tx = await getPool().connect(); await tx.query("BEGIN ISOLATION LEVEL REPEATABLE READ"); await activeActor(tx, actor);
     const ctx = await context(tx, actor);
     if (id) { const item = map(await owned(tx, actor, id), ctx.today); await tx.query("COMMIT"); return response({ item, ...ctx }); }
@@ -123,12 +123,19 @@ export async function diaryRead(request: Request, mode: "entries" | "search" | "
       query = body.query.trim();
       if (Array.from(query).length < SEARCH_MIN || Array.from(query).length > 200) throw new TrainingValidationError(`Escribí entre ${SEARCH_MIN} y 200 caracteres para buscar.`);
     }
-    const date = mode === "entries" ? diaryDate(body.date ?? ctx.today) : null, archived = queryBoolean(body.archived);
+    if (body.view !== undefined && body.view !== "history") throw new TrainingValidationError("Vista inválida.");
+    if (body.date !== undefined && (body.view === "history" || body.from !== undefined || body.to !== undefined)) throw new TrainingValidationError("Elegí fecha o historial.");
+    const history = mode === "entries" && body.view === "history";
+    const from = body.from === undefined ? null : diaryDate(body.from), to = body.to === undefined ? null : diaryDate(body.to);
+    if ((from || to) && !history || from && to && from > to) throw new TrainingValidationError("Rango inválido.");
+    const date = mode === "entries" && !history ? diaryDate(body.date ?? ctx.today) : null, archived = queryBoolean(body.archived);
     const limit = body.limit === undefined ? 20 : integer(typeof body.limit === "string" && /^\d+$/.test(body.limit) ? Number(body.limit) : body.limit, "Tamaño de página", 50);
-    const scope = digest([actor.memberId, actor.familyId, mode, date, archived, query, ctx.today]);
+    const scope = digest([actor.memberId, actor.familyId, mode, date, history, from, to, archived, query, ctx.today]);
     const args: unknown[] = [actor.memberId, actor.familyId];
     const where = ["owner_member_id=$1", "family_id=$2"];
     if (date) { args.push(date); where.push(`date=$${args.length}::date`); }
+    if (history) { args.push(to && to < ctx.today ? to : ctx.today); where.push(`date<=$${args.length}::date`); }
+    if (from) { args.push(from); where.push(`date>=$${args.length}::date`); }
     if (!archived) where.push("archived_at IS NULL");
     if (query) { args.push(query.replace(/[\\%_]/g, "\\$&")); where.push(`search_text LIKE '%' || public.normalize_name_v1($${args.length}::text) || '%' ESCAPE '\\'`); }
     if (body.cursor) {
@@ -141,7 +148,7 @@ export async function diaryRead(request: Request, mode: "entries" | "search" | "
     }
     args.push(limit + 1);
     // Project only excerpts: nested exercise arrays are fetched exclusively by detail.
-    const preview = `id,family_id,owner_member_id,date::text,kind,CASE WHEN plan IS NULL THEN NULL ELSE jsonb_build_object('title',plan->>'title','text',left(plan->>'text',240)) END AS plan,CASE WHEN result IS NULL THEN NULL ELSE jsonb_build_object('title',result->>'title','text',left(result->>'text',240)) END AS result,disposition,source_routine_id,version,archived_at,created_at,updated_at`;
+    const preview = `id,family_id,owner_member_id,date::text,kind,CASE WHEN plan IS NULL THEN NULL ELSE jsonb_build_object('title',plan->>'title','text',left(plan->>'text',240),'durationSeconds',plan->'durationSeconds') END AS plan,CASE WHEN result IS NULL THEN NULL ELSE jsonb_build_object('title',result->>'title','text',left(result->>'text',240),'durationSeconds',result->'durationSeconds') END AS result,disposition,source_routine_id,version,archived_at,created_at,updated_at`;
     const { rows } = await tx.query<Row>(`SELECT ${preview} FROM training_entries WHERE ${where.join(" AND ")} ORDER BY date DESC,id DESC LIMIT $${args.length}`, args);
     const page = rows.slice(0, limit), last = page.at(-1);
     const nextCursor = rows.length > limit && last ? Buffer.from(JSON.stringify({ scope, revision, date: last.date, id: last.id })).toString("base64url") : null;

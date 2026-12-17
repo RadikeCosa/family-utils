@@ -68,7 +68,7 @@ export function personalNotes(value: unknown, config: RoutineTimerConfig): Perso
     keys.add(key); return parsed;
   });
 }
-export type LibraryRoutine = { id: string; config: RoutineTimerConfig; version: number; deletedAt: string | null };
+export type LibraryRoutine = { id: string; config: RoutineTimerConfig; version: number; deletedAt: string | null; visibility?: "personal" | "family" };
 export type LibraryExercise = { id: string; exercise: TimerExercise; version: number; deletedAt: string | null };
-export type RoutineLibraryState = { scope: string; writable: boolean; editorEnabled?: boolean; routines: LibraryRoutine[]; exercises: LibraryExercise[]; notes: { routineId: string; version: number; notes: PersonalRoutineNote[] }[]; draft: { config: RoutineTimerConfig; sourceId: string | null; sourceVersion?: number | null; version: number } | null; recent: { id: string; config: RoutineTimerConfig; createdAt: string }[] };
+export type RoutineLibraryState = { scope: string; writable: boolean; editorEnabled?: boolean; blocks?: LibraryRoutine[]; legacyDrafts?: { config: RoutineTimerConfig; label: string; kind: string }[]; routines: LibraryRoutine[]; exercises: LibraryExercise[]; notes: { routineId: string; version: number; notes: PersonalRoutineNote[] }[]; draft: { config: RoutineTimerConfig; sourceId: string | null; sourceVersion?: number | null; version: number } | null; recent: { id: string; config: RoutineTimerConfig; createdAt: string }[] };
 export type RoutineRegistration = { sessionId: string; date: string; elapsedMs: number; effort: number | null };

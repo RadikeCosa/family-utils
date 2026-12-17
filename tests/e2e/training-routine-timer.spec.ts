@@ -189,8 +189,8 @@ test("recovery coexists with the new dashboard and retired template navigation",
   await seedRecovery(page, profile, 35_000);
   const before = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), ROUTINE_RECOVERY_KEY);
   await page.goto(`${server.origin}/entrenamiento?seccion=resumen&periodo=todo&medidaSerie=tiempo`);
-  await expect(page.getByRole("heading", { name: "Tus días en movimiento", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Tiempo", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: "Días activos", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tiempo", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Plantillas", exact: true })).toHaveCount(0);
   await page.goto(`${server.origin}/entrenamiento?seccion=plantillas`);
   await expect(page).not.toHaveURL(/seccion=plantillas/);

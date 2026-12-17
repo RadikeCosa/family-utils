@@ -1,5 +1,9 @@
 # Diario personal de entrenamiento (contrato 3)
 
+Evolución local del 16/12: [Entrenamiento simplificado](training-simplification.md)
+actualiza Diario, Resumen y la biblioteca común detrás de bandera. No acredita publicación.
+
+
 ## Estado de la entrega
 
 Implementación aditiva detrás de `TRAINING_DIARY_ENABLED=false`. No se activa

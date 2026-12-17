@@ -12,7 +12,7 @@ export default function DiaryEditor({ target, today, activityFormEnabled = false
   const [entry, setEntry] = useState(target.entry);
   const kind = entry?.kind ?? target.kind ?? "training";
   const [copySource, setCopySource] = useState<"plan" | "result">(entry?.result != null ? "result" : "plan");
-  const [destination, setDestination] = useState<"plan" | "result">(target.destination ?? (target.mode === "result" || entry?.result != null ? "result" : "plan"));
+  const [destination] = useState<"plan" | "result">(target.destination ?? (target.mode === "result" || entry?.result != null || !entry ? "result" : "plan"));
   const restored = target.restored;
   const initial = target.initialContent ?? (restored ? restored.result ?? restored.plan : target.mode === "result" ? entry?.result ?? (entry?.plan ? { title: entry.plan.title, text: entry.plan.text, blocks: entry.plan.blocks } : null) : entry?.result ?? entry?.plan);
   const [content, setContent] = useState<DiaryContent>(initial ?? {}), [date, setDate] = useState(restored?.date ?? target.date);
@@ -82,7 +82,7 @@ export default function DiaryEditor({ target, today, activityFormEnabled = false
     setEntry(latest);
     setLatest(null);
   }
-  const title = target.mode === "copy" ? "Copiar a otra fecha" : target.mode === "reschedule" ? "Reprogramar entrenamiento" : destination === "plan" ? kind === "rest" ? "Planificar descanso" : "Planificar entrenamiento" : activityFormEnabled ? "Registrar actividad" : "Registrar lo realizado";
+  const title = target.mode === "copy" ? "Copiar a otra fecha" : target.mode === "reschedule" ? "Reprogramar entrenamiento" : destination === "plan" ? "Editar plan existente" : kind === "rest" ? "Anotar descanso" : "Registrar actividad";
   const preview = entry?.[copySource];
   return <section className={styles.editor} aria-labelledby="diary-editor-title">
     <h2 id="diary-editor-title" ref={heading} tabIndex={-1}>{title}</h2>
@@ -92,17 +92,15 @@ export default function DiaryEditor({ target, today, activityFormEnabled = false
     <form noValidate onSubmit={save}><fieldset disabled={busy || uncertain} className={styles.fields}><legend className={styles.srOnly}>Datos de la anotación</legend>
       <label>Fecha<input type="date" min={target.mode === "reschedule" ? today : DIARY_MIN} max={destination === "result" && target.mode !== "copy" && target.mode !== "reschedule" ? today : DIARY_MAX} value={date} disabled={target.mode === "result" && !activityFormEnabled} onChange={e => { dirty.current = true; setDate(e.target.value); }} /></label>
       {target.mode === "copy" ? <><label>Contenido a copiar<select value={copySource} onChange={e => setCopySource(e.target.value as "plan" | "result")}>{entry?.result !== null && <option value="result">Lo realizado</option>}{entry?.plan !== null && <option value="plan">Lo planificado</option>}</select></label><p>Se creará un plan nuevo. Vista previa:</p><div className={styles.card}><h3>{kind === "rest" ? "Descanso" : preview?.title || "Entrenamiento"}</h3><p className={styles.note}>{preview?.text}</p>{preview?.blocks?.length ? <BlockSummary blocks={preview.blocks} /> : null}</div></> : target.mode === "reschedule" ? <p>Se moverá la misma anotación desde {entry?.date}. El contenido se conserva.</p> : <>
-        {!activityFormEnabled && !entry && <label>Esta anotación es<select value={destination} onChange={e => { dirty.current = true; setDestination(e.target.value as "plan" | "result"); }}><option value="plan">Lo planificado</option><option value="result" disabled={date > today}>Lo realizado</option></select></label>}
-        <p className={styles.muted}>{kind === "rest" ? "El descanso se registra aunque no agregues una nota." : "Una frase alcanza. Agregá detalle solo cuando lo necesites."}</p>
         <label>{destination === "plan" ? "¿Qué tenés previsto?" : "¿Qué hiciste?"}<textarea rows={4} maxLength={2000} value={content.text ?? ""} onChange={e => change({ text: e.target.value })} /></label>
-        <label>Título (opcional)<input value={content.title ?? ""} maxLength={120} onChange={e => change({ title: e.target.value })} /></label>
         {kind === "training" && <>
           <>
             <label>Duración (minutos, opcional)<input type="number" inputMode="numeric" min="1" max="1440" step="1" value={minutes} onChange={event => { dirty.current = true; setDurationTouched(true); setMinutes(event.target.value); }} /></label>
             {!durationTouched && content.durationSeconds != null && content.durationSeconds % 60 !== 0 && <p className={styles.muted}>Duración exacta guardada: {formatDuration(content.durationSeconds)}. Se conservará si no cambiás este campo.</p>}
-            {destination === "result" && <label>Intensidad percibida (opcional)<select value={content.effort ?? ""} onChange={e => change({ effort: e.target.value === "" ? null : Number(e.target.value) })}><option value="">Sin informar</option>{Array.from({ length: 10 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}/10 · {i < 3 ? "Suave" : i < 7 ? "Moderada" : "Muy intensa"}</option>)}</select></label>}
           </>
-          <details className={styles.adjustments}><summary>Agregar detalle</summary><BlockFields value={content.blocks ?? []} onChange={blocks => change({ blocks })} /></details>
+          <details className={styles.adjustments}><summary>Más detalles</summary>
+          <label>Título (opcional)<input value={content.title ?? ""} maxLength={120} onChange={e => change({ title: e.target.value })} /></label>
+            {destination === "result" && <label>Intensidad percibida (opcional)<select value={content.effort ?? ""} onChange={e => change({ effort: e.target.value === "" ? null : Number(e.target.value) })}><option value="">Sin informar</option>{Array.from({ length: 10 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}/10 · {i < 3 ? "Suave" : i < 7 ? "Moderada" : "Muy intensa"}</option>)}</select></label>}<BlockFields value={content.blocks ?? []} onChange={blocks => change({ blocks })} /></details>
         </>}
 
       </>}

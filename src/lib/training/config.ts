@@ -11,3 +11,5 @@ export function trainingHiitEnabled() { return process.env.TRAINING_HIIT_ENABLED
 export function trainingRoutineLibraryEnabled() { return process.env.TRAINING_ROUTINE_LIBRARY_ENABLED === "true"; }
 
 export function trainingRoutineEditorEnabled() { return process.env.TRAINING_ROUTINE_EDITOR_ENABLED === "true"; }
+
+export function trainingUnifiedTimerEnabled() { return process.env.TRAINING_TIMER_UNIFIED_ENABLED === "true"; }

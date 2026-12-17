@@ -36,7 +36,7 @@ function validConfig(value: unknown): value is RoutineTimerConfig {
 function cleanConfig(config: RoutineTimerConfig): RoutineTimerConfig {
   const cleanStages = (value: ExerciseStage[]) => value.map(stage => ({ durationSeconds: stage.durationSeconds, instruction: stage.instruction, ...(stage.side ? { side: stage.side } : {}), ...(stage.rest === undefined ? {} : { rest: stage.rest }) }));
   const cleanCircuit = (circuit: RoutineCircuit): RoutineCircuit => ({
-    id: circuit.id, name: circuit.name,
+    id: circuit.id, name: circuit.name, ...(circuit.changeSeconds === undefined ? {} : { changeSeconds: circuit.changeSeconds }), ...(circuit.omitFinalRest === undefined ? {} : { omitFinalRest: circuit.omitFinalRest }),
     blocks: circuit.blocks.map(block => ({ id: block.id, name: block.name, kind: block.kind, durationSeconds: block.durationSeconds })),
     rounds: circuit.rounds.map(round => ({ id: round.id, selections: Object.fromEntries(Object.entries(round.selections).map(([id, selection]) => [id, {
       exercise: { id: selection.exercise.id, name: selection.exercise.name, description: selection.exercise.description, alternativeIds: [...selection.exercise.alternativeIds], stages: cleanStages(selection.exercise.stages) },

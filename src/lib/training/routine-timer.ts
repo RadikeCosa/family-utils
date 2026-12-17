@@ -6,7 +6,7 @@ export type TimerExercise = { id: string; name: string; description: string; sta
 export type RoutineSelection = { exercise: TimerExercise; stages: ExerciseStage[] };
 export type RoutineBlock = { id: string; name: string; kind: "work" | "rest"; durationSeconds: number };
 export type RoutineRound = { id: string; selections: Record<string, RoutineSelection> };
-export type RoutineCircuit = { id: string; name: string; blocks: RoutineBlock[]; rounds: RoutineRound[] };
+export type RoutineCircuit = { id: string; name: string; blocks: RoutineBlock[]; rounds: RoutineRound[]; changeSeconds?: number; omitFinalRest?: boolean };
 export type RoutineTimerConfig = { schemaVersion: 2; id: string; name: string; warmup: RoutineCircuit | null; circuits: RoutineCircuit[]; cooldown: RoutineCircuit | null };
 export type RoutineValidation = { circuit: string; round: number; block: string; exercise: string; message: string };
 export type RoutinePhase = BlockPhase & {
@@ -35,6 +35,12 @@ export function validateRoutine(config: RoutineTimerConfig): RoutineValidation[]
     if (!circuit.id || circuitIds.has(circuit.id) || !circuit.name.trim()) add(circuit.name, 0, "", "", "El circuito necesita nombre e identidad únicos.");
     circuitIds.add(circuit.id);
     if (!circuit.blocks.length || !circuit.rounds.length || circuit.rounds.length > 100 || (section !== "circuit" && circuit.rounds.length !== 1)) add(circuit.name, 0, "", "", "Usá 1–100 vueltas; calentamiento y cierre se ejecutan una sola vez.");
+    if (circuit.changeSeconds !== undefined && (!Number.isInteger(circuit.changeSeconds) || circuit.changeSeconds < 0 || circuit.changeSeconds > 60)) add(circuit.name, 0, "", "", "El tiempo entre pasos admite 0–60 segundos.");
+    if (circuit.omitFinalRest !== undefined && typeof circuit.omitFinalRest !== "boolean") add(circuit.name, 0, "", "", "Revisá el descanso final.");
+    const omitted = circuit.omitFinalRest && circuit.blocks.at(-1)?.kind === "rest" ? circuit.blocks.at(-1)!.durationSeconds : 0;
+    total -= omitted;
+    const steps = circuit.blocks.length * circuit.rounds.length - (omitted ? 1 : 0);
+    total += Math.max(0, steps - 1) * (circuit.changeSeconds ?? 0);
     const blockIds = new Set<string>(), roundIds = new Set<string>();
     for (const block of circuit.blocks) {
       if (!block.id || blockIds.has(block.id)) add(circuit.name, 0, block.name, "", "Identidad de bloque duplicada o ausente.");
@@ -82,7 +88,13 @@ export function generateRoutinePhases(config: RoutineTimerConfig): RoutinePhase[
   const phases: RoutinePhase[] = [];
   let cursor = 0;
   for (const { circuit, section } of sections(config)) for (const [roundIndex, round] of circuit.rounds.entries()) for (const [blockIndex, block] of circuit.blocks.entries()) {
-    const selection = round.selections[block.id], blockStartMs = cursor;
+    if (circuit.omitFinalRest && roundIndex === circuit.rounds.length - 1 && blockIndex === circuit.blocks.length - 1 && block.kind === "rest") continue;
+    const selection = round.selections[block.id];
+    if ((roundIndex || blockIndex) && circuit.changeSeconds) {
+      phases.push({ kind: "change", durationMs: circuit.changeSeconds * 1000, round: roundIndex + 1, blockIndex, name: "Cambio", movement: block.name, nextName: block.name, section, circuitId: circuit.id, circuitName: circuit.name, rounds: circuit.rounds.length, roundId: round.id, blockId: block.id, exerciseId: null, description: "", instruction: "", blockStartMs: cursor, blockDurationMs: circuit.changeSeconds * 1000, stageIndex: 0 });
+      cursor += circuit.changeSeconds * 1000;
+    }
+    const blockStartMs = cursor;
     const stages: ExerciseStage[] = block.kind === "rest" || !selection?.stages.length ? [{ durationSeconds: block.durationSeconds, instruction: block.kind === "rest" ? "Descansá y acomodate sin apuro." : "" }] : selection.stages;
     for (const [stageIndex, step] of stages.entries()) {
       const phase: RoutinePhase = {

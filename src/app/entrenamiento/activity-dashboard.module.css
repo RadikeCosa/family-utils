@@ -83,3 +83,11 @@
 @media(max-width:420px) { .calendarWeek,.calendar { margin-inline:-10px; } }
 
 .dashboard [tabindex="-1"] { scroll-margin-block-start:96px; }
+
+.simpleChart { list-style:none; display:flex; gap:8px; padding:0; margin:24px 0 0; }
+.simpleChart > li { flex:1; min-width:0; }
+.simpleChart button { display:flex; flex-direction:column; gap:10px; align-items:center; width:100%; min-height:180px; padding:8px 2px; border:0; border-radius:8px; background:transparent; color:inherit; cursor:pointer; font:inherit; font-size:.8rem; }
+.simpleChart button:hover { background:#314d3a; }
+.simpleTrack { display:flex; align-items:flex-end; height:120px; width:min(100%,42px); border-radius:8px; background:#263b2e; overflow:hidden; }
+.simpleTrack > span { width:100%; background:#b8e6bc; border-radius:8px; min-height:2px; }
+@media(min-width:600px) { .metrics { grid-template-columns:repeat(3,minmax(0,1fr)); } }

@@ -13,7 +13,7 @@ test.beforeEach(async ({ context, page }) => {
 });
 test("register freely in manual minutes, multiple sessions, keyboard and day navigation", async ({ page }, testInfo) => {
   await page.goto(`${server.origin}/entrenamiento`);
-  await expect(page.getByRole("heading", { name: /^Hoy ·/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Actividad reciente", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Registrar actividad", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Registrar actividad", exact: true })).toBeFocused();
   await expect(page.getByLabel("Esta anotación es")).toHaveCount(0);
@@ -30,6 +30,7 @@ test("register freely in manual minutes, multiple sessions, keyboard and day nav
   await page.getByRole("button", { name: "Guardar actividad", exact: true }).click();
   await expect(page.locator("section[aria-labelledby=diary-editor-title]").getByRole("alert")).toBeVisible();
   await page.getByLabel("Duración (minutos, opcional)").fill("105");
+  await page.getByText("Más detalles", { exact: true }).click();
   await page.getByLabel("Intensidad percibida (opcional)").selectOption("5");
   await expect(page.getByLabel("Duración (minutos, opcional)")).toHaveValue("105");
   await expect(page.getByLabel("Hora de inicio")).toHaveCount(0);
@@ -45,21 +46,18 @@ test("register freely in manual minutes, multiple sessions, keyboard and day nav
   await page.getByRole("button", { name: "Registrar actividad", exact: true }).click();
   await page.getByLabel("¿Qué hiciste?").fill("Movilidad sin horarios");
   await page.getByRole("button", { name: "Guardar actividad", exact: true }).click();
-  await expect(page.locator("article")).toHaveCount(2);
+  await expect(page.locator("button[class*=diaryEntry]")).toHaveCount(2);
   await page.getByRole("button", { name: "Hoy", exact: true }).click();
-  await expect(page.getByRole("heading", { name: /^Hoy ·/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Hoy", exact: true })).toBeVisible();
   await page.goBack(); await expect(page.locator("#entry-detail-title")).toHaveText("Movilidad sin horarios");
   await page.keyboard.press("Tab"); await expect(page.locator(":focus")).toBeVisible();
 });
-test("planning cannot become a result; future days offer planning", async ({ page }) => {
+test("planning creation is removed while existing plans can still be completed", async ({ page }) => {
   await page.goto(`${server.origin}/entrenamiento?fecha=2199-01-02`);
   await expect(page.getByRole("button", { name: "Registrar actividad", exact: true })).toBeDisabled();
-  await page.getByRole("button", { name: "Planificar entrenamiento", exact: true }).click();
-  await expect(page.getByLabel("Esta anotación es")).toHaveCount(0);
-  await expect(page.getByLabel("Intensidad percibida (opcional)")).toHaveCount(0);
-  await page.getByLabel("¿Qué tenés previsto?").fill("Plan con duración futura");
-  await page.getByLabel("Duración (minutos, opcional)").fill("1440");
-  await page.getByRole("button", { name: "Guardar plan", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Planificar entrenamiento", exact: true })).toHaveCount(0);
+  const planned=await diaryCall(server,profile,"entries","POST",{input:{date:"2199-01-02",kind:"training",plan:{text:"Plan con duración futura",durationSeconds:86400},result:null,disposition:"open",sourceRoutineId:null},operationKey:randomUUID()});
+  await page.goto(`${server.origin}/entrenamiento?fecha=2199-01-02&detalle=${planned.body.item.id}`);
   await expect(page.locator("#entry-detail-title")).toHaveText("Plan con duración futura");
   await expect(page.locator("section[aria-labelledby=entry-detail-title]")).toContainText("24 h");
   await page.locator("section[aria-labelledby=entry-detail-title]").getByRole("button", { name: "Mover a hoy y registrar actividad", exact: true }).click();
@@ -78,6 +76,7 @@ test("free activity entry has no routine selector and remains editable", async (
   await page.getByLabel("¿Qué hiciste?").fill("Actividad libre sin selector");
   await page.getByRole("button", { name: "Guardar actividad", exact: true }).click();
   await expect(page.locator("#entry-detail-title")).toHaveText("Actividad libre sin selector");
+  await page.getByText("Opciones de la anotación", { exact: true }).click();
   await page.getByRole("button", { name: "Corregir lo realizado", exact: true }).click();
   await page.getByLabel("¿Qué hiciste?").fill("Actividad libre editada");
   await page.getByRole("button", { name: "Guardar actividad", exact: true }).click();
@@ -90,7 +89,8 @@ test("compatibility interface edits timed entries with the new form switched off
     const response = await diaryCall(server, profile, "entries", "POST", { input: { date: "2020-01-02", kind: "training", plan: null, result: { text: "Timed before rollback", timing }, disposition: "open", sourceRoutineId: null }, operationKey: randomUUID() });
     expect(response.status).toBe(201);
     await page.goto(`${compatible.origin}/entrenamiento?fecha=2020-01-02&detalle=${response.body.item.id}`);
-    await page.getByRole("button", { name: "Corregir lo realizado", exact: true }).click();
+    await page.getByText("Opciones de la anotación", { exact: true }).click();
+  await page.getByRole("button", { name: "Corregir lo realizado", exact: true }).click();
     await expect(page.getByLabel("Duración (minutos, opcional)")).toHaveValue("60");
     await expect(page.getByLabel("Hora de inicio")).toHaveCount(0);
     await page.getByLabel("¿Qué hiciste?").fill("Edited with compatible interface");

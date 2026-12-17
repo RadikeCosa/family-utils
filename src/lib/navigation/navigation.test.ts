@@ -229,6 +229,8 @@ test("URL normalization retains supported state, rejects invalid parameters and 
     ),
     "seccion=temporizador",
   );
+  assert.equal(normalizeNavigationSearch("/entrenamiento", new URLSearchParams("desde=2026-12-01&hasta=2026-12-16&periodo=todo"), apps), "desde=2026-12-01&hasta=2026-12-16&periodo=todo");
+  assert.equal(normalizeNavigationSearch("/entrenamiento", new URLSearchParams("desde=2026-02-30&hasta=wrong"), apps), "");
   const sports = apps.find((app) => app.id === "sports")!;
   assert.equal(
     activeSection(sports, "/deportes/champions/tabla", new URLSearchParams()),
