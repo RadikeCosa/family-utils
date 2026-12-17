@@ -512,6 +512,13 @@
       "when": 1797504037440,
       "tag": "0082_training_timer_compatibility",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797504516672,
+      "tag": "0083_training_timer_permissions",
+      "breakpoints": true
     }
   ]
 }

@@ -98,11 +98,13 @@ intento confirma sin duplicar; cambiar contenido devuelve OPERATION_CONFLICT.
 Las versiones previenen sobrescrituras. No se copian notas al duplicar.
 
 Migraciones aditivas `0081_training_unified_timers` y
-`0082_training_timer_compatibility`, aplicadas en una única transacción por Drizzle:
+`0082_training_timer_compatibility` más `0083_training_timer_permissions`, aplicadas en una única transacción por Drizzle:
 agregan bloques, borradores, recibos y una biblioteca v3 separada. La tabla v2
 conserva exclusivamente rutinas familiares; su restricción rechaza propietarios
 personales. Las notas v3 tienen almacenamiento propio y las sesiones conservan
-sus UUID con una referencia opcional a la biblioteca nueva. Convierte guardados v1 con identidades estables
+sus UUID con una referencia opcional a la biblioteca nueva. La migración 0083
+revoca acceso de roles de navegador y concede SELECT al rol privado de respaldos
+cuando existe. Convierte guardados v1 con identidades estables
 `timer-v1-…`, privacidad personal y tiempos/opciones exactos; las rutinas actuales
 siguen familiares. Conserva SQL/hashes y tablas anteriores. Borradores previos
 no se reemplazan ni se elige uno por precedencia; se recuperan como copias.
