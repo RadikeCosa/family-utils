@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import ts from "typescript";
+import { isDeepStrictEqual } from "node:util";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const catalog = JSON.parse(await readFile(path.join(root, "scripts/verification-catalog.json"), "utf8"));
@@ -18,6 +19,7 @@ const verificationToolPrefixes = [
   "scripts/reuse-main-verification.",
   "scripts/check-documentation.",
   "scripts/verification-policy.json",
+  "scripts/training-fast-policy.json", "scripts/run-training-fast.mjs", "scripts/check-main-ci-evidence.mjs",
 ];
 const fullPrefixes = [
   ".github/", "src/app/api/auth/", "src/app/api/families/", "middleware.", "proxy.", "next.config.", "playwright.",
@@ -209,14 +211,55 @@ function gitOutputRaw(...args) {
 }
 
 export function parseChangedPaths(output) {
+  return parseChangedEntries(output).flatMap(entry => entry.oldPath ? [entry.oldPath, entry.path] : [entry.path]);
+}
+
+export function parseChangedEntries(output) {
   const fields = output.split("\0").filter(Boolean);
-  const files = [];
+  const entries = [];
   for (let i = 0; i < fields.length;) {
     const status = fields[i++];
-    if (status.startsWith("R") || status.startsWith("C")) files.push(fields[i++], fields[i++]);
-    else files.push(fields[i++]);
+    if (!/^(?:[AMDTUXB]|[RC]\d{1,3})$/.test(status)) throw new Error("Estado de diff inválido");
+    const oldPath = /^[RC]/.test(status) ? fields[i++] : undefined;
+    const file = fields[i++];
+    if (!file || (/^[RC]/.test(status) && !oldPath)) throw new Error("Diff incompleto");
+    entries.push({ status, path: file, ...(oldPath ? { oldPath } : {}) });
   }
-  return files;
+  return entries;
+}
+
+export function trainingCatalogAllowed(previous, current, policy, changes) {
+  if (isDeepStrictEqual(previous, current)) return true;
+  try {
+    const expected = structuredClone(previous), domain = expected.domains.entrenamiento;
+    const changed = (file, status) => changes.some(item => item.path === file && item.status === status);
+    for (const file of policy.catalogDelta.nodeAdd) {
+      if (!domain.nodeTests.includes(file) && changed(file, "A")) domain.nodeTests.push(file);
+    }
+    const add = policy.catalogDelta.browserAdd.filter(file => changed(file, "A"));
+    let target = domain.browser.find(suite => suite.kind === "training-diary");
+    if (!target) return false;
+    for (const file of add) if (!target.files.includes(file)) target.files.push(file);
+    for (const suite of domain.browser) suite.files = suite.files.filter(file => !(policy.catalogDelta.browserRemove.includes(file) && changed(file, "D")));
+    domain.browser = domain.browser.filter(suite => suite.files.length);
+    return isDeepStrictEqual(expected, current);
+  } catch { return false; }
+}
+
+export function trainingFastScope(changes, { policy, previousCatalog, currentCatalog, event = "pull_request", evidence, base, ancestor = true, alert } = {}) {
+  const reject = reason => ({ eligible: false, reason });
+  if (alert) return reject(alert);
+  if (!ancestor) return reject("Base de main no ancestral");
+  if (event === "main" && (evidence?.version !== 1 || evidence.baseSha !== base || evidence.verified !== true)) return reject("El push anterior no tiene check aprobado verificable");
+  if (!policy || policy.version !== 1 || !changes.length) return reject("Sin política confiable o sin cambios");
+  for (const change of changes) {
+    const operations = /^[RC]/.test(change.status)
+      ? [{ path: change.oldPath, status: "D" }, { path: change.path, status: "A" }]
+      : [change];
+    for (const operation of operations) if (!policy.operations?.[operation.path]?.includes(operation.status)) return reject(`Operación fuera de la vía rápida: ${operation.status} ${operation.path}`);
+  }
+  if (!trainingCatalogAllowed(previousCatalog, currentCatalog, policy, changes)) return reject("El contenido del catálogo excede las transformaciones autorizadas");
+  return { eligible: true, reason: "Interfaz de Entrenamiento autorizada por la política de la base" };
 }
 
 function expandConsumers(groups, domains = catalog.domains) {
@@ -285,10 +328,13 @@ async function main() {
     return;
   }
   let files = [];
+  let changes = [];
+  let ancestor = true;
+  const event = getArg("--event") ?? "pull_request";
   let alert = null;
   const base = getArg("--base");
   const head = getArg("--head");
-  const policyRef = getArg("--policy-ref") ?? "origin/main";
+  let policyRef = getArg("--policy-ref");
   let comparisonBase = base;
   if (asBool) { /* explicit full */ }
   else if (args.includes("--local")) {
@@ -296,18 +342,23 @@ async function main() {
       const mainRef = getArg("--main-ref") ?? "origin/main";
       const mergeBase = gitOutput("merge-base", "HEAD", mainRef);
       comparisonBase = mergeBase;
-      files = parseChangedPaths(gitOutputRaw("diff", "--name-status", "-z", mergeBase, "--"));
-      files.push(...gitOutputRaw("ls-files", "--others", "--exclude-standard", "-z").split("\0").filter(Boolean));
+      changes = parseChangedEntries(gitOutputRaw("diff", "--name-status", "-z", "--find-renames", mergeBase, "--"));
+      changes.push(...gitOutputRaw("ls-files", "--others", "--exclude-standard", "-z").split("\0").filter(Boolean).map(path => ({ status: "A", path })));
+      files = changes.flatMap(item => item.oldPath ? [item.oldPath, item.path] : [item.path]);
     } catch (error) { alert = `No se pudo determinar el alcance local (${error.message}); se ejecuta todo.`; }
   } else if (base && head) {
     try {
       const mergeBase = gitOutput("merge-base", base, head);
-      comparisonBase = mergeBase;
-      files = parseChangedPaths(gitOutputRaw("diff", "--name-status", "-z", mergeBase, head, "--"));
+      comparisonBase = event === "main" ? base : mergeBase;
+      ancestor = event !== "main" || mergeBase === base;
+      if (!ancestor) alert = "La base del push no es ancestral; se ejecuta todo.";
+      changes = parseChangedEntries(gitOutputRaw("diff", "--name-status", "-z", "--find-renames", comparisonBase, head, "--"));
+      files = changes.flatMap(item => item.oldPath ? [item.oldPath, item.path] : [item.path]);
     } catch (error) { alert = `No se pudo calcular el ancestro común (${error.message}); se ejecuta todo.`; }
   } else {
     alert = "Falta base Git explícita; se ejecuta todo.";
   }
+  policyRef ??= comparisonBase ?? "origin/main";
   let catalogScope = null;
   if (files.includes("scripts/verification-catalog.json") && comparisonBase) {
     const oldCatalog = git("show", `${comparisonBase}:scripts/verification-catalog.json`);
@@ -341,11 +392,20 @@ async function main() {
   } else if (git("rev-parse", "--verify", policyRef).status !== 0) alert = `No se pudo leer la política confiable ${policyRef}; se ejecuta todo.`;
   let selection = select([...new Set(files)].sort(), { full: asBool, alert, knownGroups });
   if (catalogScope && !alert) selection = mergeCatalogChangeScope(selection, catalogScope);
+  let fastPolicy = null;
+  let evidence = null;
+  try { fastPolicy = JSON.parse(gitOutput("show", `${policyRef}:scripts/training-fast-policy.json`)); } catch { /* A missing trusted policy cannot enable the fast path. */ }
+  try { if (getArg("--main-evidence")) evidence = JSON.parse(await readFile(getArg("--main-evidence"), "utf8")); } catch { /* Missing evidence requires full verification. */ }
+  const fast = trainingFastScope(changes, { policy: fastPolicy, previousCatalog: trustedCatalog, currentCatalog: catalog, event, evidence, base, ancestor, alert: asBool ? "Se solicitó completa" : alert });
+  if (fast.eligible) selection = { mode: "training-fast", groups: ["entrenamiento"], sharedUi: false, browser: true, reasons: [fast.reason], fastPolicyRef: policyRef, fastPolicy };
+  else if (event === "main" || changes.some(item => item.path.startsWith("src/app/entrenamiento/") || item.path.startsWith("src/lib/training/") || item.path.startsWith("tests/e2e/training-"))) {
+    selection = select(files, { full: true, alert: fast.reason, knownGroups });
+  }
   const selectedCatalogs = [trustedCatalog, catalog];
   const deletedResult = comparisonBase ? git("diff", "--name-only", "--diff-filter=D", "-z", comparisonBase, ...(head ? [head] : [])) : null;
   const deletedFiles = deletedResult?.status === 0 ? deletedResult.stdout.split("\0").filter(Boolean) : [];
-  selection.suiteFiles = suiteFilesForSelection(selection, selectedCatalogs, deletedFiles);
-  const result = { version: catalog.version, trustedCatalogVersion: trustedCatalog.version, base: comparisonBase ?? (asBool ? "not-calculated-full-run" : "merge-base(origin/main, HEAD)"), requestedBase: base ?? null, head: head ?? "working-tree", files: [...new Set(files)].sort(), ...selection, catalogErrors: validation.errors, importEdges: validation.edges, unresolvedImports: validation.unresolvedImports };
+  selection.suiteFiles = selection.mode === "training-fast" ? { node: [...fastPolicy.mechanismTests, ...fastPolicy.candidateTests], route: [], browser: [{ kind: "training-diary", files: fastPolicy.candidateBrowser }] } : suiteFilesForSelection(selection, selectedCatalogs, deletedFiles);
+  const result = { version: catalog.version, trustedCatalogVersion: trustedCatalog.version, base: comparisonBase ?? (asBool ? "not-calculated-full-run" : "merge-base(origin/main, HEAD)"), requestedBase: base ?? null, changes, mainEvidence: evidence, head: head ?? "working-tree", files: [...new Set(files)].sort(), ...selection, catalogErrors: validation.errors, importEdges: validation.edges, unresolvedImports: validation.unresolvedImports };
   console.log(JSON.stringify(result, null, 2));
   const output = getArg("--output");
   if (output) {

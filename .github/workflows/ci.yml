@@ -18,6 +18,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   check:
@@ -58,17 +59,26 @@ jobs:
         continue-on-error: true
         env:
           EVENT_NAME: ${{ github.event_name }}
+          GITHUB_TOKEN: ${{ github.token }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.ref || github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
           mkdir -p verification-results
           HEAD_SHA="$(git rev-parse HEAD)"
-          MAIN_SHA="$(git rev-parse origin/main)"
           if [ "$EVENT_NAME" = "pull_request" ]; then
             if node scripts/verification-impact.mjs --base "$BASE_SHA" --head "$HEAD_SHA" --output verification-results/selection.json; then SELECTOR_STATUS=0; else SELECTOR_STATUS=$?; fi
+          elif [ "$EVENT_NAME" = "push" ]; then
+            if git show "$BASE_SHA:scripts/check-main-ci-evidence.mjs" > "$RUNNER_TEMP/check-main-ci-evidence.mjs"; then
+              node "$RUNNER_TEMP/check-main-ci-evidence.mjs" "$BASE_SHA" verification-results/main-evidence.json
+            fi
+            if node scripts/verification-impact.mjs --event main --base "$BASE_SHA" --head "$HEAD_SHA" --main-evidence verification-results/main-evidence.json --output verification-results/selection.json; then SELECTOR_STATUS=0; else SELECTOR_STATUS=$?; fi
           else
-            if node scripts/verification-impact.mjs --full --base "$MAIN_SHA" --head "$HEAD_SHA" --output verification-results/selection.json; then SELECTOR_STATUS=0; else SELECTOR_STATUS=$?; fi
+            if node scripts/verification-impact.mjs --full --base origin/main --head "$HEAD_SHA" --output verification-results/selection.json; then SELECTOR_STATUS=0; else SELECTOR_STATUS=$?; fi
+          fi
+          if [ ! -s verification-results/selection.json ]; then
+            node scripts/verification-impact.mjs --full --head "$HEAD_SHA" --output verification-results/selection.json
+            SELECTOR_STATUS=1
           fi
           test -s verification-results/selection.json
           cp verification-results/selection.json "$RUNNER_TEMP/selection.json"
@@ -90,12 +100,14 @@ jobs:
       - name: Check SQL permissions
         if: steps.scope.outputs.mode == 'full'
         run: psql "$DATABASE_URL_UNPOOLED" -X -v ON_ERROR_STOP=1 -f sources/champions/permisos-check.sql
-      - name: Lint, types and production build
-        if: steps.scope.outputs.mode != 'documentation'
+      - name: Lint and types for ordinary verification
+        if: steps.scope.outputs.mode != 'documentation' && steps.scope.outputs.mode != 'training-fast'
         run: |
           npm run lint
           npm run typecheck
-          npm run build
+      - name: Production build (outside fast test budget)
+        if: steps.scope.outputs.mode != 'documentation'
+        run: npm run build
       - name: Install browser dependencies
         if: steps.scope.outputs.browser == 'true'
         timeout-minutes: 10
@@ -114,6 +126,34 @@ jobs:
         env:
           FAMILY_UTILS_UNIFIED_DATABASE_URL: postgres://family:family@localhost:5432/family_unified_test
         run: node scripts/run-verification-suites.mjs --selection "$RUNNER_TEMP/selection.json"
+      - name: Measure preparatory package (maximum 80 seconds)
+        if: steps.scope.outputs.mode == 'full'
+        run: node scripts/run-training-fast.mjs --baseline --selection "$RUNNER_TEMP/selection.json"
+      - name: Require executed verification evidence
+        if: always()
+        env:
+          SCOPE_OUTCOME: ${{ steps.scope.outcome }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          import { execFileSync } from 'node:child_process';
+          if (process.env.SCOPE_OUTCOME !== 'success') throw new Error('Selection did not complete successfully');
+          const selection = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/selection.json', 'utf8'));
+          const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+          if (selection.head !== head) throw new Error('Evidence belongs to a different candidate');
+          if (selection.mode === 'documentation') process.exit(0);
+          if (selection.mode === 'training-fast') {
+            const report = JSON.parse(readFileSync('verification-results/training-fast/report.json', 'utf8'));
+            if (!report.ok || report.baseline || report.head !== head || report.stages.length !== 4 || report.stages.some(s => s.status !== 'passed') || report.durationMs > 120000) throw new Error('Fast verification missing or incomplete');
+          } else {
+            const report = JSON.parse(readFileSync('verification-results/suite-summary.json', 'utf8'));
+            if (!report.ok || report.selection.head !== head || !report.suites.length || report.notRun.length) throw new Error('Ordinary verification missing or incomplete');
+            if (selection.mode === 'full') {
+              const baseline = JSON.parse(readFileSync('verification-results/training-fast/report.json', 'utf8'));
+              if (!baseline.ok || !baseline.baseline || baseline.head !== head || baseline.durationMs > 80000) throw new Error('Preparatory package did not pass within 80 seconds');
+            }
+          }
+          NODE
       - name: Upload browser evidence
         if: always() && steps.scope.outputs.browser == 'true'
         uses: actions/upload-artifact@v4

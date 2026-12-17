@@ -25,6 +25,7 @@ const browserRunners = [
   ["champions", "Champions", "test:champions"],
   ["training-diary", "Diario de entrenamiento", "test:training:diary:e2e"],
   ["block-timer", "Temporizador por bloques", "test:training:diary:e2e"],
+  ["training-fast", "Infraestructura rápida de Entrenamiento", null],
   ["a11y", "Accesibilidad", "test:a11y"],
   ["unified", "Interfaz unificada", "test:unified"],
 ];
@@ -39,7 +40,11 @@ export function planBrowserSuites(suites) {
     byKind.set(suite.kind, files);
   }
   return browserRunners.filter(([kind]) => byKind.has(kind)).map(([kind, label, script]) => ({
-    kind, label, args: ["--silent", "run", script, "--", "--reporter=json", ...[...byKind.get(kind)].sort()],
+    kind, label,
+    command: kind === "training-fast" ? process.execPath : "npm",
+    args: kind === "training-fast"
+      ? ["node_modules/@playwright/test/cli.js", "test", "--config", "playwright.training-fast.config.ts", "--reporter=json", ...[...byKind.get(kind)].sort()]
+      : ["--silent", "run", script, "--", "--reporter=json", ...[...byKind.get(kind)].sort()],
   }));
 }
 
@@ -177,6 +182,12 @@ async function main() {
   if (!args.selection) throw new Error("Uso: run-verification-suites.mjs --selection <archivo.json>");
   report.selection = JSON.parse(await readFile(args.selection, "utf8"));
   const selection = report.selection;
+  if (selection.mode === "training-fast") {
+    const { runTrainingFast } = await import("./run-training-fast.mjs");
+    const result = await runTrainingFast({ selection });
+    if (!result.ok) process.exitCode = 1;
+    return;
+  }
   const selected = new Set(selection.groups);
   const domains = Object.entries(catalog.domains).filter(([name]) => selected.has(name));
   const nodeFiles = new Set(selection.suiteFiles?.node ?? domains.flatMap(([, item]) => item.nodeTests));
@@ -189,7 +200,7 @@ async function main() {
   const browserPlan = planBrowserSuites(browserSuites);
   executeTap("Reglas e integración seleccionadas", [...nodeFiles].sort());
   executeTap("Handlers seleccionados", [...routeFiles].sort());
-  for (const suite of browserPlan) if (suite.kind !== "unified") executePlaywright(suite.label, "npm", suite.args);
+  for (const suite of browserPlan) if (suite.kind !== "unified") executePlaywright(suite.label, suite.command, suite.args);
   const unifiedSuite = browserPlan.find((suite) => suite.kind === "unified");
 
   let unifiedDatabase;

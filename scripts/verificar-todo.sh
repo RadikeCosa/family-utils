@@ -83,8 +83,10 @@ run_check "Dependencias instaladas" npm ls --depth=0
 run_check "Migraciones ordenadas y hashes de SQL" npm run db:check
 run_check "Consistencia de snapshots Drizzle" ./node_modules/.bin/drizzle-kit check
 run_check "Preparar champions_test aislada" npm run db:migrate
-run_check "Typecheck" npm run typecheck
-run_check "Lint" npm run lint
+if [[ "$MODE" != training-fast ]]; then
+  run_check "Typecheck" npm run typecheck
+  run_check "Lint" npm run lint
+fi
 run_check "Build" npm run build
 run_check "Historial aplicado" npm run db:verify
 
@@ -92,4 +94,7 @@ if [[ "$MODE" == full ]]; then
   run_check "Permisos SQL public" psql "$DATABASE_URL_UNPOOLED" -X -v ON_ERROR_STOP=1 -f sources/champions/permisos-check.sql
 fi
 run_check "Suites del alcance seleccionado" node scripts/run-verification-suites.mjs --selection "$TMP_DIR/selection.json"
+if [[ "$MODE" == full ]]; then
+  run_check "Paquete preparatorio de Entrenamiento (máximo 80 s)" node scripts/run-training-fast.mjs --baseline --selection "$TMP_DIR/selection.json"
+fi
 if (( CATALOG_INVALID )); then echo "ERROR: suite completa terminada, pero el catálogo requiere corrección." >&2; exit 1; fi

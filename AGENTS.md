@@ -86,8 +86,10 @@
 - Seguir la [matriz de verificación](sources/verification.md) según el cambio.
 - Ejecutar comprobaciones locales por impacto durante el desarrollo; usar CI y la [guía de publicación](sources/deployment.md) para la evidencia completa previa a producción.
 - `bash scripts/verificar-todo.sh` selecciona por impacto; agregar `--full` para todas las suites.
-- Todo PR ejecuta CI. `main` y la ejecución manual solicitada ejecutan el inventario completo del catálogo.
-- Antes de autorizar producción, la suite completa debe aprobar sobre el SHA candidato que incluye el `main` vigente.
+- Todo PR ejecuta CI. `main` ejecuta completa salvo la vía rápida de Entrenamiento; la ejecución manual conserva el inventario completo.
+- Vía rápida de Entrenamiento: operaciones exactas de `scripts/training-fast-policy.json` de la base confiable, comparación estructural del catálogo y `check` obligatorio. Incluye tipos, lint y pruebas específicas en 120 s; fallo/timeout bloquea sin lanzar otra batería. Alcance incierto fuerza completa. En `main`, `before` debe tener CI y `check` aprobados; de lo contrario, completa. El mecanismo requiere suite completa y paquete preparatorio de hasta 80 s. Ver `sources/verification.md`.
+- Para el PR del reinicio de Entrenamiento, `tests/e2e/training-diary.spec.ts` también debe aprobar sobre el SHA candidato mediante ejecución focalizada aparte, con tiempo informado, antes de pedir publicación; no cuenta dentro de los 120 s.
+- Antes de autorizar producción, la suite completa debe aprobar sobre el SHA candidato que incluye el `main` vigente, salvo la excepción acotada de Entrenamiento descrita arriba.
 - Si una suite completa de `main` descubre un fallo reproducible que el PR por impacto no ejecutó, suspender selección por impacto y volver a suite completa hasta corregir y cubrir el selector.
 - Esa herramienta acepta solo PostgreSQL local en la base descartable `champions_test`.
 - Preparar PostgreSQL 18 y navegadores según la guía; no reutilizar el volumen de PostgreSQL 17.
