@@ -126,3 +126,32 @@ test("pointer actions in the disclosure dispatch once without moving under the t
   if(info.project.name === "diary-desktop") await finish.click(); else await finish.tap();
   expect(await page.evaluate(() => window.focusActions)).toEqual(["finish"]);
 });
+
+test("routine removes duplicate labels and previews instructions on desktop", async ({ page }, info) => {
+  const value = model("strength", "warmup", true);
+  value.contextLabel = "Entrada en calor";
+  value.current = { name: "Movilidad general", group: "Movilidad general", description: "Mové suavemente hombros, cadera y tobillos, sin forzar el recorrido." };
+  value.next = { name: "Marchas", group: "Marchas" };
+  for (const viewport of [{ width: 1366, height: 620 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await mount(page, value);
+    await page.evaluate(value => window.renderTimerFocus(value, {}), value);
+    const activity = page.getByTestId("focus-activity");
+    await expect(activity.getByText("Movilidad general", { exact: true })).toHaveCount(1);
+    await expect(page.getByRole("complementary").getByText("Marchas", { exact: true })).toHaveCount(1);
+    await expect(page.getByText("Entrada en calor", { exact: true })).toHaveCount(0);
+    const description = activity.getByText(value.current.description!, { exact: true });
+    if (viewport.width >= 1024) await expect(description).toBeVisible();
+    else await expect(description).toBeHidden();
+    await expect(page.getByRole("button", { name: "Reanudar", exact: true })).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.screenshot({ path: info.outputPath(`routine-clarity-${viewport.width}.png`) });
+    const instructions = page.getByRole("button", { name: "Instrucciones", exact: true });
+    await instructions.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("region", { name: "Instrucciones de Fuerza" }).getByText(value.current.description!, { exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(instructions).toBeFocused();
+  }
+});

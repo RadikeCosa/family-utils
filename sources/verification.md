@@ -108,6 +108,19 @@ La carpeta local `verification-results/` está excluida de Git.
 
 ## Reglas para preparar producción
 
+Excepción acordada para arreglos visuales menores: textos, espaciado, jerarquía
+o duplicaciones sin cambios de lógica, datos, permisos, dependencias ni
+configuración. Basta comprobación puntual de la pantalla (desktop, móvil y
+controles afectados) y CI por impacto aprobado sobre el candidato con `main`
+vigente, sin suite completa previa a cada despliegue. Se conserva PR, autorización
+de publicación y recuperación por rollback. `main` y ejecuciones manuales siguen
+ejecutando el catálogo completo; los cambios operativos de esta regla conservan
+su cobertura completa en CI. El preflight actual exige `fullSuite`: para esta
+excepción registrar manualmente SHA, enlace de CI, comprobación puntual, destino
+y versión de rollback, sin presentar esa evidencia como una suite completa.
+
+Para los demás cambios:
+
 La suite completa debe aprobar sobre el SHA candidato antes de pedir autorización.
 El candidato incorpora `main` vigente; cualquier movimiento de `main` o del
 candidato invalida la evidencia. Si el merge publica automáticamente, la

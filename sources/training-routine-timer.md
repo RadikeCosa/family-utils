@@ -571,3 +571,12 @@ corte 2. Abrir instrucciones tiene un acceso directo; cerrarlas, un botón o Esc
 Referencias de patrones de jerarquía y controles: [Hevy](https://www.hevyapp.com/features/)
 y [Strong](https://www.strong.app/), enlaces recomprobados el 16/12/2026, sin copiar
 textos, diseño ni marca.
+
+## Ajuste visual — 17/12/2026
+
+La ejecución muestra una sola vez el nombre cuando bloque y ejercicio coinciden,
+también en Siguiente. En calentamiento se evita repetir Entrada en calor junto
+a Calentamiento. En desktop (desde 1024 px), la descripción del ejercicio ocupa
+hasta tres líneas bajo el título. Instrucciones conserva el texto completo y las
+notas en todos los tamaños; móvil mantiene la vista compacta. Sin cambios de
+motor, duración, persistencia ni permisos. Este registro no acredita publicación.
