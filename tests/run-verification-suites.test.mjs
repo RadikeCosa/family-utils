@@ -91,22 +91,49 @@ test("local execution stops after failure while CI retains subsequent coverage",
   assert.equal(shouldStopLocally("true", false), false);
 });
 
-test("every declared browser suite has an executable runner and passes its exact files", () => {
-  const suites = [...Object.values(catalog.domains).flatMap((domain) => domain.browser), ...catalog.sharedBrowser];
+function assertBrowserPlan(suites) {
   const plan = planBrowserSuites(suites);
+  assert.equal(plan.length, new Set(suites.map(suite => suite.kind)).size);
   for (const suite of suites) {
     const command = plan.find((item) => item.kind === suite.kind);
     assert.ok(command, suite.kind);
     for (const file of suite.files) assert.ok(command.args.includes(file), `${suite.kind}: ${file}`);
   }
-  const diary = plan.find((item) => item.kind === "training-diary");
-  const blocks = plan.find((item) => item.kind === "block-timer");
+  return plan;
+}
+
+test("every declared browser suite has an executable runner and passes its exact files", () => {
+  assertBrowserPlan([...Object.values(catalog.domains).flatMap(domain => domain.browser), ...catalog.sharedBrowser]);
+});
+
+test("browser planning remains valid when the retired block timer is absent from the catalogue", () => {
+  const suites = [...Object.values(catalog.domains).flatMap(domain => domain.browser), ...catalog.sharedBrowser]
+    .filter(suite => suite.kind !== "block-timer");
+  assert.ok(suites.length > 0);
+  const plan = assertBrowserPlan(suites);
+  assert.equal(plan.some(command => command.kind === "block-timer"), false);
+  assert.equal(plan.some(command => command.args.includes("tests/e2e/training-block-timer.spec.ts")), false);
+});
+
+test("synthetic timer suites retain distinct runners and exact file arguments independently of the catalogue", () => {
+  const diaryFile = "tests/fixtures/diary.spec.ts", blockFile = "tests/fixtures/block-timer.spec.ts", fastFile = "tests/fixtures/fast.spec.ts";
+  const plan = assertBrowserPlan([
+    { kind: "training-diary", files: [diaryFile] },
+    { kind: "block-timer", files: [blockFile] },
+    { kind: "training-fast", files: [fastFile] },
+  ]);
+  const diary = plan.find(command => command.kind === "training-diary");
+  const blocks = plan.find(command => command.kind === "block-timer");
+  const fast = plan.find(command => command.kind === "training-fast");
   assert.equal(diary.command, "npm");
-  const fast = plan.find(item => item.kind === "training-fast");
+  assert.equal(blocks.command, "npm");
+  assert.ok(diary.args.includes("test:training:diary:e2e"));
+  assert.ok(blocks.args.includes("test:training:diary:e2e"));
+  assert.ok(blocks.args.includes(blockFile));
+  assert.equal(diary.args.includes(blockFile), false);
+  assert.equal(blocks.args.includes(diaryFile), false);
   assert.equal(fast.command, process.execPath);
   assert.ok(fast.args.includes("playwright.training-fast.config.ts"));
-  assert.ok(blocks.args.includes("tests/e2e/training-block-timer.spec.ts"));
-  assert.equal(diary.args.includes("tests/e2e/training-block-timer.spec.ts"), false);
 });
 
 test("unknown browser suite kinds fail instead of silently omitting tests", () => {
