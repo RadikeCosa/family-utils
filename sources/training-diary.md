@@ -1,3 +1,15 @@
+## Mapa anual del Diario
+
+Día por día muestra semanas en columnas y días en filas, con selección de año
+civil. El resumen anual agrega duraciones de sesiones realizadas y no archivadas.
+Los colores conservan los tramos de 15, 30 y 60 minutos. Los descansos tienen
+un patrón propio y los días futuros un borde punteado. El detalle conserva la
+duración y las acciones del día seleccionado.
+
+GET /api/training/summary?year=YYYY devuelve los días del año, el primer año
+con anotaciones y el contexto habitual. La consulta semanal sigue disponible.
+Los enlaces a fechas de años anteriores permiten consultar su historial.
+
 # Rediseño del calendario y registro diario
 
 El calendario mensual muestra cuadros compactos con el tiempo acumulado de

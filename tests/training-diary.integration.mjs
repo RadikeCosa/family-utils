@@ -130,6 +130,12 @@ test("diary migration, authenticated contract, isolation, transition and rollbac
       const summary = await call(`summary?weekStart=${monday(today)}`, "GET", undefined, person);
       const day = summary.body.days.find(day => day.date === today);
       assert.equal(day.durationSeconds, 1800); assert.equal(day.durationSessions, 1); assert.equal(day.rest, null);
+      const annual = await call(`summary?year=${today.slice(0, 4)}`, "GET", undefined, person);
+      assert.equal(annual.status, 200);
+      assert.ok([365, 366].includes(annual.body.days.length));
+      assert.equal(annual.body.days.find(day => day.date === today).durationSeconds, 1800);
+      assert.equal((await call(`summary?year=${today.slice(0, 4)}&weekStart=${monday(today)}`, "GET", undefined, person)).status, 400);
+      assert.equal((await call("summary?year=9999", "GET", undefined, person)).status, 400);
       assert.equal((await record({ date: future, kind: "training", activity })).status, 400);
     });
     if (process.env.TRAINING_DIARY_PERFORMANCE === "1") await t.test("performance acceptance: 100k history, 700-entry week and private query logs", { timeout: 180_000 }, async () => {
