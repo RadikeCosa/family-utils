@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { UfcCardChanges } from "@/lib/sports/import-rules";
 import ImportFileInput from "./ImportFileInput";
@@ -29,10 +29,9 @@ export default function CuratedImporter({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [preview, setPreview] = useState<Record<string, unknown> | null>(null);
-  useEffect(() => {
-    setPreview(null);
-  }, [selectedId]);
+  const [savedPreview, setPreview] = useState<Record<string, unknown> | null>(null);
+  const [previewContext, setPreviewContext] = useState<string | undefined>();
+  const preview = previewContext === selectedId ? savedPreview : null;
   async function submit(mode: "preview" | "import", content = text) {
     setBusy(true);
     setError("");
@@ -58,6 +57,7 @@ export default function CuratedImporter({
       if (!response.ok) throw new Error(data.error ?? "Revisá el archivo.");
       if (mode === "preview") {
         if (data.errors?.length) throw new Error(data.errors.map((item: { error: string }) => item.error).join(" · "));
+        setPreviewContext(selectedId);
         setPreview(data);
       }
       else {
