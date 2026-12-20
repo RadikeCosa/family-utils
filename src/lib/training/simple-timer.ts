@@ -28,6 +28,9 @@ export type ClockSample = { wall: number; monotonic: number; visible: boolean };
 export type TimerEvent =
   | { type: "started" | "paused" | "resumed" | "finished" | "reset"; timestamp: number }
   | { type: "stepCompleted"; timestamp: number; step: TimelineStep }
+  | { type: "windowFinished"; timestamp: number; occurrenceId: string;
+      elapsedBeforeConfirmationMs: number; remainingWindowMs: number }
+  | { type: "windowEnded"; timestamp: number; occurrenceId: string; confirmed: boolean }
   | { type: "phaseChanged"; timestamp: number; from: TimelineStep | null; to: TimelineStep }
   | { type: "countdown"; timestamp: number; seconds: 3 | 2 | 1 };
 export type TimerSnapshot = {
@@ -122,15 +125,36 @@ export function createTimer(timeline: readonly TimelineStep[]): TimerRun {
   if (!timeline.length) throw new Error("Línea de tiempo vacía.");
   return { timeline: structuredClone([...timeline]), status: "idle", elapsedMs: 0, lastSample: null, log: [] };
 }
+/** Project the display from the immutable timeline, event log and elapsed clock.
+ * A confirmed repetition window becomes scheduled rest until its original end.
+ * For future time comparisons, time before confirmation belongs to the station
+ * window, not measured effective strength work. Its remainder is programmed
+ * rest within the station. Explicit transitions and manual pauses stay separate.
+ */
+function effectiveStep(step: TimelineStep, log: TimerRun["log"]): TimelineStep {
+  const confirmation = log.find(event => event.type === "windowFinished" && event.occurrenceId === step.occurrenceId);
+  if (!confirmation || confirmation.type !== "windowFinished") return step;
+  const startMs = step.startMs + confirmation.elapsedBeforeConfirmationMs;
+  return { ...step, occurrenceId: step.occurrenceId + ":remaining", startMs,
+    step: { type: "step", id: step.step.id + ":remaining", name: "Descanso de la ventana",
+      kind: "rest", durationMs: step.endMs - startMs, details: step.step.details } };
+}
+
 export function timerSnapshot(run: TimerRun): TimerSnapshot {
-  const totalMs = run.timeline.at(-1)!.endMs;
-  const index = run.status === "idle" || run.status === "finished" ? -1 : run.timeline.findIndex(step => run.elapsedMs < step.endMs);
-  const current = index >= 0 ? run.timeline[index] : null;
-  return { status: run.status, position: current ? { timelineIndex: index, occurrenceId: current.occurrenceId, elapsedInStepMs: run.elapsedMs - current.startMs } : null,
-    current, next: run.status === "finished" ? null : run.timeline[index + 1] ?? null,
-    remainingMs: current ? current.endMs - run.elapsedMs : 0, elapsedMs: run.elapsedMs, totalMs,
-    round: current?.iterationPath[0] ?? (run.status === "finished" ? Math.max(1, ...run.timeline.map(step => step.iterationPath[0] ?? 0)) : 0),
-    rounds: Math.max(1, ...run.timeline.map(step => step.iterationPath[0] ?? 0)) };
+  return projectTimer(run.timeline, run.log, run.elapsedMs, run.status);
+}
+
+export function projectTimer(timeline: readonly TimelineStep[], log: TimerRun["log"],
+  elapsedMs: number, status: TimerStatus): TimerSnapshot {
+  const totalMs = timeline.at(-1)!.endMs;
+  const index = status === "idle" || status === "finished" ? -1 : timeline.findIndex(step => elapsedMs < step.endMs);
+  const original = index >= 0 ? timeline[index] : null;
+  const current = original ? effectiveStep(original, log) : null;
+  return { status, position: original ? { timelineIndex: index, occurrenceId: original.occurrenceId, elapsedInStepMs: elapsedMs - original.startMs } : null,
+    current, next: status === "finished" ? null : timeline[index + 1] ?? null,
+    remainingMs: current ? current.endMs - elapsedMs : 0, elapsedMs, totalMs,
+    round: current?.iterationPath[0] ?? (status === "finished" ? Math.max(1, ...timeline.map(step => step.iterationPath[0] ?? 0)) : 0),
+    rounds: Math.max(1, ...timeline.map(step => step.iterationPath[0] ?? 0)) };
 }
 function emit(run: TimerRun, event: TimerEvent): TimerEvent {
   if (event.type !== "countdown") run.log.push(structuredClone(event));
@@ -154,10 +178,14 @@ export function sampleTimer(run: TimerRun, now: ClockSample): TimerEvent[] {
   const crossed = run.timeline.filter(step => step.endMs > before.elapsedMs && step.endMs <= run.elapsedMs);
   for (const step of crossed) {
     const timestamp = now.wall - Math.max(0, delta - (step.endMs - before.elapsedMs));
-    events.push(emit(run, { type: "stepCompleted", timestamp, step }));
+    const effective = effectiveStep(step, run.log);
+    if (step.step.completion === "repetitions") {
+      const confirmed = run.log.some(event => event.type === "windowFinished" && event.occurrenceId === step.occurrenceId);
+      events.push(emit(run, { type: "windowEnded", timestamp, occurrenceId: step.occurrenceId, confirmed }));
+    } else events.push(emit(run, { type: "stepCompleted", timestamp, step }));
     const index = run.timeline.indexOf(step);
     const next = run.timeline[index + 1];
-    if (next) events.push(emit(run, { type: "phaseChanged", timestamp, from: step, to: next }));
+    if (next) events.push(emit(run, { type: "phaseChanged", timestamp, from: effective, to: next }));
   }
   if (run.elapsedMs >= before.totalMs) {
     run.status = "finished"; run.lastSample = null;
@@ -174,6 +202,23 @@ export function sampleTimer(run: TimerRun, now: ClockSample): TimerEvent[] {
   if (newSecond < oldSecond && newSecond >= 1 && newSecond <= 3)
     events.push({ type: "countdown", timestamp: now.wall, seconds: newSecond as 3 | 2 | 1 });
   return events;
+}
+/** A manual confirmation applies only to the displayed running occurrence.
+ * The scheduled side-change stays at the original boundary, allowing recovery
+ * until the allocated side ends. Paused and stale confirmations are ignored.
+ */
+export function confirmWindow(run: TimerRun, occurrenceId: string, now: ClockSample): TimerEvent[] {
+  if (run.status !== "running") return [];
+  const pending = sampleTimer(run, now);
+  const snapshot = timerSnapshot(run);
+  if (snapshot.status !== "running" || snapshot.position?.occurrenceId !== occurrenceId ||
+      !snapshot.current || snapshot.current.step.completion !== "repetitions") return pending;
+  const event: TimerEvent = { type: "windowFinished", timestamp: now.wall, occurrenceId,
+    elapsedBeforeConfirmationMs: snapshot.position.elapsedInStepMs, remainingWindowMs: snapshot.remainingMs };
+  emit(run, event);
+  const original = run.timeline[snapshot.position.timelineIndex];
+  const rest = effectiveStep(original, run.log);
+  return [event, emit(run, { type: "phaseChanged", timestamp: now.wall, from: snapshot.current, to: rest })];
 }
 export function pauseTimer(run: TimerRun, now: ClockSample): TimerEvent[] {
   const events = sampleTimer(run, now);

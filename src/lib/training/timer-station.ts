@@ -21,7 +21,7 @@ export function stationNode(draft: StationDraft): TimerGroup {
   const make = (id: string, durationMs: number, extra: Partial<TimerStep> = {}): TimerStep => {
     positive(durationMs);
     const step: TimerStep = { type: "step", id, name: draft.name, kind: "work", durationMs,
-      intensity: draft.intensity, details: draft.details, ...extra };
+      ...(draft.intensity ? { intensity: draft.intensity } : {}), ...(draft.details ? { details: draft.details } : {}), ...extra };
     validateStepMetadata(step);
     return step;
   };
@@ -39,7 +39,7 @@ export function stationNode(draft: StationDraft): TimerGroup {
     children = [
       make("first", firstDuration, { completion, details: { ...draft.details, side: draft.firstSide } }),
       { type: "step", id: "change", name: "Cambio de lado", kind: "transition", durationMs: draft.changeMs,
-        sideChange: { to: second }, details: draft.details },
+        sideChange: { to: second }, ...(draft.details ? { details: draft.details } : {}) },
       make("second", secondDuration, { completion, details: { ...draft.details, side: second } }),
     ];
   } else {
@@ -51,7 +51,7 @@ export function stationNode(draft: StationDraft): TimerGroup {
       ...(draft.leadMs ? [make("ensayo", draft.leadMs)] : []),
       { type: "group", id: "cycles", repeats: draft.cycles, children: [
         make("work", draft.workMs),
-        { type: "step", id: "rest", name: "Pausa interna", kind: "rest", durationMs: draft.restMs, details: draft.details },
+        { type: "step", id: "rest", name: "Pausa interna", kind: "rest", durationMs: draft.restMs, ...(draft.details ? { details: draft.details } : {}) },
       ] },
     ];
   }
