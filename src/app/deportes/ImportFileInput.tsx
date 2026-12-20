@@ -1,9 +1,10 @@
 "use client";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 export default function ImportFileInput({ text, onChange, disabled, onReview, label = "Contenido JSON" }: {
   label?: string; text: string; onChange: (text: string) => void; disabled: boolean; onReview: (text: string) => void;
 }) {
+  const inputId = useId();
   const [error, setError] = useState("");
   const generation = useRef(0);
   return <>
@@ -27,8 +28,8 @@ export default function ImportFileInput({ text, onChange, disabled, onReview, la
         } catch { if (version === generation.current) setError("El JSON no es válido."); }
       }} /></label>
     <details><summary>Pegar JSON</summary>
-      <label>{label}<textarea rows={6} value={text} disabled={disabled}
-        onChange={event => { generation.current++; setError(""); onChange(event.target.value); }} /></label>
+      <label htmlFor={inputId}>{label}</label><textarea id={inputId} rows={6} value={text} disabled={disabled}
+        onChange={event => { generation.current++; setError(""); onChange(event.target.value); }} />
     </details>
     {error && <p role="alert">{error}</p>}
   </>;
