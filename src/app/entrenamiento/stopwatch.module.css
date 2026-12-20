@@ -1,0 +1,48 @@
+.panel {
+  background: #142b23;
+  color: #f5f8f5;
+  border-radius: 20px;
+  padding: clamp(18px, 4vw, 40px);
+  text-align: center;
+}
+.panel h2 { margin: 0 0 12px; }
+.status { color: #a8e6b0; font-weight: 700; }
+.time {
+  font-family: Manrope, sans-serif;
+  font-size: clamp(2rem, 9vw, 6rem);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  white-space: nowrap;
+  width: 100%;
+}
+.numeric, .laps { font-variant-numeric: tabular-nums; }
+.controls, .preference { display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; }
+.panel.panel button {
+  min-height: 56px;
+  background: #a8e6b0;
+  color: #142b23;
+  border: 2px solid #a8e6b0;
+  min-width: 110px;
+  border-radius: 12px;
+  font-weight: 700;
+}
+.panel.panel button.secondary { background: transparent; color: #f5f8f5; border-color: #f5f8f5; }
+.panel.panel button.pause { background: #ffd27a; border-color: #ffd27a; color: #142b23; }
+.panel :is(button, input):focus-visible { outline: 3px solid #ffd27a; outline-offset: 3px; }
+.panel .preference { margin-top: 24px; min-height: 44px; flex-direction: row; }
+.preference input { width: 22px; min-height: 22px; accent-color: #a8e6b0; }
+.hint { font-size: .85rem; color: #f5f8f5; }
+.laps { margin: 24px auto 0; max-width: 600px; text-align: left; }
+.laps table { width: 100%; border-collapse: collapse; }
+.laps :is(th, td) { padding: 10px 4px; border-bottom: 1px solid #a8e6b0; text-align: right; }
+.laps th:first-child { text-align: left; }
+.laps small { display: block; color: #a8e6b0; }
+.dialog { background: #142b23; color: #f5f8f5; border: 1px solid #a8e6b0; border-radius: 16px; padding: 24px; max-width: min(90vw, 420px); }
+.dialog button { margin: 4px; }
+.dialog::backdrop { background: #0009; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (orientation: landscape) and (max-height: 600px) {
+  .panel { padding: 12px 20px; }
+  .time { font-size: clamp(2rem, 12vh, 4rem); }
+}
