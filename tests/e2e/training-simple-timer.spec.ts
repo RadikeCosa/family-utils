@@ -90,3 +90,39 @@ test("wake lock follows visible running state and leaving can be cancelled", asy
   await page.getByRole("navigation", { name: "Entrenamiento", exact: true }).getByRole("button", { name: "Resumen" }).click();
   await expect.poll(async () => (await counts()).released).toBe(2);
 });
+
+test("station editor validates side changes and confirms repetition windows", async ({ page }) => {
+  await page.goto(fixture.server.origin + "/entrenamiento?seccion=temporizador");
+  await page.getByRole("button", { name: "Estación", exact: true }).click();
+  await page.getByLabel("Plantilla de estación").selectOption("sides");
+  await page.getByLabel("Duración total (segundos)").fill("5");
+  await page.getByLabel("Cambio de lado (segundos)").fill("5");
+  await page.getByRole("button", { name: "Iniciar estación" }).click();
+  await expect(page.locator("p[role=alert]")).toContainText("cambio debe durar menos");
+  await page.getByLabel("Cambio de lado (segundos)").fill("1");
+  await page.getByLabel("Duración total (segundos)").fill("60");
+  await page.getByLabel("Confirmar repeticiones").check();
+  await page.getByRole("button", { name: "Iniciar estación" }).click();
+  await expect(page.getByText("Lado: Izquierdo")).toBeVisible();
+  await page.getByRole("button", { name: "Terminé las repeticiones" }).click();
+  await expect(page.getByText("DESCANSO", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Pausar", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Terminé las repeticiones" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Reanudar", exact: true }).click();
+  await expect(page.getByRole("timer")).toHaveAttribute("aria-live", "off");
+});
+
+test("station editor validates RIR and repetition ranges", async ({ page }) => {
+  await page.goto(fixture.server.origin + "/entrenamiento?seccion=temporizador");
+  await page.getByRole("button", { name: "Estación", exact: true }).click();
+  await page.getByLabel("Plantilla de estación").selectOption("window");
+  await page.getByLabel("RIR mínimo").fill("3");
+  await page.getByLabel("RIR máximo").fill("1");
+  await page.getByRole("button", { name: "Iniciar estación" }).click();
+  await expect(page.locator("p[role=alert]")).toContainText("Rango");
+  await page.getByLabel("RIR máximo").fill("4");
+  await page.getByLabel("Repeticiones mínimas").fill("0");
+  await page.getByLabel("Repeticiones máximas").fill("8");
+  await page.getByRole("button", { name: "Iniciar estación" }).click();
+  await expect(page.locator("p[role=alert]")).toContainText("Rango");
+});
