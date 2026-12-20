@@ -24,3 +24,24 @@ export function activityDayLabel(date: string, today: string, counts: DayCounts 
   if (!counts) return `${prefix}. ${unavailable ? "Datos no disponibles" : "Cargando actividad"}. Consultar día`;
   return `${prefix}. ${counts.training_completed} ${counts.training_completed === 1 ? "actividad realizada" : "actividades realizadas"}; ${counts.rest_completed} ${counts.rest_completed === 1 ? "descanso realizado" : "descansos realizados"}; ${counts.training_planned + counts.rest_planned} planes pendientes; ${counts.training_missed + counts.rest_missed} no realizados. Consultar día`;
 }
+
+export type ActivityDay = {
+  date: string;
+  counts: DayCounts;
+  durationSeconds: number | null;
+  durationSessions: number;
+  rest: { id: string; version: number } | null;
+};
+export function durationLevel(seconds: number | null) {
+  if (!seconds) return 0;
+  if (seconds <= 900) return 1;
+  if (seconds <= 1800) return 2;
+  if (seconds <= 3600) return 3;
+  return 4;
+}
+export function compactDuration(seconds: number) {
+  const minutes = Math.ceil(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  return hours ? `${hours}h${remainder ? String(remainder).padStart(2, "0") : ""}` : `${minutes}m`;
+}

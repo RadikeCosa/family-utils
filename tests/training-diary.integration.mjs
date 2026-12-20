@@ -10,7 +10,7 @@ function monday(day) { const n = new Date(`${day}T12:00:00Z`).getUTCDay(); retur
 test("diary migration, authenticated contract, isolation, transition and rollback", { skip: !connectionString && "requires explicit isolated PostgreSQL", timeout: 300_000 }, async t => {
   const database = await diaryDatabase(); let server, reader;
   try {
-    server = await diaryServer(database.url, true); reader = await diaryServer(database.url, false);
+    server = await diaryServer(database.url, true, true, true); reader = await diaryServer(database.url, false);
     const owner = await diaryProfile(server, "Diary owner", database.pool), peer = await diaryProfile(server, "Peer", database.pool, owner.familyId), admin = await diaryProfile(server, "Admin", database.pool, owner.familyId, "administrator"), outsider = await diaryProfile(server, "Outsider", database.pool);
     const call = (path, method = "GET", body, person = owner, contract = "3") => diaryCall(server, person, path, method, body, contract);
     const routine = (await call("routines", "POST", { name: "Plantilla", blocks, operationKey: randomUUID() }, owner, "2")).body.item;
@@ -115,6 +115,22 @@ test("diary migration, authenticated contract, isolation, transition and rollbac
       assert.equal((await diaryCall(reader, owner, "entries", "POST", { input: make(), operationKey: randomUUID() })).body.code, "DIARY_READ_ONLY");
       assert.equal((await diaryCall(reader, owner, "sessions", "GET", undefined, "2")).body.code, "CLIENT_UPDATE_REQUIRED");
       const payloads = (await database.pool.query("SELECT hash,action,confirmed_version FROM training_diary_operations WHERE owner_member_id=$1", [owner.id])).rows; assert.ok(payloads.length > 0);
+    });
+    await t.test("daily recording guards occupied days and replaces rest atomically on retry", async () => {
+      const person = await diaryProfile(server, "Integrante ficticio", database.pool);
+      const record = body => call("entries", "POST", { action: "record-day", operationKey: randomUUID(), ...body }, person);
+      const rest = await record({ date: today, kind: "rest" }); assert.equal(rest.status, 201);
+      assert.equal((await record({ date: today, kind: "rest" })).body.code, "DAY_OCCUPIED");
+      const activity = { title: "Caminar", durationSeconds: 1800, effort: 4 };
+      assert.equal((await record({ date: today, kind: "training", activity })).body.code, "REST_CONFIRMATION_REQUIRED");
+      const payload = { action: "record-day", date: today, kind: "training", activity, replaceRest: { id: rest.body.item.id, version: rest.body.item.version }, operationKey: randomUUID() };
+      const saved = await call("entries", "POST", payload, person); assert.equal(saved.status, 201);
+      assert.equal((await call("entries", "POST", payload, person)).body.item.id, saved.body.item.id);
+      const archived = await call(`entries/${rest.body.item.id}`, "GET", undefined, person); assert.ok(archived.body.item.archivedAt);
+      const summary = await call(`summary?weekStart=${monday(today)}`, "GET", undefined, person);
+      const day = summary.body.days.find(day => day.date === today);
+      assert.equal(day.durationSeconds, 1800); assert.equal(day.durationSessions, 1); assert.equal(day.rest, null);
+      assert.equal((await record({ date: future, kind: "training", activity })).status, 400);
     });
     if (process.env.TRAINING_DIARY_PERFORMANCE === "1") await t.test("performance acceptance: 100k history, 700-entry week and private query logs", { timeout: 180_000 }, async () => {
       const person = await diaryProfile(server, "Performance owner", database.pool);
