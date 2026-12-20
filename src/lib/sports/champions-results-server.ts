@@ -37,6 +37,7 @@ export async function importChampionsResults(request:Request){
   if(body.mode!=='preview'&&body.mode!=='import')reject(400,"Elegí vista previa o confirmación.");
   const parsed=parseChampionsResults(body.bundle);
   if(!parsed.bundle){await c.query("ROLLBACK");return Response.json({valid:false,errors:parsed.issues},{status:400,headers:privateHeaders});}
+  if(body.selectedRoundId !== undefined && body.selectedRoundId !== parsed.bundle.roundId)reject(400,"La carga corresponde a otra jornada.");
   const bundle=parsed.bundle,token=body.mode==='import'?verify(body.token):null;
   if(token&&(token.familyId!==actor.familyId||token.memberId!==actor.memberId||token.file!==hash(body.bundle)))reject(409,"El archivo o el administrador cambió. Revisá la vista previa.");
   if(token)await c.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",[`champions-agenda:${actor.familyId}`]);
