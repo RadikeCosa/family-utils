@@ -74,6 +74,7 @@ test("registro diario de descanso y reemplazo confirmado", async ({ page, contex
   try {
     server = await diaryServer(db.url, true, true, true);
     const profile = await diaryProfile(server, "Integrante ficticio", db.pool);
+    await db.pool.query("SELECT public.training_diary_transition()");
     await context.addCookies(profile.cookie.split("; ").map((item: string) => {
       const [name, ...value] = item.split("=");
       return { name, value: value.join("="), url: server!.origin };

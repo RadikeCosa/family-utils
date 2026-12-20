@@ -17,10 +17,25 @@ POST entries con action=record-day admite fecha, tipo, actividad y referencia
 versionada al descanso a reemplazar cuando corresponda. Usa las claves de operación
 existentes. Los contratos anteriores siguen disponibles.
 
+## Cronómetro deportivo
+
+La pestaña Cronómetro mide tiempo transcurrido y vueltas en el dispositivo.
+Iniciar, pausar, continuar y reiniciar con confirmación. Las vueltas muestran
+parcial y total, con extremos desde dos vueltas y desempate por primera ocurrencia.
+El límite es 99:59:59.99 y 999 vueltas. La vuelta actual queda separada.
+El estado y la preferencia de pantalla se guardan localmente por familia e integrante.
+Al volver se calcula el tiempo con marcas temporales del dispositivo. Las pestañas
+se sincronizan mediante storage y prevalece la última escritura. Un estado inválido
+se descarta. Wake Lock se solicita durante la marcha con la vista visible y se libera
+al salir o pausar. Su disponibilidad depende del navegador.
+
+La validación en iPhone físico queda pendiente para bloqueo y regreso, cambio de app,
+Wake Lock activo y liberado, orientación horizontal y recarga durante la marcha.
+
 # Diario personal de entrenamiento (contrato 3)
 
 > Estado actual del reinicio: después de la transición, Diario muestra únicamente
-> el mes calendario en curso, en consulta. Temporizador, Resumen, Registrar
+> el mes calendario en curso, en consulta. Resumen, Registrar
 > actividad, Anotar descanso y Planificar entrenamiento muestran «En construcción».
 > Las secciones posteriores que describen formularios o ejecución son antecedentes;
 > no habilitan esas funciones en esta etapa. No se alteran API, permisos, migraciones
