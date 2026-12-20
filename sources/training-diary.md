@@ -760,3 +760,36 @@ El [corte 3 de UX/UI de Fuerza](training-routine-timer.md#uxui-de-fuerza--corte-
 separa la lectura de instrucciones del reloj y ordena el resumen de sesión. No
 modifica tiempos, datos del diario, notas privadas ni protección contra registros
 duplicados. Su presencia no acredita publicación ni activación.
+
+## Temporizador simple
+
+La pestaña Temporizador reutiliza la visibilidad existente de Entrenamiento.
+Configura trabajo y descanso de hasta 60 minutos, 1–100 rondas y preparación
+de 0–60 segundos. El total, incluida la preparación, no supera cuatro horas.
+El descanso final se omite. La sesión continúa en memoria al cambiar de sección.
+Reiniciar con progreso requiere confirmación. FIN permanece hasta reiniciar.
+No se escribe en el Diario ni en almacenamiento del navegador.
+
+Un compilador transforma pasos y grupos repetidos, con excepciones por vuelta,
+en una línea de tiempo con offsets. El motor consume esa línea y conserva un
+registro en memoria de eventos de inicio, pausa, reanudación, final de paso,
+cambio de fase, fin y reinicio. Los pasos omitidos no se registran como realizados.
+La recompilación conserva el prefijo ejecutado y la posición del paso actual.
+
+Con muestras visibles separadas hasta 2 s se usa el reloj monotónico.
+Ante ocultamiento o un hueco mayor se usa el avance civil positivo, limitado
+a la duración restante. Un salto civil hacia atrás se reancla inmediatamente.
+Los cambios manuales del reloj durante un hueco largo pueden alterar el avance.
+Al restaurar un estado serializado se reancla el reloj civil. No hay recuperación
+automática en esta fase. Se omiten avisos de audio atrasados.
+
+Web Audio se activa desde Iniciar, Reanudar o Probar sonido. Se puede silenciar.
+El modo silencio de iOS puede impedir escuchar avisos. El bloqueo de pantalla
+se solicita durante ejecución visible y se vuelve a solicitar al recuperar
+visibilidad. El sistema puede rechazarlo. No se garantiza audio en segundo plano.
+
+La salida de la página intenta confirmar el descarte mediante enlaces y
+navegación cancelable del navegador. Cierre y recarga usan beforeunload
+cuando el navegador lo permite. App Router carece de beforePopState.
+Sin navegación cancelable, Atrás puede abandonar la página sin confirmación.
+Los cambios internos de sección conservan la sesión.

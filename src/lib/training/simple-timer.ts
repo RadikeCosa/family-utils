@@ -1,0 +1,194 @@
+export type StepKind = "preparation" | "work" | "rest" | "transition";
+export type Intensity = "easy" | "moderate" | "hard";
+export type TimerStep = {
+  type: "step"; id: string; name: string; kind: StepKind; durationMs: number; intensity?: Intensity;
+};
+export type TimerGroup = {
+  type: "group"; id: string; name?: string; children: TimerNode[]; repeats: number;
+  /** One-based iteration numbers replace the template's children. */
+  overrides?: Record<number, TimerNode[]>;
+};
+export type TimerNode = TimerStep | TimerGroup;
+export type TimelineStep = {
+  occurrenceId: string; step: TimerStep; startMs: number; endMs: number; iterationPath: number[];
+};
+export type TimerPosition = { timelineIndex: number; occurrenceId: string; elapsedInStepMs: number };
+export type TimerStatus = "idle" | "running" | "paused" | "finished";
+export type ClockSample = { wall: number; monotonic: number; visible: boolean };
+export type TimerEvent =
+  | { type: "started" | "paused" | "resumed" | "finished" | "reset"; timestamp: number }
+  | { type: "stepCompleted"; timestamp: number; step: TimelineStep }
+  | { type: "phaseChanged"; timestamp: number; from: TimelineStep | null; to: TimelineStep }
+  | { type: "countdown"; timestamp: number; seconds: 3 | 2 | 1 };
+export type TimerSnapshot = {
+  status: TimerStatus; position: TimerPosition | null; current: TimelineStep | null;
+  next: TimelineStep | null; remainingMs: number; elapsedMs: number; totalMs: number;
+  round: number; rounds: number;
+};
+export type TimerRun = {
+  timeline: TimelineStep[]; status: TimerStatus; elapsedMs: number; lastSample: ClockSample | null;
+  log: Exclude<TimerEvent, { type: "countdown" }>[];
+};
+export type TimerConfig = { workSeconds: number; restSeconds: number; preparationSeconds: number; rounds: number };
+export const DEFAULT_TIMER_CONFIG: TimerConfig = { workSeconds: 60, restSeconds: 30, preparationSeconds: 5, rounds: 3 };
+export const MAX_TIMER_MS = 4 * 60 * 60 * 1000;
+
+export function validateTimerConfig(config: TimerConfig): Partial<Record<keyof TimerConfig | "total", string>> {
+  const errors: Partial<Record<keyof TimerConfig | "total", string>> = {};
+  const limits = { workSeconds: [1, 3600], restSeconds: [0, 3600], preparationSeconds: [0, 60], rounds: [1, 100] } as const;
+  for (const key of Object.keys(limits) as (keyof TimerConfig)[]) {
+    const [min, max] = limits[key];
+    if (!Number.isInteger(config[key]) || config[key] < min || config[key] > max)
+      errors[key] = "Ingresá un entero entre " + min + " y " + max + ".";
+  }
+  if (!Object.keys(errors).length &&
+      (config.preparationSeconds + config.workSeconds * config.rounds + config.restSeconds * (config.rounds - 1)) * 1000 > MAX_TIMER_MS)
+    errors.total = "La duración total no puede superar 4 horas.";
+  return errors;
+}
+
+export function simpleSequence(config: TimerConfig): TimerNode[] {
+  if (Object.keys(validateTimerConfig(config)).length) throw new Error("Configuración inválida.");
+  const work: TimerStep = { type: "step", id: "work", name: "Trabajo", kind: "work", durationMs: config.workSeconds * 1000 };
+  const rest: TimerStep = { type: "step", id: "rest", name: "Descanso", kind: "rest", durationMs: config.restSeconds * 1000 };
+  return [
+    { type: "step", id: "preparation", name: "Preparación", kind: "preparation", durationMs: config.preparationSeconds * 1000 },
+    { type: "group", id: "rounds", children: [work, rest], repeats: config.rounds, overrides: { [config.rounds]: [work] } },
+  ];
+}
+
+export function compileTimeline(nodes: readonly TimerNode[]): TimelineStep[] {
+  const result: TimelineStep[] = [];
+  let offset = 0, visits = 0;
+  function visit(children: readonly TimerNode[], path: (string | number)[], iterations: number[], depth: number) {
+    if (depth > 32) throw new Error("Demasiados niveles.");
+    const ids = new Set<string>();
+    for (const node of children) {
+      if (++visits > 100000 || !node.id || ids.has(node.id)) throw new Error("Identificadores o tamaño de secuencia inválidos.");
+      ids.add(node.id);
+      const nodePath = [...path, node.id];
+      if (node.type === "step") {
+        if (!Number.isSafeInteger(node.durationMs) || node.durationMs < 0 ||
+            !["preparation", "work", "rest", "transition"].includes(node.kind) ||
+            node.intensity !== undefined && !["easy", "moderate", "hard"].includes(node.intensity))
+          throw new Error("Paso inválido.");
+        if (!node.durationMs) continue;
+        const endMs = offset + node.durationMs;
+        if (!Number.isSafeInteger(endMs)) throw new Error("Duración inválida.");
+        result.push({ occurrenceId: JSON.stringify(nodePath), step: { ...node }, startMs: offset, endMs, iterationPath: [...iterations] });
+        offset = endMs;
+      } else {
+        if (!Number.isInteger(node.repeats) || node.repeats < 1 || node.repeats > 100 ||
+            Object.keys(node.overrides ?? {}).some(key => !/^[1-9]\d*$/.test(key) || Number(key) > node.repeats))
+          throw new Error("Grupo inválido.");
+        for (let round = 1; round <= node.repeats; round++)
+          visit(node.overrides?.[round] ?? node.children, [...nodePath, round], [...iterations, round], depth + 1);
+      }
+    }
+  }
+  visit(nodes, [], [], 0);
+  if (!result.length) throw new Error("La secuencia debe tener pasos con duración.");
+  return result;
+}
+
+export function createTimer(timeline: readonly TimelineStep[]): TimerRun {
+  if (!timeline.length) throw new Error("Línea de tiempo vacía.");
+  return { timeline: structuredClone([...timeline]), status: "idle", elapsedMs: 0, lastSample: null, log: [] };
+}
+export function timerSnapshot(run: TimerRun): TimerSnapshot {
+  const totalMs = run.timeline.at(-1)!.endMs;
+  const index = run.status === "idle" || run.status === "finished" ? -1 : run.timeline.findIndex(step => run.elapsedMs < step.endMs);
+  const current = index >= 0 ? run.timeline[index] : null;
+  return { status: run.status, position: current ? { timelineIndex: index, occurrenceId: current.occurrenceId, elapsedInStepMs: run.elapsedMs - current.startMs } : null,
+    current, next: run.status === "finished" ? null : run.timeline[index + 1] ?? null,
+    remainingMs: current ? current.endMs - run.elapsedMs : 0, elapsedMs: run.elapsedMs, totalMs,
+    round: current?.iterationPath[0] ?? (run.status === "finished" ? Math.max(1, ...run.timeline.map(step => step.iterationPath[0] ?? 0)) : 0),
+    rounds: Math.max(1, ...run.timeline.map(step => step.iterationPath[0] ?? 0)) };
+}
+function emit(run: TimerRun, event: TimerEvent): TimerEvent {
+  if (event.type !== "countdown") run.log.push(structuredClone(event));
+  return event;
+}
+export function startTimer(run: TimerRun, now: ClockSample): TimerEvent[] {
+  if (run.status !== "idle") return [];
+  run.elapsedMs = 0; run.status = "running"; run.lastSample = { ...now }; run.log = [];
+  return [emit(run, { type: "started", timestamp: now.wall }),
+    emit(run, { type: "phaseChanged", timestamp: now.wall, from: null, to: run.timeline[0] })];
+}
+export function sampleTimer(run: TimerRun, now: ClockSample): TimerEvent[] {
+  if (run.status !== "running" || !run.lastSample) return [];
+  const previous = run.lastSample, before = timerSnapshot(run);
+  const monoDelta = now.monotonic - previous.monotonic;
+  const frequent = previous.visible && now.visible && monoDelta >= 0 && monoDelta <= 2000;
+  const delta = Math.max(0, frequent ? monoDelta : now.wall - previous.wall);
+  run.elapsedMs = Math.min(before.totalMs, run.elapsedMs + delta);
+  run.lastSample = { ...now }; // Re-anchor even after a backward wall-clock jump.
+  const events: TimerEvent[] = [];
+  const crossed = run.timeline.filter(step => step.endMs > before.elapsedMs && step.endMs <= run.elapsedMs);
+  for (const step of crossed) {
+    const timestamp = now.wall - Math.max(0, delta - (step.endMs - before.elapsedMs));
+    events.push(emit(run, { type: "stepCompleted", timestamp, step }));
+    const index = run.timeline.indexOf(step);
+    const next = run.timeline[index + 1];
+    if (next) events.push(emit(run, { type: "phaseChanged", timestamp, from: step, to: next }));
+  }
+  if (run.elapsedMs >= before.totalMs) {
+    run.status = "finished"; run.lastSample = null;
+    const finished = emit(run, { type: "finished", timestamp: now.wall - Math.max(0, delta - (before.totalMs - before.elapsedMs)) });
+    return [finished];
+  }
+  // Log every crossed boundary, but sound only the current phase after a delayed sample.
+  if (crossed.length) {
+    const after = timerSnapshot(run);
+    return [{ type: "phaseChanged", timestamp: now.wall, from: before.current, to: after.current! }];
+  }
+  const after = timerSnapshot(run);
+  const oldSecond = Math.ceil(before.remainingMs / 1000), newSecond = Math.ceil(after.remainingMs / 1000);
+  if (newSecond < oldSecond && newSecond >= 1 && newSecond <= 3)
+    events.push({ type: "countdown", timestamp: now.wall, seconds: newSecond as 3 | 2 | 1 });
+  return events;
+}
+export function pauseTimer(run: TimerRun, now: ClockSample): TimerEvent[] {
+  const events = sampleTimer(run, now);
+  if (run.status === "running") { run.status = "paused"; run.lastSample = null; events.push(emit(run, { type: "paused", timestamp: now.wall })); }
+  return events;
+}
+export function resumeTimer(run: TimerRun, now: ClockSample): TimerEvent[] {
+  if (run.status !== "paused") return [];
+  run.status = "running"; run.lastSample = { ...now };
+  return [emit(run, { type: "resumed", timestamp: now.wall })];
+}
+export function resetTimer(run: TimerRun, now: ClockSample): TimerEvent[] {
+  const event = emit(run, { type: "reset", timestamp: now.wall });
+  run.status = "idle"; run.elapsedMs = 0; run.lastSample = null;
+  return [event];
+}
+
+/** Replace the future from the same occurrence. Sample the clock before calling. */
+export function recompileTimer(run: TimerRun, nodes: readonly TimerNode[]): void {
+  if (run.status !== "running" && run.status !== "paused") throw new Error("No hay un paso actual.");
+  const position = timerSnapshot(run).position!;
+  const compiled = compileTimeline(nodes);
+  const index = compiled.findIndex(step => step.occurrenceId === position.occurrenceId);
+  if (index < 0 || compiled[index].endMs - compiled[index].startMs <= position.elapsedInStepMs)
+    throw new Error("La edición elimina el paso actual o su tiempo consumido.");
+  const prefix = run.timeline.slice(0, position.timelineIndex);
+  let offset = prefix.at(-1)?.endMs ?? 0;
+  const suffix = compiled.slice(index).map(step => {
+    const duration = step.endMs - step.startMs;
+    const result = { ...step, startMs: offset, endMs: offset + duration };
+    offset += duration;
+    return result;
+  });
+  run.timeline = [...prefix, ...suffix];
+  run.elapsedMs = (suffix[0].startMs + position.elapsedInStepMs);
+}
+
+/** Re-anchor after deserialization in a new browser clock origin. */
+export function restoreTimer(run: TimerRun, now: ClockSample): TimerEvent[] {
+  if (run.status !== "running" || !run.lastSample) return [];
+  run.lastSample.visible = false;
+  const events = sampleTimer(run, now);
+  if (run.status === "running") run.lastSample = { ...now };
+  return events;
+}

@@ -1,0 +1,92 @@
+import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { trainingReadonlyFixture } from "../training-readonly-fixture.mjs";
+
+let fixture: Awaited<ReturnType<typeof trainingReadonlyFixture>>;
+test.beforeAll(async () => { fixture = await trainingReadonlyFixture(); });
+test.afterAll(async () => { await fixture?.close(); });
+test.beforeEach(async ({ context }) => { await context.addCookies(fixture.cookies); });
+
+test("configure, pause, retain across tabs, resume and reset without writes", async ({ page }) => {
+  const writes: string[] = [];
+  page.on("request", request => {
+    if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method())) writes.push(request.url());
+  });
+  await page.goto(fixture.server.origin + "/entrenamiento?seccion=temporizador");
+  await expect(page.getByRole("heading", { name: "Temporizador", exact: true })).toBeVisible();
+  await expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
+  await page.getByLabel("Preparación (segundos)").fill("0");
+  await page.getByRole("button", { name: "Iniciar", exact: true }).click();
+  await expect(page.getByText("TRABAJO", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Pausar", exact: true }).click();
+  const clock = page.getByRole("timer");
+  const frozen = await clock.textContent();
+  const nav = page.getByRole("navigation", { name: "Entrenamiento", exact: true });
+  await nav.getByRole("button", { name: "Resumen" }).click();
+  await nav.getByRole("button", { name: /Temporizador/ }).click();
+  await expect(clock).toHaveText(frozen!);
+  await page.getByRole("button", { name: "Reanudar", exact: true }).click();
+  await page.getByRole("button", { name: "Pausar", exact: true }).click();
+  page.once("dialog", dialog => void dialog.dismiss());
+  await page.getByRole("button", { name: "Reiniciar", exact: true }).click();
+  await expect(clock).toBeVisible();
+  page.once("dialog", dialog => void dialog.accept());
+  await page.getByRole("button", { name: "Reiniciar", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Iniciar", exact: true })).toBeVisible();
+  expect(writes).toEqual([]);
+});
+test("invalid configuration cannot start", async ({ page }) => {
+  await page.goto(fixture.server.origin + "/entrenamiento?seccion=temporizador");
+  await page.getByLabel("Rondas", { exact: true }).fill("101");
+  await expect(page.getByRole("button", { name: "Iniciar", exact: true })).toBeDisabled();
+  await expect(page.getByText("Ingresá un entero entre 1 y 100.")).toBeVisible();
+});
+
+test("sound controls and internal browser history retain the session", async ({ page }) => {
+  await page.goto(fixture.server.origin + "/entrenamiento?seccion=temporizador");
+  await page.getByRole("button", { name: "Probar sonido" }).click();
+  await page.getByRole("button", { name: "Silenciar", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Activar sonido" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByLabel("Preparación (segundos)").fill("0");
+  await page.getByRole("button", { name: "Iniciar", exact: true }).click();
+  await page.getByRole("button", { name: "Pausar", exact: true }).click();
+  const nav = page.getByRole("navigation", { name: "Entrenamiento", exact: true });
+  await nav.getByRole("button", { name: "Diario", exact: true }).click();
+  await page.goBack();
+  await expect(page.getByRole("button", { name: "Reanudar", exact: true })).toBeVisible();
+  await page.goForward();
+  await expect(nav.getByRole("button", { name: /Temporizador.*activo/ })).toBeVisible();
+});
+test("wake lock follows visible running state and leaving can be cancelled", async ({ page }) => {
+  await page.addInitScript(() => {
+    const counters = { acquired: 0, released: 0 };
+    Object.assign(window, { timerWakeCounts: counters });
+    Object.defineProperty(navigator, "wakeLock", { configurable: true, value: {
+      async request() {
+        counters.acquired++;
+        const sentinel = new EventTarget();
+        return Object.assign(sentinel, { async release() { counters.released++; sentinel.dispatchEvent(new Event("release")); } });
+      },
+    } });
+  });
+  await page.goto(fixture.server.origin + "/entrenamiento?seccion=temporizador");
+  await page.getByRole("button", { name: "Silenciar", exact: true }).click();
+  await page.getByRole("button", { name: "Iniciar", exact: true }).click();
+  const counts = () => page.evaluate(() => (window as unknown as { timerWakeCounts: { acquired: number; released: number } }).timerWakeCounts);
+  await expect.poll(async () => (await counts()).acquired).toBe(1);
+  await page.evaluate(() => {
+    const link = document.createElement("a");
+    link.href = "/"; link.textContent = "Salir de prueba";
+    Object.assign(link.style, { position: "fixed", top: "10px", right: "10px", zIndex: "99999" });
+    document.body.append(link);
+  });
+  page.once("dialog", dialog => void dialog.dismiss());
+  await page.getByRole("link", { name: "Salir de prueba" }).click();
+  await expect(page.getByRole("button", { name: "Pausar", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Pausar", exact: true }).click();
+  await expect.poll(async () => (await counts()).released).toBe(1);
+  await page.getByRole("button", { name: "Reanudar", exact: true }).click();
+  await expect.poll(async () => (await counts()).acquired).toBe(2);
+  await page.getByRole("navigation", { name: "Entrenamiento", exact: true }).getByRole("button", { name: "Resumen" }).click();
+  await expect.poll(async () => (await counts()).released).toBe(2);
+});
