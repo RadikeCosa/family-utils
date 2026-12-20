@@ -83,3 +83,9 @@ export function singleUfcCardExample(now = new Date()) {
     event: agenda.events[1],
   };
 }
+
+export function singleRiverExample(now = new Date()) {
+  const agenda = agendaExample(now);
+  return { schemaVersion: 1, importMode: "single_river_match", status: "example",
+    checkedAt: agenda.checkedAt, timezone: agenda.timezone, event: agenda.events[0] };
+}
