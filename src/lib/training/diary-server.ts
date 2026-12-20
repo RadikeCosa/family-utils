@@ -119,7 +119,8 @@ export async function diaryRead(request: Request, mode: "entries" | "search" | "
       const rests = await tx.query<{ date: string; id: string; version: number }>("SELECT date::text,id,version FROM training_entries WHERE owner_member_id=$1 AND family_id=$2 AND date BETWEEN $3::date AND $4::date AND archived_at IS NULL AND kind='rest'", [actor.memberId, actor.familyId, dates[0], dates.at(-1)]);
       const days = dates.map(date => {
         const duration = durations.rows.find(row => row.date === date);
-        return { date, counts: emptyCounts(), rest: rests.rows.find(row => row.date === date) ?? null, durationSeconds: duration?.seconds == null ? null : Number(duration.seconds), durationSessions: duration?.known ?? 0 };
+        const rest = rests.rows.find(row => row.date === date);
+        return { date, counts: emptyCounts(), rest: rest ? { id: rest.id, version: rest.version } : null, durationSeconds: duration?.seconds == null ? null : Number(duration.seconds), durationSessions: duration?.known ?? 0 };
       });
       for (const row of rows) days.find(day => day.date === row.date)!.counts[`${row.kind}_${row.status}`] = row.count;
       await tx.query("COMMIT"); return response({ days, weekStart: start, revision, ...ctx });
