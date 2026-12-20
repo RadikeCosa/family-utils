@@ -126,3 +126,39 @@ test("station editor validates RIR and repetition ranges", async ({ page }) => {
   await page.getByRole("button", { name: "Iniciar estación" }).click();
   await expect(page.locator("p[role=alert]")).toContainText("Rango");
 });
+
+test("optional voice and vibration announce a confirmed side window once", async ({ page }) => {
+  await page.addInitScript(() => {
+    const cues: { speech: string[]; vibration: number[][] } = { speech: [], vibration: [] };
+    Object.assign(window, { testTimerCues: cues });
+    class Utterance {
+      text: string;
+      constructor(text: string) { this.text = text; }
+    }
+    Object.defineProperty(window, "SpeechSynthesisUtterance", { configurable: true, value: Utterance });
+    Object.defineProperty(window, "speechSynthesis", { configurable: true, value: {
+      getVoices: () => [{ lang: "es-AR" }],
+      speak: (utterance: Utterance) => cues.speech.push(utterance.text),
+      cancel: () => {},
+    } });
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value: (pattern: number | number[]) => {
+      cues.vibration.push(Array.isArray(pattern) ? pattern : [pattern]); return true;
+    } });
+  });
+  await page.goto(fixture.server.origin + "/entrenamiento?seccion=temporizador");
+  await page.getByRole("button", { name: "Voz", exact: true }).click();
+  await page.getByRole("button", { name: "Vibración", exact: true }).click();
+  await page.getByRole("button", { name: "Estación", exact: true }).click();
+  await page.getByLabel("Plantilla de estación").selectOption("sides");
+  await page.getByLabel("Ejercicio", { exact: true }).fill("Bird dog");
+  await page.getByLabel("Confirmar repeticiones").check();
+  await page.getByRole("button", { name: "Iniciar estación" }).click();
+  await page.getByRole("button", { name: "Terminé las repeticiones" }).click();
+  const cues = () => page.evaluate(() => (window as unknown as {
+    testTimerCues: { speech: string[]; vibration: number[][] };
+  }).testTimerCues);
+  await expect.poll(async () => (await cues()).speech).toEqual(["Siguiente: Bird dog."]);
+  expect((await cues()).vibration.length).toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Pausar", exact: true }).click();
+  await expect(page.getByText("Próximo ejercicio: Bird dog")).toBeVisible();
+});

@@ -793,3 +793,24 @@ navegación cancelable del navegador. Cierre y recarga usan beforeunload
 cuando el navegador lo permite. App Router carece de beforePopState.
 Sin navegación cancelable, Atrás puede abandonar la página sin confirmación.
 Los cambios internos de sección conservan la sesión.
+
+### Estaciones del temporizador
+
+El editor local permite iniciar una estación con plantillas de bici, tiempo fijo,
+repeticiones, lados e intervalos. Produce grupos del árbol común y no guarda
+configuraciones ni sesiones. Bloque y ejercicio se identifican por separado.
+RIR indica repeticiones en reserva y se expresa como rango de enteros no negativos.
+La intensidad prescrita se muestra como suave, moderada o intensa.
+
+Al confirmar repeticiones, el resto de la ventana se convierte en descanso hasta
+el límite original. En el primer lado se conserva el cambio programado. Se ignoran
+confirmaciones durante pausa, preparación o pasos sin repetición. El registro en
+memoria conserva el instante de confirmación, el tiempo consumido y el restante.
+El tiempo efectivo de fuerza queda desconocido sin confirmación. El descanso de
+ventana pertenece a la estación, separado de transiciones y pausas manuales.
+
+La voz y la vibración son opcionales. La voz prefiere es-AR y luego español
+disponible. Se interrumpe antes de la cuenta final de tres segundos. En pasos
+cortos se usa solo la señal de cambio. Los avisos atrasados se descartan.
+Safari de iOS puede carecer de vibración y limitar la reproducción de audio.
+Las comprobaciones físicas siguen en [el registro de dispositivos](training-timer-device-checks.md).

@@ -35,7 +35,7 @@ export type TimerEvent =
   | { type: "countdown"; timestamp: number; seconds: 3 | 2 | 1 };
 export type TimerSnapshot = {
   status: TimerStatus; position: TimerPosition | null; current: TimelineStep | null;
-  next: TimelineStep | null; remainingMs: number; elapsedMs: number; totalMs: number;
+  next: TimelineStep | null; nextWork: TimelineStep | null; remainingMs: number; elapsedMs: number; totalMs: number;
   round: number; rounds: number;
 };
 export type TimerRun = {
@@ -152,6 +152,7 @@ export function projectTimer(timeline: readonly TimelineStep[], log: TimerRun["l
   const current = original ? effectiveStep(original, log) : null;
   return { status, position: original ? { timelineIndex: index, occurrenceId: original.occurrenceId, elapsedInStepMs: elapsedMs - original.startMs } : null,
     current, next: status === "finished" ? null : timeline[index + 1] ?? null,
+    nextWork: status === "finished" ? null : timeline.slice(index + 1).find(step => step.step.kind === "work") ?? null,
     remainingMs: current ? current.endMs - elapsedMs : 0, elapsedMs, totalMs,
     round: current?.iterationPath[0] ?? (status === "finished" ? Math.max(1, ...timeline.map(step => step.iterationPath[0] ?? 0)) : 0),
     rounds: Math.max(1, ...timeline.map(step => step.iterationPath[0] ?? 0)) };

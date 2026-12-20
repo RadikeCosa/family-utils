@@ -28,6 +28,7 @@ export default function StationEditor({ onStart }: { onStart: (group: TimerGroup
   const [intensity, setIntensity] = useState<Intensity>("moderate");
   const [firstSide, setFirstSide] = useState<"left" | "right">("left");
   const [sideWindow, setSideWindow] = useState(false);
+  const [sideMode, setSideMode] = useState<"none" | "alternating" | "bilateral">("none");
   const [segments, setSegments] = useState(bikeSegments);
   const [error, setError] = useState("");
   const field = (key: keyof typeof fields, label: string, numeric = false) => <label>{label}
@@ -48,9 +49,11 @@ export default function StationEditor({ onStart }: { onStart: (group: TimerGroup
       if (!min && !max) return undefined;
       return { min: number(min), max: number(max) };
     };
+    const reps = range(fields.repsMin, fields.repsMax), rir = range(fields.rirMin, fields.rirMax);
     const details = { blockName: fields.block, exerciseName: fields.exercise, instruction: fields.instruction,
       material: fields.material, load: fields.load,
-      targetRepetitions: range(fields.repsMin, fields.repsMax), effortReserve: range(fields.rirMin, fields.rirMax) };
+      ...(sideMode !== "none" && template !== "sides" && template !== "bike" ? { side: sideMode } : {}),
+      ...(reps ? { targetRepetitions: reps } : {}), ...(rir ? { effortReserve: rir } : {}) };
     const base = { id: "station", name: fields.name, details, intensity };
     if (template === "bike") {
       if (!segments.length) throw new Error("Agregá al menos un tramo.");
@@ -87,6 +90,11 @@ export default function StationEditor({ onStart }: { onStart: (group: TimerGroup
       {field("rirMin", "RIR mínimo", true)}{field("rirMax", "RIR máximo", true)}
       {template !== "bike" && selectIntensity(intensity, setIntensity, "Intensidad")}
       {["timed", "window", "sides"].includes(template) && field("seconds", "Duración total (segundos)", true)}
+      {(template === "timed" || template === "window") &&
+        <label>Modalidad de lados<select value={sideMode} onChange={event => setSideMode(event.target.value as typeof sideMode)}>
+          <option value="none">Sin indicación</option><option value="alternating">Alternancia libre</option>
+          <option value="bilateral">Bilateral</option>
+        </select></label>}
       {template === "sides" && <>
         {field("change", "Cambio de lado (segundos)", true)}
         <label>Lado inicial<select value={firstSide} onChange={event => setFirstSide(event.target.value as "left" | "right")}>

@@ -50,7 +50,8 @@ export default function SimpleTimer({ visible, onActiveChange }: {
 }) {
   const [fields, setFields] = useState(initial);
   const [editor, setEditor] = useState(false);
-  const { snapshot, start, startNodes, confirm, pause, resume, reset, muted, toggleMute, testSound, audioUnavailable } = useSimpleTimer(visible);
+  const { snapshot, start, startNodes, confirm, pause, resume, reset, muted, toggleMute, testSound, audioUnavailable,
+    voice, vibration, cueSupport, toggleVoice, toggleVibration } = useSimpleTimer(visible);
   const config = configFrom(fields), errors = validateTimerConfig(config);
   const active = snapshot.status === "running" || snapshot.status === "paused";
   useEffect(() => { onActiveChange(active); }, [active, onActiveChange]);
@@ -108,8 +109,12 @@ export default function SimpleTimer({ visible, onActiveChange }: {
           {details?.effortReserve && <p>RIR: {details.effortReserve.min}–{details.effortReserve.max}</p>}
         </>;
       })()}
-      <p>{snapshot.next ? "Después: " + (snapshot.next.step.details?.exerciseName ? snapshot.next.step.name + " · " : "") + labels[snapshot.next.step.kind] +
+      <p>{snapshot.next ? "Después: " + (snapshot.next.step.details?.exerciseName ? snapshot.next.step.details.exerciseName + " · " : "") + labels[snapshot.next.step.kind] +
         ((snapshot.next.iterationPath[0] ?? 0) > snapshot.round && snapshot.round > 0 ? " · Ronda " + snapshot.next.iterationPath[0] : "") : "Sin pasos siguientes"}</p>
+      {(phase === "rest" || phase === "transition") && snapshot.nextWork && <>
+        <p>Próximo ejercicio: {snapshot.nextWork.step.details?.exerciseName || snapshot.nextWork.step.name}</p>
+        {snapshot.nextWork.step.details?.material && <p>Material siguiente: {snapshot.nextWork.step.details.material}</p>}
+      </>}
       <div className={styles.controls}>
         {snapshot.status === "running" && snapshot.current?.step.completion === "repetitions" &&
           <button type="button" onClick={confirm}>Terminé las repeticiones</button>}
@@ -123,7 +128,10 @@ export default function SimpleTimer({ visible, onActiveChange }: {
     <div className={styles.audioControls}>
       <button type="button" onClick={testSound}>Probar sonido</button>
       <button type="button" onClick={toggleMute} aria-pressed={muted}>{muted ? "Activar sonido" : "Silenciar"}</button>
+      <button type="button" onClick={toggleVoice} disabled={!cueSupport.voice} aria-pressed={voice}>Voz</button>
+      <button type="button" onClick={toggleVibration} disabled={!cueSupport.vibration} aria-pressed={vibration}>Vibración</button>
     </div>
+    {(voice || vibration) && <p className={styles.help}>Los avisos dependen del dispositivo y sus permisos.</p>}
     {audioUnavailable && <p className={styles.help} role="status">El sonido no está disponible. El temporizador sigue funcionando.</p>}
   </section>;
 }

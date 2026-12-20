@@ -1,11 +1,17 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   compileTimeline, confirmWindow, createTimer, DEFAULT_TIMER_CONFIG, pauseTimer, resetTimer, resumeTimer, sampleTimer,
   simpleSequence, startTimer, timerSnapshot, type TimerConfig, type TimerEvent, type TimerNode,
 } from "@/lib/training/simple-timer";
+import { primaryCue, TimerCues } from "@/lib/training/timer-cues";
 import { TimerAudio } from "@/lib/training/timer-audio";
 import { useTimerWakeLock } from "./useTimerWakeLock";
+
+const subscribeSupport = () => () => {};
+const noSupport = () => false;
+const supportsVoice = () => typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+const supportsVibration = () => typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
 
 const now = () => ({ monotonic: performance.now(), wall: Date.now(), visible: document.visibilityState === "visible" });
 
@@ -13,12 +19,25 @@ export function useSimpleTimer(visible: boolean) {
   const [run] = useState(() => createTimer(compileTimeline(simpleSequence(DEFAULT_TIMER_CONFIG))));
   const [snapshot, setSnapshot] = useState(() => timerSnapshot(run));
   const audio = useRef<TimerAudio | null>(null);
+  const cues = useRef<TimerCues | null>(null);
+  const getCues = useCallback(() => cues.current ??= new TimerCues(), []);
+  const [voice, setVoice] = useState(false), [vibration, setVibration] = useState(false);
+  const cueSupport = {
+    voice: useSyncExternalStore(subscribeSupport, supportsVoice, noSupport),
+    vibration: useSyncExternalStore(subscribeSupport, supportsVibration, noSupport),
+  };
   const mutedRef = useRef(false);
   const [muted, setMuted] = useState(false), [audioUnavailable, setAudioUnavailable] = useState(false);
   const publish = useCallback((events: TimerEvent[]) => {
-    setSnapshot(timerSnapshot(run));
-    if (mutedRef.current || document.visibilityState !== "visible") return;
-    for (const event of events) if (audio.current && !audio.current.play(event)) setAudioUnavailable(true);
+    const current = timerSnapshot(run);
+    setSnapshot(current);
+    if (document.visibilityState !== "visible" || run.status === "paused" || run.status === "idle") {
+      cues.current?.stop(); return;
+    }
+    const event = primaryCue(events);
+    const spoken = cues.current?.handle(event ? [event] : [], run.timeline, current.remainingMs, !mutedRef.current);
+    if (!event || mutedRef.current || spoken) return;
+    if (audio.current && !audio.current.play(event)) setAudioUnavailable(true);
   }, [run]);
   const unlock = useCallback(async () => {
     const service = audio.current ??= new TimerAudio();
@@ -32,7 +51,8 @@ export function useSimpleTimer(visible: boolean) {
     const events = startTimer(run, now());
     if (!mutedRef.current) void unlock().then(service => {
       if (service && !mutedRef.current && run.status === "running" && run.elapsedMs < 200)
-        for (const event of events) service.play(event);
+        { const event = primaryCue(events);
+          if (event && !cues.current?.handle([event], run.timeline, timerSnapshot(run).remainingMs, true)) service.play(event); }
     });
     setSnapshot(timerSnapshot(run));
   }, [run, unlock]);
@@ -41,17 +61,33 @@ export function useSimpleTimer(visible: boolean) {
     const id = timerSnapshot(run).position?.occurrenceId;
     if (id) publish(confirmWindow(run, id, now()));
   }, [run, publish]);
-  const pause = useCallback(() => { const events = pauseTimer(run, now()); audio.current?.stop(); publish(events); }, [run, publish]);
+  const pause = useCallback(() => { const events = pauseTimer(run, now()); audio.current?.stop(); cues.current?.stop(); publish(events); }, [run, publish]);
   const resume = useCallback(() => {
     if (!mutedRef.current) void unlock();
     resumeTimer(run, now()); setSnapshot(timerSnapshot(run));
   }, [run, unlock]);
-  const reset = useCallback(() => { audio.current?.stop(); publish(resetTimer(run, now())); }, [run, publish]);
+  const reset = useCallback(() => { audio.current?.stop(); cues.current?.stop(); publish(resetTimer(run, now())); }, [run, publish]);
   const toggleMute = useCallback(() => {
     mutedRef.current = !mutedRef.current; setMuted(mutedRef.current);
-    if (mutedRef.current) audio.current?.stop();
+    if (mutedRef.current) { audio.current?.stop(); cues.current?.stopVoice(); }
     else void unlock();
   }, [unlock]);
+  const toggleVoice = useCallback(() => {
+    const service = getCues();
+    service.voice = !service.voice;
+    if (service.voice) service.prepareVoice(); else service.stopVoice();
+    setVoice(service.voice);
+  }, [getCues]);
+  const toggleVibration = useCallback(() => {
+    const service = getCues();
+    service.vibration = !service.vibration;
+    if (!service.vibration && service.vibrationSupported) { try { navigator.vibrate(0); } catch { /* unsupported */ } }
+    setVibration(service.vibration);
+  }, [getCues]);
+  useEffect(() => {
+    const service = getCues();
+    return () => service.stop();
+  }, [getCues]);
   const testSound = useCallback(() => {
     void unlock().then(service => {
       if (service) service.play({ type: "phaseChanged", timestamp: Date.now(), from: null, to: run.timeline[0] });
@@ -110,5 +146,6 @@ export function useSimpleTimer(visible: boolean) {
     };
   }, [run]);
   useTimerWakeLock(visible && snapshot.status === "running");
-  return { snapshot, start, startNodes, confirm, pause, resume, reset, muted, toggleMute, testSound, audioUnavailable };
+  return { snapshot, start, startNodes, confirm, pause, resume, reset, muted, toggleMute, testSound, audioUnavailable,
+    voice, vibration, cueSupport, toggleVoice, toggleVibration };
 }
