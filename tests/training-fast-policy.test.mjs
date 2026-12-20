@@ -5,52 +5,84 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { catalog as liveCatalog, trainingFastScope, trainingCatalogAllowed, parseChangedEntries } from "../scripts/verification-impact.mjs";
-import { runStage, fastResultsPassed } from "../scripts/run-training-fast.mjs";
+import { runStage, fastResultsPassed, fastDurationPassed } from "../scripts/run-training-fast.mjs";
 import { assessMainEvidence } from "../scripts/check-main-ci-evidence.mjs";
 
 const policy = JSON.parse(await readFile(new URL("../scripts/training-fast-policy.json", import.meta.url), "utf8"));
-// Keep the simulated pre-PR-2 catalogue stable when these mechanism tests run after PR 2.
+// Reconstruct the catalogue before the stopwatch so the test also runs after its delivery.
 const catalog = structuredClone(liveCatalog);
 const training = catalog.domains.entrenamiento;
-training.nodeTests = training.nodeTests.filter(file => !policy.catalogDelta.nodeAdd.includes(file));
-for (const suite of training.browser) suite.files = suite.files.filter(file => !policy.catalogDelta.browserAdd.includes(file));
-let diary = training.browser.find(suite => suite.kind === "training-diary");
-if (!diary) { diary = { kind: "training-diary", files: [] }; training.browser.push(diary); }
-for (const file of policy.catalogDelta.browserRemove.filter(file => !file.includes("block-timer"))) if (!diary.files.includes(file)) diary.files.push(file);
-if (!training.browser.some(suite => suite.kind === "block-timer")) training.browser.push({ kind: "block-timer", files: ["tests/e2e/training-block-timer.spec.ts"] });
-const expectedChanges = Object.entries(policy.operations).map(([path, statuses]) => ({ path, status: statuses[0] }));
+const stopwatchTest = "src/lib/training/stopwatch.test.ts";
+const stopwatchBrowser = "tests/e2e/training-stopwatch.spec.ts";
+training.nodeTests = training.nodeTests.filter(file => file !== stopwatchTest);
+for (const suite of training.browser) suite.files = suite.files.filter(file => file !== stopwatchBrowser);
+
+const expectedOperations = {
+  "src/app/entrenamiento/DiaryApp.tsx": ["M"],
+  "src/app/entrenamiento/Stopwatch.tsx": ["A", "M"],
+  "src/app/entrenamiento/stopwatch.module.css": ["A", "M"],
+  "src/app/entrenamiento/useStopwatchWakeLock.ts": ["A", "M"],
+  "src/lib/training/stopwatch.ts": ["A", "M"],
+  "src/lib/training/stopwatch-storage.ts": ["A", "M"],
+  [stopwatchTest]: ["A", "M"],
+  [stopwatchBrowser]: ["A", "M"],
+  "scripts/verification-catalog.json": ["M"],
+  "sources/training-diary.md": ["M"],
+};
+const expectedChanges = Object.entries(expectedOperations).map(([path, statuses]) => ({ path, status: statuses[0] }));
 const candidate = structuredClone(catalog);
-candidate.domains.entrenamiento.nodeTests.push(...policy.catalogDelta.nodeAdd);
-for (const suite of candidate.domains.entrenamiento.browser) {
-  if (suite.kind === "training-diary") suite.files.push(...policy.catalogDelta.browserAdd);
-  suite.files = suite.files.filter(file => !policy.catalogDelta.browserRemove.includes(file));
-}
-candidate.domains.entrenamiento.browser = candidate.domains.entrenamiento.browser.filter(suite => suite.files.length);
+candidate.domains.entrenamiento.nodeTests.push(stopwatchTest);
+candidate.domains.entrenamiento.browser.find(suite => suite.kind === "training-diary").files.push(stopwatchBrowser);
 const context = { policy, previousCatalog: catalog, currentCatalog: candidate };
 
-test("the complete predicted PR 2 manifest qualifies using only the base policy", () => {
-  assert.ok(expectedChanges.length > 150);
-  assert.equal(expectedChanges.filter(item => item.path.endsWith(".png")).length, 124);
+test("the independently specified stopwatch manifest qualifies using only the exact base policy", () => {
+  assert.deepEqual(policy.operations, expectedOperations);
+  assert.deepEqual(policy.catalogDelta, { nodeAdd: [stopwatchTest], browserAdd: [stopwatchBrowser], browserRemove: [] });
+  assert.deepEqual(policy.candidateTests, ["src/lib/training/activity-month.test.ts", "src/lib/training/month-reader.test.ts", stopwatchTest]);
+  assert.deepEqual(policy.candidateBrowser, ["tests/e2e/training-readonly.spec.ts", stopwatchBrowser]);
   assert.equal(trainingFastScope(expectedChanges, context).eligible, true);
   assert.equal(trainingFastScope(expectedChanges, { ...context, policy: null }).eligible, false);
+  for (const [path, statuses] of Object.entries(expectedOperations)) {
+    for (const status of statuses) assert.equal(trainingFastScope([{ path, status }], { ...context, currentCatalog: catalog }).eligible, true, `${status} ${path}`);
+  }
 });
-test("exact operations include deleted files and both sides of a rename", () => {
-  const permitted = parseChangedEntries("D\0src/app/entrenamiento/TimerModes.tsx\0R100\0src/app/entrenamiento/ActivityDashboard.tsx\0src/app/entrenamiento/ActivityMonth.tsx\0");
-  assert.equal(trainingFastScope(permitted, { ...context, currentCatalog: catalog }).eligible, true);
+test("unlisted files and operations reject the entire stopwatch change", () => {
+  const forbidden = [
+    "src/app/api/training/entries/route.ts", "src/lib/access/policy.ts", "src/lib/auth/context.ts",
+    "sources/champions/permisos-check.sql", "drizzle/0081_stopwatch.sql", "src/db/schema.ts",
+    ".github/workflows/ci.yml", "playwright.training-fast.config.ts", "scripts/training-fast-policy.json",
+    "src/app/entrenamiento/page.tsx", "src/app/entrenamiento/ActivityMonth.tsx",
+    "src/app/entrenamiento/TrainingConstruction.tsx", "tests/training-diary-fixture.mjs",
+    "src/app/entrenamiento/Other.tsx", "unmapped.ts",
+  ];
+  for (const path of forbidden) {
+    for (const status of ["A", "M", "D"]) {
+      assert.equal(trainingFastScope([...expectedChanges, { path, status }], context).eligible, false, `${status} ${path}`);
+    }
+  }
+  for (const path of Object.keys(expectedOperations)) {
+    assert.equal(trainingFastScope([...expectedChanges, { path, status: "D" }], context).eligible, false, `D ${path}`);
+  }
   for (const changes of [
-    [{ path: "src/app/entrenamiento/TimerModes.tsx", status: "M" }],
-    [{ path: "src/app/entrenamiento/page.tsx", status: "M" }],
-    [{ path: "tests/training-diary-fixture.mjs", status: "M" }],
-    [{ path: "scripts/training-fast-policy.json", status: "M" }],
-    [{ path: "unmapped.ts", status: "A" }],
-    [{ path: "src/app/entrenamiento/ActivityMonth.tsx", oldPath: "src/components/Shared.tsx", status: "R100" }],
-    [{ path: "src/components/Shared.tsx", oldPath: "src/app/entrenamiento/ActivityDashboard.tsx", status: "R100" }],
+    [{ path: "src/app/entrenamiento/Stopwatch.tsx", oldPath: "src/components/Shared.tsx", status: "R100" }],
+    [{ path: "src/components/Shared.tsx", oldPath: "src/app/entrenamiento/Stopwatch.tsx", status: "R100" }],
+    [{ path: "src/lib/training/stopwatch.ts", oldPath: "src/lib/training/stopwatch-storage.ts", status: "R100" }],
   ]) assert.equal(trainingFastScope(changes, { ...context, currentCatalog: catalog }).eligible, false);
+});
+test("explicitly authorized deletions and both sides of a rename are still supported by the mechanism", () => {
+  const syntheticPolicy = { ...policy, operations: { "retired.ts": ["D"], "old.ts": ["D"], "new.ts": ["A"] } };
+  const permitted = parseChangedEntries("D\0retired.ts\0R100\0old.ts\0new.ts\0");
+  assert.equal(trainingFastScope(permitted, { ...context, policy: syntheticPolicy, currentCatalog: catalog }).eligible, true);
+  for (const diff of ["D\0unknown.ts\0", "R100\0unknown.ts\0new.ts\0", "R100\0old.ts\0unknown.ts\0"]) {
+    assert.equal(trainingFastScope(parseChangedEntries(diff), { ...context, policy: syntheticPolicy, currentCatalog: catalog }).eligible, false);
+  }
   assert.throws(() => parseChangedEntries("R100\0missing-destination\0"));
 });
 test("catalogue exception compares the entire structure and permits only matching additions/deletions", () => {
   assert.equal(trainingCatalogAllowed(catalog, candidate, policy, expectedChanges), true);
   assert.equal(trainingCatalogAllowed(catalog, candidate, policy, []), false);
+  assert.equal(trainingCatalogAllowed(catalog, candidate, policy, expectedChanges.filter(change => change.path !== stopwatchTest)), false);
+  assert.equal(trainingCatalogAllowed(catalog, candidate, policy, expectedChanges.filter(change => change.path !== stopwatchBrowser)), false);
   const mutations = [
     value => value.domains.tasks.nodeTests.pop(),
     value => value.sharedPrefixes.push("unsafe/"),
@@ -64,6 +96,14 @@ test("catalogue exception compares the entire structure and permits only matchin
     const changed = structuredClone(candidate); mutate(changed);
     assert.equal(trainingFastScope(expectedChanges, { ...context, currentCatalog: changed }).eligible, false);
   }
+});
+test("a declared catalogue deletion removes only the matching suite when its last file is deleted", () => {
+  const previous = structuredClone(catalog);
+  const retired = "tests/e2e/training-block-timer.spec.ts";
+  previous.domains.entrenamiento.browser.push({ kind: "block-timer", files: [retired] });
+  const deletionPolicy = { ...policy, catalogDelta: { nodeAdd: [], browserAdd: [], browserRemove: [retired] } };
+  assert.equal(trainingCatalogAllowed(previous, catalog, deletionPolicy, [{ path: retired, status: "D" }]), true);
+  assert.equal(trainingCatalogAllowed(previous, catalog, deletionPolicy, []), false);
 });
 test("a UI push after a failed/pending/cancelled main push cannot qualify", () => {
   const base = "a".repeat(40), changes = [{ status: "M", path: "src/app/entrenamiento/DiaryApp.tsx" }];
@@ -89,11 +129,21 @@ test("the complete range retains changes from earlier commits, not just the last
     await mkdir(path.join(dir, "src/lib/auth"), { recursive: true });
     await writeFile(path.join(dir, "src/lib/auth/context.ts"), "export {};\n"); git("add", "src/lib/auth/context.ts"); git("commit", "-qm", "unverified auth change");
     await mkdir(path.join(dir, "src/app/entrenamiento"), { recursive: true });
-    await writeFile(path.join(dir, "src/app/entrenamiento/ActivityMonth.tsx"), "export {};\n"); git("add", "src/app/entrenamiento/ActivityMonth.tsx"); git("commit", "-qm", "UI");
+    await writeFile(path.join(dir, "src/app/entrenamiento/Stopwatch.tsx"), "export {};\n"); git("add", "src/app/entrenamiento/Stopwatch.tsx"); git("commit", "-qm", "UI");
     const changes = parseChangedEntries(git("diff", "--name-status", "-z", base, "HEAD"));
     assert.equal(changes.length, 2);
     assert.equal(trainingFastScope(changes, { ...context, currentCatalog: catalog }).eligible, false);
   } finally { await rm(dir, { recursive: true, force: true }); }
+});
+test("the preparatory budget is inclusive and the functional budget is strictly below 120 seconds", () => {
+  assert.equal(fastDurationPassed(80000, true), true);
+  assert.equal(fastDurationPassed(80001, true), false);
+  assert.equal(fastDurationPassed(119999, false), true);
+  assert.equal(fastDurationPassed(120000, false), false);
+  for (const invalid of [-1, NaN, Infinity, undefined, "1000"]) {
+    assert.equal(fastDurationPassed(invalid, false), false);
+    assert.equal(fastDurationPassed(invalid, true), false);
+  }
 });
 test("failure, omitted stages, skipped TAP cases and deadline block without another suite", async () => {
   assert.equal(fastResultsPassed([{ status: "passed" }], 4), false);

@@ -53,10 +53,17 @@ docker compose --profile verification stop postgres-test
 El mecanismo se entrega primero en un PR sin cambios funcionales, con los controles
 completos vigentes y un paquete preparatorio de **hasta 80 s**. Solo después de su
 aprobación se inicia el PR funcional. La medición preparatoria no acredita el tiempo
-del PR funcional: este debe aprobar su paquete definitivo en **hasta 120 s**.
+del PR funcional: este debe aprobar su paquete definitivo en **menos de 120 s**.
+Los 80 s corresponden al paquete preparatorio medido dentro del job `check`, que
+también ejecuta la suite completa. Se informa aparte la duración total de ese job.
 
-`scripts/training-fast-policy.json` enumera rutas y operaciones exactas, incluidas
-altas futuras y las 124 bajas de snapshots. No habilita directorios completos.
+`scripts/training-fast-policy.json` enumera rutas y operaciones exactas. La política
+de la etapa del Cronómetro reemplaza la lista del reinicio ya publicado: permite
+solo la modificación de `DiaryApp.tsx`, el catálogo y el contrato del Diario, y las
+altas/modificaciones de los componentes, estilos, lógica y pruebas allí enumerados
+para Cronómetro. No autoriza otros archivos ni borrados o renombrados en esta etapa.
+El selector mantiene su cobertura de esas operaciones para políticas que las
+autoricen explícitamente. No habilita directorios completos.
 La política se lee desde la base de comparación; el candidato no puede ampliarla.
 Se inspeccionan borrados y ambos lados de renombrados sobre el rango completo.
 Los cambios al propio mecanismo fuerzan completa.
@@ -84,7 +91,18 @@ sus tiempos figuran por separado en los pasos de CI y la preparación en el JSON
 No se promete un despliegue total de dos minutos. El preparatorio exige 80 s,
 reservando 40 s para los casos del PR funcional.
 
-El fixture nuevo reutiliza `tests/training-diary-fixture.mjs` sin modificarlo.
+El paquete funcional conserva las pruebas de reglas del mes, lectura del mes y
+recorrido de consulta existentes. El Cronómetro añade pruebas de lógica pura y
+almacenamiento con reloj inyectable y un recorrido de navegador en Chromium móvil,
+Chromium escritorio y WebKit. Los tres proyectos del Cronómetro cuentan dentro de
+los 120 s. El proyecto WebKit rápido selecciona únicamente `training-stopwatch.spec.ts`;
+el paquete preparatorio sigue ejecutando su recorrido real del Diario en los dos
+proyectos Chromium. Las nuevas pruebas funcionales se crearán en el segundo PR
+y no forman parte de la medición preparatoria. El inventario completo las ejecutará
+mediante `playwright.training-diary.config.ts` a partir de su alta en el catálogo.
+WebKit automatizado no sustituye la validación manual en un iPhone físico.
+
+El fixture reutiliza `tests/training-diary-fixture.mjs` sin modificarlo.
 PostgreSQL es local, aislado y ficticio; servidor y autenticación son reales.
 El esquema se prepara fuera del cronómetro; perfiles, sesiones y datos se crean
 dentro. No se reutiliza un servidor previamente arrancado.
@@ -116,7 +134,9 @@ time npx playwright test --config playwright.training-diary.config.ts tests/e2e/
 Ejecutar todos los proyectos de esa configuración sin filtros ni omisiones.
 Registrar SHA, duración y resultado como evidencia focalizada adicional, fuera de
 los 120 s. No iniciar el PR funcional hasta la aprobación explícita del resultado
-del PR preparatorio. Cada publicación/merge que despliegue exige autorización.
+del PR preparatorio. Para Cronómetro se conserva esta aceptación adicional del
+Diario sobre el SHA candidato y su tiempo separado. Cada publicación/merge que
+despliegue exige autorización.
 
 El catálogo único está en `scripts/verification-catalog.json`. Cada dominio
 enumera rutas, suites de reglas e integración, handlers y recorridos de navegador.
