@@ -72,9 +72,9 @@ test("registro diario de descanso y reemplazo confirmado", async ({ page, contex
   const db = await diaryDatabase();
   let server: Awaited<ReturnType<typeof diaryServer>> | undefined;
   try {
+    await db.pool.query("SELECT public.training_diary_transition()");
     server = await diaryServer(db.url, true, true, true);
     const profile = await diaryProfile(server, "Integrante ficticio", db.pool);
-    await db.pool.query("SELECT public.training_diary_transition()");
     await context.addCookies(profile.cookie.split("; ").map((item: string) => {
       const [name, ...value] = item.split("=");
       return { name, value: value.join("="), url: server!.origin };
@@ -89,7 +89,7 @@ test("registro diario de descanso y reemplazo confirmado", async ({ page, contex
     await page.getByRole("button", { name: "Guardar actividad" }).click();
     await page.getByRole("button", { name: "Confirmar reemplazo" }).click();
     await expect(page.getByRole("heading", { name: "Caminar", exact: true })).toBeVisible();
-    await expect(page.locator('button[data-date][aria-pressed="true"]')).toContainText("45m");
+    await expect(page.locator('button[data-date][aria-pressed="true"]')).toHaveAttribute("aria-label", /Tiempo acumulado 45 min/);
     await expect(page.getByRole("button", { name: "Anotar descanso", exact: true })).toBeDisabled();
   } finally { await server?.close(); await db.close(); }
 });
