@@ -58,3 +58,27 @@ test('expired windows are unknown and stale clicks cannot confirm the next side'
   assert.equal(run.log.filter(e => e.type === 'windowEnded' && !e.confirmed).length, 2);
   assert.equal(run.log.filter(e => e.type === 'stepCompleted' && e.step.step.kind === 'work').length, 0);
 });
+
+test("confirmation while manually paused is ignored until resume", () => {
+  const run = sides(), id = timerSnapshot(run).position!.occurrenceId;
+  pauseTimer(run, clock(10000));
+  const before = JSON.stringify(run);
+  assert.deepEqual(confirmWindow(run, id, clock(70000)), []);
+  assert.equal(JSON.stringify(run), before);
+  resumeTimer(run, clock(70000));
+  assert.equal(confirmWindow(run, id, clock(71000))[0].type, "windowFinished");
+  assert.equal(timerSnapshot(run).remainingMs, 29000);
+});
+
+test("preparation, rest, transition and timed work ignore confirmation", () => {
+  const run = createTimer(compileTimeline((["preparation", "rest", "transition", "work"] as const)
+    .map(kind => ({ type: "step" as const, id: kind, name: kind, kind, durationMs: 5000 }))));
+  startTimer(run, clock(0));
+  for (const [index, kind] of ["preparation", "rest", "transition", "work"].entries()) {
+    sampleTimer(run, clock(index * 5000));
+    const snapshot = timerSnapshot(run);
+    assert.equal(snapshot.current?.step.kind, kind);
+    assert.deepEqual(confirmWindow(run, snapshot.position!.occurrenceId, clock(index * 5000)), []);
+  }
+  assert.equal(run.log.some(event => event.type === "windowFinished"), false);
+});

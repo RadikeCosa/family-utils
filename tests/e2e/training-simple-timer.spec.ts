@@ -162,3 +162,50 @@ test("optional voice and vibration announce a confirmed side window once", async
   await page.getByRole("button", { name: "Pausar", exact: true }).click();
   await expect(page.getByText("Próximo ejercicio: Bird dog")).toBeVisible();
 });
+
+for (const [template, label] of [
+  ["bike", "Tramos de bici"], ["timed", "Duración total (segundos)"],
+  ["window", "Duración total (segundos)"], ["sides", "Cambio de lado (segundos)"],
+  ["intervals", "Ciclos"],
+] as const) {
+  test(`station template ${template} starts`, async ({ page }) => {
+    await page.goto(fixture.server.origin + "/entrenamiento?seccion=temporizador");
+    await page.getByRole("button", { name: "Estación", exact: true }).click();
+    await page.getByLabel("Plantilla de estación").selectOption(template);
+    if (template === "bike") await expect(page.getByText(label, { exact: true })).toBeVisible();
+    else await expect(page.getByLabel(label, { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Iniciar estación" }).click();
+    await expect(page.getByText("TRABAJO", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Terminé las repeticiones" }))
+      .toHaveCount(template === "window" ? 1 : 0);
+    await expect(page.getByRole("timer")).toHaveAttribute("aria-live", "off");
+  });
+}
+
+test("unsupported voice and vibration remain disabled without blocking the timer", async ({ page }) => {
+  await page.addInitScript(() => {
+    for (const key of ["speechSynthesis", "SpeechSynthesisUtterance"]) {
+      let target: object | null = window;
+      while (target) {
+        if (Object.prototype.hasOwnProperty.call(target, key)) Reflect.deleteProperty(target, key);
+        target = Object.getPrototypeOf(target);
+      }
+    }
+    Object.defineProperty(navigator, "vibrate", { configurable: true, value: undefined });
+  });
+  await page.goto(fixture.server.origin + "/entrenamiento?seccion=temporizador");
+  await expect(page.getByRole("button", { name: "Voz", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Vibración", exact: true })).toBeDisabled();
+  await page.getByLabel("Preparación (segundos)").fill("0");
+  await page.getByRole("button", { name: "Iniciar", exact: true }).click();
+  await expect(page.getByText("TRABAJO", { exact: true })).toBeVisible();
+});
+
+test("axe checks the station editor and running window", async ({ page }) => {
+  await page.goto(fixture.server.origin + "/entrenamiento?seccion=temporizador");
+  await page.getByRole("button", { name: "Estación", exact: true }).click();
+  await page.getByLabel("Plantilla de estación").selectOption("window");
+  expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
+  await page.getByRole("button", { name: "Iniciar estación" }).click();
+  expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
+});
