@@ -221,11 +221,12 @@ test("agenda: all events, independent drafts, templates and mobile accessibility
   await expect(page.getByLabel("Escribí un comentario")).toHaveValue("Mi borrador del primer partido");
   await page.getByText("Administrar", { exact: true }).click();
   await page.getByText("Agenda · cargas y resultados", { exact: true }).click();
+  await page.getByText("Ayuda de formato", { exact: true }).first().click();
   await page
     .getByRole("button", { name: "Ver ejemplo", exact: true })
     .first()
     .click();
-  await expect(page.getByText("Formato de referencia")).toBeVisible();
+  await expect(page.locator("pre").first()).toBeVisible();
   const template = await api.get("/api/sports/templates");
   expect(template.status()).toBe(200);
   await pool.query(

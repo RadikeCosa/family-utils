@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { UfcCardChanges } from "@/lib/sports/import-rules";
 import ImportFileInput from "./ImportFileInput";
@@ -23,12 +23,16 @@ export default function CuratedImporter({
   kind?: "agenda" | "results"; sport?: "river" | "ufc"; selectedId?: string;
 }) {
   const router = useRouter();
+  const [example, setExample] = useState("");
   const [updateSelected, setUpdateSelected] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [preview, setPreview] = useState<Record<string, unknown> | null>(null);
+  useEffect(() => {
+    setPreview(null);
+  }, [selectedId]);
   async function submit(mode: "preview" | "import", content = text) {
     setBusy(true);
     setError("");
@@ -82,6 +86,16 @@ export default function CuratedImporter({
       <div className={styles.actions}>
         <a href={kind === "results" ? `/api/sports/templates?kind=results&event=${selectedId ?? ""}` : `/api/sports/templates?kind=${sport === "river" ? "river-match" : "ufc-card"}${updateSelected && selectedId ? "&event=" + selectedId : ""}`} download>Descargar plantilla</a>
       </div>
+      <details><summary>Ayuda de formato</summary>
+        <button type="button" onClick={async () => {
+          try {
+            const r = await fetch(`/api/sports/templates?kind=${kind === "results" ? "results" : sport === "river" ? "river-match" : "ufc-card"}&example=true`);
+            if (!r.ok) throw new Error("No se pudo cargar el ejemplo.");
+            setExample(JSON.stringify(await r.json(), null, 2));
+          } catch { setError("No se pudo cargar el ejemplo."); }
+        }}>Ver ejemplo</button>
+        {example && <pre tabIndex={0} className={styles.example}>{example}</pre>}
+      </details>
       <ImportFileInput text={text} disabled={busy} onChange={value => { setText(value); setPreview(null); setError(""); }} onReview={value => void submit("preview", value)} />
       <div className={styles.actions}>
         <button
