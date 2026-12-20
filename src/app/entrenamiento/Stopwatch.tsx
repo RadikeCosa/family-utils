@@ -19,6 +19,7 @@ function StopwatchSession({ scope }: { scope: string }) {
   const [announcement, setAnnouncement] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   const resetButton = useRef<HTMLButtonElement>(null);
+  const startButton = useRef<HTMLButtonElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   const wakeStatus = useStopwatchWakeLock(ready && state.status === "running", wake);
 
@@ -106,7 +107,7 @@ function StopwatchSession({ scope }: { scope: string }) {
     <div className={styles.time} aria-live="off">{formatStopwatch(elapsed)}</div>
     <p>Vuelta actual <strong className={styles.numeric}>{formatStopwatch(Math.max(0, elapsed - state.lapStartElapsedMs))}</strong></p>
     <div className={styles.controls}>
-      {state.status === "idle" && <button disabled={!ready} onClick={() => act("start")}>Iniciar</button>}
+      {state.status === "idle" && <button ref={startButton} disabled={!ready} onClick={() => act("start")}>Iniciar</button>}
       {state.status === "running" && <>
         <button className={styles.secondary} disabled={state.laps.length >= MAX_LAPS || elapsed >= MAX_STOPWATCH_MS} onClick={() => act("lap")}>Vuelta</button>
         <button className={styles.pause} onClick={() => act("pause")}>Pausar</button>
@@ -139,7 +140,7 @@ function StopwatchSession({ scope }: { scope: string }) {
       <h3 id="reset-title">¿Reiniciar cronómetro?</h3>
       <p>Se borrarán el tiempo y las vueltas de esta sesión.</p>
       <button className={styles.secondary} ref={cancelButton} onClick={closeDialog}>Cancelar</button>
-      <button onClick={() => { act("reset"); closeDialog(); }}>Reiniciar</button>
+      <button onClick={() => { dialog.current?.close(); act("reset"); requestAnimationFrame(() => startButton.current?.focus()); }}>Reiniciar</button>
     </dialog>
   </section>;
 }

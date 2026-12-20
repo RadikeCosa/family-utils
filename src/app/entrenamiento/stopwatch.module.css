@@ -6,6 +6,7 @@
   text-align: center;
 }
 .panel h2 { margin: 0 0 12px; }
+.panel h2, .panel h3 { color: #f5f8f5; }
 .status { color: #a8e6b0; font-weight: 700; }
 .time {
   font-family: Manrope, sans-serif;
@@ -19,7 +20,7 @@
 .numeric, .laps { font-variant-numeric: tabular-nums; }
 .controls, .preference { display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; }
 .panel.panel button {
-  min-height: 56px;
+  min-height: 56px !important;
   background: #a8e6b0;
   color: #142b23;
   border: 2px solid #a8e6b0;
@@ -30,7 +31,7 @@
 .panel.panel button.secondary { background: transparent; color: #f5f8f5; border-color: #f5f8f5; }
 .panel.panel button.pause { background: #ffd27a; border-color: #ffd27a; color: #142b23; }
 .panel :is(button, input):focus-visible { outline: 3px solid #ffd27a; outline-offset: 3px; }
-.panel .preference { margin-top: 24px; min-height: 44px; flex-direction: row; }
+.panel.panel .preference { color: #f5f8f5; margin-top: 24px; min-height: 44px; flex-direction: row; }
 .preference input { width: 22px; min-height: 22px; accent-color: #a8e6b0; }
 .hint { font-size: .85rem; color: #f5f8f5; }
 .laps { margin: 24px auto 0; max-width: 600px; text-align: left; }
