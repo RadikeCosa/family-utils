@@ -8,7 +8,7 @@ import { entryTitle, statusLabel, type DiaryContent } from "@/lib/training/diary
 import { formatActivityDuration } from "@/lib/training/timing";
 import styles from "./activity-month.module.css";
 
-export default function ActivityDayDetails({ date, month, detailId, refresh, onOpen, onClose, onDetailDate, onUnavailable }: { date: string; month: string; detailId: string | null; refresh: number; onOpen: (id: string) => void; onClose: () => void; onDetailDate: (date: string) => void; onUnavailable: () => void }) {
+export default function ActivityDayDetails({ date, lastYear, detailId, refresh, onOpen, onClose, onDetailDate, onUnavailable }: { date: string; lastYear: string; detailId: string | null; refresh: number; onOpen: (id: string) => void; onClose: () => void; onDetailDate: (date: string) => void; onUnavailable: () => void }) {
   const [listReader] = useState(() => new LatestRead<EntryPage>()), [detailReader] = useState(() => new LatestRead<EntryResponse>());
   const list = useSyncExternalStore(listReader.subscribe, listReader.getSnapshot, listReader.getServerSnapshot);
   const detail = useSyncExternalStore(detailReader.subscribe, detailReader.getSnapshot, detailReader.getServerSnapshot);
@@ -22,10 +22,10 @@ export default function ActivityDayDetails({ date, month, detailId, refresh, onO
         throw error;
       });
       if (signal.aborted) return response;
-      if (response.item.archivedAt || response.item.date.slice(0, 7) !== month) { onUnavailable(); throw new Error("Este enlace no está disponible en el mes actual."); }
+      if (response.item.archivedAt || response.item.date.slice(0, 4) > lastYear) { onUnavailable(); throw new Error("Este enlace no está disponible."); }
       onDetailDate(response.item.date); return response;
     });
-  }, [detailId, detailReader, month, onDetailDate, onUnavailable]);
+  }, [detailId, detailReader, lastYear, onDetailDate, onUnavailable]);
   useEffect(() => { if (detailId) void loadDetail(); else detailReader.cancel(); return detailReader.cancel; }, [detailId, detailReader, loadDetail, refresh]);
   const item = detailId && detail.key === detailId && detail.status === "ready" ? detail.value?.item : null;
   useDetailTitle(item ? entryTitle(item) : null);
@@ -33,7 +33,7 @@ export default function ActivityDayDetails({ date, month, detailId, refresh, onO
   useEffect(() => { if (itemId) heading.current?.focus(); }, [itemId]);
   const page = list.key === date ? list.value : null, loading = list.key !== date || list.status === "loading" || list.status === "idle";
   return <section className={styles.dayDetails} aria-labelledby="activity-day-title">
-    <div className={styles.detailHeading}><h2 id="activity-day-title">{civilLabel(date)}</h2><span className={styles.badge}>Solo lectura</span></div>
+    <div className={styles.detailHeading}><h2 id="activity-day-title">{civilLabel(date)}</h2></div>
     {detailId && <section className={styles.entryDetail} aria-labelledby={item ? "entry-detail-title" : undefined} aria-label={item ? undefined : "Detalle de la anotación"}>
       <button type="button" onClick={onClose}>Cerrar detalle</button>
       {detail.status === "loading" || detail.status === "idle" || detail.key !== detailId ? <p role="status">Cargando detalle…</p> : detail.status === "error" ? <div role="alert"><p>No se pudo consultar el detalle. {detail.error}</p><button type="button" onClick={() => void loadDetail()}>Reintentar detalle</button></div> : item ? <><h2 id="entry-detail-title" tabIndex={-1} ref={heading}>{entryTitle(item)}</h2><p>{civilLabel(item.date)} · {statusLabel(item)}</p><Content content={item.result ?? item.plan} />{item.result !== null && item.plan !== null && <details><summary>Lo planificado</summary><Content content={item.plan} /></details>}</> : null}

@@ -1,3 +1,34 @@
+## Mapa anual del Diario
+
+Día por día muestra semanas en columnas y días en filas, con selección de año
+civil. El resumen anual agrega duraciones de sesiones realizadas y no archivadas.
+Los colores conservan los tramos de 15, 30 y 60 minutos. Los descansos tienen
+un patrón propio y los días futuros un borde punteado. El detalle conserva la
+duración y las acciones del día seleccionado.
+
+GET /api/training/summary?year=YYYY devuelve los días del año, el primer año
+con anotaciones y el contexto habitual. La consulta semanal sigue disponible.
+Los enlaces a fechas de años anteriores permiten consultar su historial.
+
+# Rediseño del calendario y registro diario
+
+El calendario mensual muestra cuadros compactos con el tiempo acumulado de
+actividades realizadas y no archivadas. Los tramos son hasta 15, 30, 60 minutos
+y más de 60. Los tiempos conocidos se suman en segundos y se muestran redondeados
+hacia arriba a minutos. `~` indica suma parcial y «Sin tiempo» indica que ninguna
+actividad realizada tiene duración. El descanso se identifica con D.
+
+Con el Diario y el formulario habilitados, se puede registrar actividad o descanso
+para hoy y fechas anteriores del mes. El descanso requiere un día sin anotaciones
+activas. Registrar actividad sobre un descanso requiere confirmación y archiva
+el descanso en la misma transacción. Se conserva el historial. Planificar se retira
+de esta vista.
+
+El resumen semanal agrega durationSeconds, durationSessions y rest a cada día.
+POST entries con action=record-day admite fecha, tipo, actividad y referencia
+versionada al descanso a reemplazar cuando corresponda. Usa las claves de operación
+existentes. Los contratos anteriores siguen disponibles.
+
 ## Cronómetro deportivo
 
 La pestaña Cronómetro mide tiempo transcurrido y vueltas en el dispositivo.

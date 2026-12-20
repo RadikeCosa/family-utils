@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { PoolClient } from "pg";
 import { getPool } from "@/db";
 import type { MemberContext } from "@/lib/auth/context";
-import { dayInZone, nextCivilDayAt } from "@/lib/calendar/civil";
+import { addCivilDays, dayInZone, nextCivilDayAt } from "@/lib/calendar/civil";
 import { trainingActivityFormEnabled, trainingDiaryEnabled, trainingEnabled } from "./config";
 import { actorFor, activeActor, errorResponse, fail, readTrainingBody, response as baseResponse, trainingUnavailable } from "./server";
 import { identifier, integer, object, onlyKeys, TrainingValidationError } from "./rules";
@@ -104,18 +104,33 @@ export async function diaryRead(request: Request, mode: "entries" | "search" | "
     const url = new URL(request.url);
     if (url.searchParams.has("q")) throw new TrainingValidationError("La búsqueda debe enviarse en el cuerpo de la consulta.");
     const body = mode === "search" ? await readTrainingBody(request) : Object.fromEntries(url.searchParams);
-    onlyKeys(body, mode === "search" ? ["query", "archived", "limit", "cursor"] : mode === "summary" ? ["weekStart"] : ["date", "archived", "limit", "cursor"]);
+    onlyKeys(body, mode === "search" ? ["query", "archived", "limit", "cursor"] : mode === "summary" ? ["weekStart", "year"] : ["date", "archived", "limit", "cursor"]);
     tx = await getPool().connect(); await tx.query("BEGIN ISOLATION LEVEL REPEATABLE READ"); await activeActor(tx, actor);
     const ctx = await context(tx, actor);
     if (id) { const item = map(await owned(tx, actor, id), ctx.today); await tx.query("COMMIT"); return response({ item, ...ctx }); }
     const revision = (await tx.query("SELECT revision::text FROM training_diary_revisions WHERE owner_member_id=$1 AND family_id=$2", [actor.memberId, actor.familyId])).rows[0]?.revision ?? "0";
     if (mode === "summary") {
-      const start = diaryWeek(body.weekStart), dates = weekDates(start);
+      const year = body.year;
+      if (year !== undefined && (body.weekStart !== undefined || typeof year !== "string" || !/^\d{4}$/.test(year) || year < "1900" || year > ctx.today.slice(0, 4))) throw new TrainingValidationError("Año inválido.");
+      const start = year === undefined ? diaryWeek(body.weekStart) : `${year}-01-01`;
+      const dates = year === undefined ? weekDates(start) : [];
+      if (year !== undefined) {
+        for (let date = start; date.startsWith(String(year)); date = addCivilDays(date, 1)) dates.push(date);
+      }
       const { rows } = await tx.query<{ date: string; kind: "training" | "rest"; status: "completed" | "missed" | "planned"; count: number }>(`SELECT date::text,kind,CASE WHEN result IS NOT NULL THEN 'completed' WHEN disposition='skipped' OR date<$5::date THEN 'missed' ELSE 'planned' END AS status,count(*)::int AS count
         FROM training_entries WHERE owner_member_id=$1 AND family_id=$2 AND date BETWEEN $3::date AND $4::date AND archived_at IS NULL GROUP BY date,kind,status`, [actor.memberId, actor.familyId, dates[0], dates.at(-1), ctx.today]);
-      const days = dates.map(date => ({ date, counts: emptyCounts() }));
+      const durations = await tx.query<{ date: string; seconds: string | null; known: number }>(`SELECT date::text, sum((result->>'durationSeconds')::bigint)::text AS seconds, count(result->>'durationSeconds')::int AS known
+        FROM training_entries WHERE owner_member_id=$1 AND family_id=$2 AND date BETWEEN $3::date AND $4::date
+        AND archived_at IS NULL AND kind='training' AND result IS NOT NULL GROUP BY date`, [actor.memberId, actor.familyId, dates[0], dates.at(-1)]);
+      const rests = await tx.query<{ date: string; id: string; version: number }>("SELECT date::text,id,version FROM training_entries WHERE owner_member_id=$1 AND family_id=$2 AND date BETWEEN $3::date AND $4::date AND archived_at IS NULL AND kind='rest'", [actor.memberId, actor.familyId, dates[0], dates.at(-1)]);
+      const days = dates.map(date => {
+        const duration = durations.rows.find(row => row.date === date);
+        const rest = rests.rows.find(row => row.date === date);
+        return { date, counts: emptyCounts(), rest: rest ? { id: rest.id, version: rest.version } : null, durationSeconds: duration?.seconds == null ? null : Number(duration.seconds), durationSessions: duration?.known ?? 0 };
+      });
       for (const row of rows) days.find(day => day.date === row.date)!.counts[`${row.kind}_${row.status}`] = row.count;
-      await tx.query("COMMIT"); return response({ days, weekStart: start, revision, ...ctx });
+      const firstYear = year === undefined ? null : (await tx.query("SELECT min(date)::text AS first FROM training_entries WHERE owner_member_id=$1 AND family_id=$2 AND archived_at IS NULL", [actor.memberId, actor.familyId])).rows[0]?.first?.slice(0, 4) ?? ctx.today.slice(0, 4);
+      await tx.query("COMMIT"); return response({ days, ...(year === undefined ? { weekStart: start } : { year, firstYear }), revision, ...ctx });
     }
     let query = "";
     if (mode === "search") {
@@ -167,7 +182,25 @@ export async function diaryWrite(request: Request, id?: string) {
     await tx.query("SELECT revision FROM training_diary_revisions WHERE owner_member_id=$1 FOR UPDATE", [actor.memberId]);
     const previous = id ? await owned(tx, actor, id) : null;
     const version = id ? integer(body.version, "Versión", 2147483646) : undefined;
-    if (!id && action === "create" || id && action === "edit") {
+    if (!id && action === "record-day") {
+      onlyKeys(body, ["action", "operationKey", "date", "kind", "activity", "replaceRest"]);
+      if (!ctx.activityFormEnabled) fail(503, "ACTIVITY_FORM_DISABLED", "El registro diario no está habilitado.");
+      if (body.kind !== "training" && body.kind !== "rest") throw new TrainingValidationError("Tipo inválido.");
+      const date = diaryDate(body.date);
+      if (date > ctx.today) throw new TrainingValidationError("Solo podés registrar hoy o días anteriores.");
+      let activity = null;
+      if (body.kind === "training") {
+        const raw = object(body.activity); onlyKeys(raw, ["title", "durationSeconds", "effort"]);
+        if (typeof raw.title !== "string" || !raw.title.trim()) throw new TrainingValidationError("Ingresá el tipo de ejercicio.");
+        activity = { title: raw.title.trim(), durationSeconds: integer(raw.durationSeconds, "Duración", 86400), effort: integer(raw.effort, "Intensidad", 10) };
+      } else if (body.activity !== undefined || body.replaceRest !== undefined) throw new TrainingValidationError("Datos de descanso inválidos.");
+      let replaceRest = null;
+      if (body.replaceRest != null) {
+        const raw = object(body.replaceRest); onlyKeys(raw, ["id", "version"]);
+        replaceRest = { id: identifier(raw.id), version: integer(raw.version, "Versión", 2147483646) };
+      }
+      normalized = { date, kind: body.kind, activity, replaceRest };
+    } else if (!id && action === "create" || id && action === "edit") {
       onlyKeys(body, ["action", "operationKey", ...(id ? ["version"] : []), "input", "durationMode", "durationTarget", "durationChanged"]);
       if (body.durationMode !== undefined && (body.durationMode !== "manual" || body.durationTarget !== "plan" && body.durationTarget !== "result" || typeof body.durationChanged !== "boolean")) throw new TrainingValidationError("Modo de duración inválido.");
       normalized = { input: object(body.input), ...(body.durationMode ? { durationMode: body.durationMode, durationTarget: body.durationTarget, durationChanged: body.durationChanged } : {}) };
@@ -194,7 +227,19 @@ export async function diaryWrite(request: Request, id?: string) {
     }
     if (previous && previous.version !== version) fail(409, "VERSION_CONFLICT", "La anotación cambió en otro dispositivo. Tu plan y resultado sin guardar se conservan para revisar los cambios.");
     let input: DiaryInput, archivedAt: Date | null = previous?.archived_at ?? null;
-    if (action === "create" || action === "edit") {
+    if (action === "record-day") {
+      const date = normalized.date as string;
+      const entries = (await tx.query<Row>(`SELECT ${columns} FROM training_entries WHERE owner_member_id=$1 AND family_id=$2 AND date=$3::date AND archived_at IS NULL`, [actor.memberId, actor.familyId, date])).rows;
+      const rest = entries.find(entry => entry.kind === "rest");
+      if (normalized.kind === "rest" && entries.length) fail(409, "DAY_OCCUPIED", "El día ya tiene anotaciones.");
+      const replacement = normalized.replaceRest as { id: string; version: number } | null;
+      if (normalized.kind === "training" && rest) {
+        if (!replacement || replacement.id !== rest.id || replacement.version !== rest.version) fail(409, "REST_CONFIRMATION_REQUIRED", "El descanso cambió. Actualizá el día y confirmá nuevamente.");
+        await tx.query("UPDATE training_entries SET archived_at=now(),version=version+1,updated_at=now() WHERE id=$1 AND owner_member_id=$2 AND family_id=$3", [rest.id, actor.memberId, actor.familyId]);
+        await tx.query(`INSERT INTO audit_events(family_id,actor_member_id,entity_type,entity_id,action,"before","after") VALUES($1,$2,'training_entry',$3,'archive',$4::jsonb,$5::jsonb)`, [actor.familyId, actor.memberId, rest.id, JSON.stringify({ version: rest.version }), JSON.stringify({ version: rest.version + 1, date })]);
+      } else if (replacement) fail(409, "REST_CONFIRMATION_REQUIRED", "El descanso cambió. Actualizá el día.");
+      input = validateDiary({ date, kind: normalized.kind, plan: null, result: normalized.kind === "rest" ? {} : normalized.activity, disposition: "open", sourceRoutineId: null }, ctx.today);
+    } else if (action === "create" || action === "edit") {
       const raw = object(normalized.input), target = normalized.durationTarget as "plan" | "result" | undefined;
       const content: Record<string, unknown> = { plan: raw.plan, result: raw.result };
       const moved = !!previous && raw.date !== previous.date;

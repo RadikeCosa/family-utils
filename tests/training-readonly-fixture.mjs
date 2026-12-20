@@ -12,7 +12,7 @@ export async function trainingReadonlyFixture() {
   const pool = owned?.pool ?? new pg.Pool({ connectionString: prepared });
   let server;
   try {
-    server = await diaryServer(prepared ?? owned.url, true, true, true, true);
+    server = await diaryServer(prepared ?? owned.url, true, true, false, true);
     await pool.query("SELECT public.training_diary_transition()");
     const profile = await diaryProfile(server, "Integrante de prueba", pool);
     const context = await diaryCall(server, profile, "entries");

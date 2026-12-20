@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { activityMonth, selectedMonthDay, activityDayLabel, activityLevel } from "./activity-month.ts";
+import { activityMonth, selectedMonthDay, activityDayLabel, activityLevel, durationLevel, compactDuration, activityYear, selectedDiaryDay } from "./activity-month.ts";
 import { emptyCounts } from "./diary.ts";
 import { dayInZone } from "../calendar/civil.ts";
 
@@ -34,4 +34,29 @@ test("intensity counts all completed activities and accessible labels keep disti
   assert.match(activityDayLabel("2026-12-18", "2026-12-17", emptyCounts()), /futuro.*0 actividades realizadas/);
   assert.doesNotMatch(activityDayLabel("2026-12-17", "2026-12-17", null, true), /0 actividades/);
   assert.match(activityDayLabel("2026-12-17", "2026-12-17", null), /Cargando actividad/);
+});
+
+test("duration scale uses accumulated seconds and compact minutes", () => {
+  assert.deepEqual([null, 1, 900, 901, 1800, 1801, 3600, 3601].map(durationLevel), [0, 1, 1, 2, 2, 3, 3, 4]);
+  assert.equal(compactDuration(2700), "45m");
+  assert.equal(compactDuration(4800), "1h20");
+  assert.equal(compactDuration(1), "1m");
+});
+
+test("annual columns align weekdays, months and leap days", () => {
+  for (const year of [1900, 2024, 2025, 2026, 2032]) {
+    const weeks = activityYear(year);
+    const dates = weeks.flatMap(week => week.days).filter((date): date is string => date !== null);
+    assert.equal(dates[0], `${year}-01-01`);
+    assert.equal(dates.at(-1), `${year}-12-31`);
+    assert.equal(new Set(dates).size, dates.length);
+    assert.equal(weeks.filter(week => week.monthLabel).length, 12);
+    for (const week of weeks) {
+      week.days.forEach((date, index) => {
+        if (date) assert.equal(new Date(`${date}T12:00:00Z`).getUTCDay(), (index + 1) % 7);
+      });
+    }
+  }
+  assert.deepEqual(selectedDiaryDay("2024-02-29", "2026-12-20"), { date: "2024-02-29", invalid: false });
+  assert.equal(selectedDiaryDay("2027-01-01", "2026-12-20").invalid, true);
 });

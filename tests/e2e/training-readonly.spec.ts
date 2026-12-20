@@ -4,7 +4,6 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { trainingReadonlyFixture } from "../training-readonly-fixture.mjs";
 import { diaryCall } from "../training-diary-fixture.mjs";
-import { civilWeekStart } from "../../src/lib/calendar/civil";
 
 const scenario = JSON.parse(readFileSync(new URL("../fixtures/training-readonly/month.json", import.meta.url), "utf8"));
 let fixture: Awaited<ReturnType<typeof trainingReadonlyFixture>>, archivedId: string;
@@ -34,10 +33,26 @@ test.beforeEach(async ({ page, context }) => {
 });
 test.afterEach(async () => { expect(writes).toEqual([]); expect(await fixture.snapshot()).toEqual(before); });
 
-test("month counts every completed activity, paginates and keeps all actions in construction", async ({ page }, info) => {
+test("annual heatmap switches years and selects historical dates with the keyboard", async ({ page }) => {
+  await open(page);
+  const year = Number(fixture.today.slice(0, 4));
+  await page.getByLabel("Año", { exact: true }).selectOption(String(year - 1));
+  const first = cell(page, `${year - 1}-01-01`);
+  await expect(first).toHaveAttribute("title", /actividad/);
+  await first.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(cell(page, `${year - 1}-01-02`)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`fecha=${year - 1}-01-02`));
+  await expect(cell(page, `${year - 1}-01-02`)).toHaveAttribute("aria-pressed", "true");
+  await page.getByLabel("Año", { exact: true }).selectOption(String(year));
+  await expect(cell(page, fixture.today)).toHaveAttribute("aria-pressed", "true");
+});
+
+test("month displays duration, paginates and respects disabled registration", async ({ page }, info) => {
   await open(page);
   await expect(cell(page, fixture.today)).toHaveAttribute("aria-label", /25 actividades realizadas; 1 descanso realizado; 1 planes pendientes/);
-  await expect(cell(page, fixture.today)).toHaveAttribute("data-level", "3");
+  await expect(cell(page, fixture.today)).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("article")).toHaveCount(20);
   await page.getByRole("button", { name: "Cargar más registros", exact: true }).click();
   await expect(page.getByRole("article")).toHaveCount(27);
@@ -48,22 +63,17 @@ test("month counts every completed activity, paginates and keeps all actions in 
   await expect(page.locator('section[aria-labelledby="entry-detail-title"]')).toContainText(scenario.detailText);
   await expect(page.getByRole("button", { name: /Corregir|Archivar|Reprogramar|Guardar anotación|Copiar/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Cerrar detalle", exact: true }).click();
-  for (const name of ["Registrar actividad", "Anotar descanso", "Planificar entrenamiento"]) {
-    await page.getByRole("button", { name, exact: true }).click();
-    await expect(page.locator("#construction-title")).toHaveText(name);
-    await expect(page.getByText("EN CONSTRUCCIÓN", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Volver al Diario", exact: true }).click();
-  }
+  await expect(page.getByRole("button", { name: /Registrar actividad|Anotar descanso|Planificar entrenamiento/ })).toHaveCount(0);
   const nav = page.getByRole("navigation", { name: "Entrenamiento", exact: true });
   for (const name of ["Temporizador", "Resumen"]) {
     await nav.getByRole("button", { name, exact: true }).click();
     await expect(page.locator("#construction-title")).toHaveText(name);
-    await expect(page.getByRole("region", { name: "Calendario mensual de actividad" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Mapa anual de actividad" })).toHaveCount(0);
     await page.getByRole("button", { name: "Volver al Diario", exact: true }).click();
   }
-  await expect(cell(page, fixture.today)).toHaveAttribute("data-level", "3");
+  await expect(cell(page, fixture.today)).toHaveAttribute("aria-pressed", "true");
   for (const button of await page.locator("button[data-date]").all()) {
-    const box = await button.boundingBox(); expect(box!.width).toBeGreaterThanOrEqual(44); expect(box!.height).toBeGreaterThanOrEqual(44);
+    const box = await button.boundingBox(); expect(box!.width).toBeGreaterThanOrEqual(13); expect(box!.height).toBeGreaterThanOrEqual(13);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
@@ -71,21 +81,20 @@ test("month counts every completed activity, paginates and keeps all actions in 
 });
 
 test("loading, week and detail errors, retries and late responses remain visible and ordered", async ({ page }) => {
-  const week = civilWeekStart(fixture.today);
   let release!: () => void, first = true;
   const gate = new Promise<void>(resolve => { release = resolve; });
   await page.route("**/api/training/summary?*", async route => {
-    if (new URL(route.request().url()).searchParams.get("weekStart") === week && first) {
+    if (new URL(route.request().url()).searchParams.get("year") === fixture.today.slice(0, 4) && first) {
       first = false; await gate; await route.fulfill({ status: 503, json: { error: "Semana ficticia no disponible" } });
     } else await route.continue();
   });
   await open(page);
-  await expect(page.getByText(`Cargando semana del ${week}…`, { exact: true })).toBeVisible();
+  await expect(page.getByText("Cargando actividad anual…", { exact: true })).toBeVisible();
   await expect(cell(page, fixture.today)).toHaveAttribute("aria-label", /Cargando actividad/);
   release();
   await expect(cell(page, fixture.today)).toHaveAttribute("aria-label", /Datos no disponibles/);
   await expect(cell(page, fixture.today)).not.toHaveAttribute("aria-label", /0 actividades realizadas/);
-  await page.getByRole("button", { name: `Reintentar semana del ${week}`, exact: true }).click();
+  await page.getByRole("button", { name: "Reintentar", exact: true }).click();
   await expect(cell(page, fixture.today)).toHaveAttribute("aria-label", /25 actividades realizadas/);
   let failDetail = true;
   await page.route(`**/api/training/entries/${fixture.entryId}`, route => {
@@ -124,7 +133,7 @@ test("legacy links, keyboard dates, future days and archived details never expos
   await expect(page).not.toHaveURL(/plantillas|archived|mes=|#q=/);
   await expect(page.locator("button[data-date][aria-pressed=true]")).toHaveAttribute("data-date", fixture.today);
   await open(page, `?detalle=${archivedId}`);
-  await expect(page.getByText("Este enlace no está disponible en el mes actual. Tus registros se conservan.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Este enlace no está disponible. Tus registros se conservan.", { exact: true })).toBeVisible();
   await expect(page).not.toHaveURL(/detalle=/);
   await expect(page.getByText(scenario.archivedTitle, { exact: true })).toHaveCount(0);
   const dates = page.locator("button[data-date]");
