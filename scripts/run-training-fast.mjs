@@ -11,6 +11,10 @@ export function fastResultsPassed(stages, expected) {
   return stages.length === expected && stages.every(stage => stage.status === "passed");
 }
 
+export function fastDurationPassed(durationMs, baseline) {
+  return Number.isFinite(durationMs) && durationMs >= 0 && (baseline ? durationMs <= 80000 : durationMs < 120000);
+}
+
 export async function runStage(command, args, { env = process.env, remainingMs, format, name } = {}) {
   const start = performance.now();
   if (!(remainingMs > 0)) return { name, status: "timeout", durationMs: 0 };
@@ -70,7 +74,7 @@ export async function runTrainingFast({ selection, baseline = false, output = "v
     try { await database.close(); report.cleanupMs = Math.round(performance.now() - closeStart); }
     catch (error) { report.cleanupError = error.message; }
     report.durationMs = Math.round(performance.now() - started);
-    report.ok = fastResultsPassed(report.stages, stages.length) && !report.cleanupError && report.durationMs <= limitMs;
+    report.ok = fastResultsPassed(report.stages, stages.length) && !report.cleanupError && fastDurationPassed(report.durationMs, baseline);
     await mkdir(path.dirname(output), { recursive: true });
     await writeFile(output, JSON.stringify(report, null, 2) + "\n", { mode: 0o600 });
     if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `\n## Paquete ${baseline ? "preparatorio" : "rápido"} de Entrenamiento\n\n- Resultado: ${report.ok ? "aprobado" : "bloqueado"}\n- Paquete: ${report.durationMs} / ${limitMs} ms\n- Preparación PostgreSQL (fuera del paquete): ${preparationMs} ms\n- Cierre incluido: ${report.cleanupMs ?? "fallido"} ms\n${report.stages.map(stage => `- ${stage.name}: ${stage.status}, ${stage.durationMs} ms`).join("\n")}\n`);

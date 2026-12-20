@@ -144,13 +144,13 @@ jobs:
           if (selection.mode === 'documentation') process.exit(0);
           if (selection.mode === 'training-fast') {
             const report = JSON.parse(readFileSync('verification-results/training-fast/report.json', 'utf8'));
-            if (!report.ok || report.baseline || report.head !== head || report.stages.length !== 4 || report.stages.some(s => s.status !== 'passed') || report.durationMs > 120000) throw new Error('Fast verification missing or incomplete');
+            if (!report.ok || report.baseline || report.head !== head || report.stages.length !== 4 || report.stages.some(s => s.status !== 'passed') || !Number.isFinite(report.durationMs) || report.durationMs < 0 || report.durationMs >= 120000) throw new Error('Fast verification missing or incomplete');
           } else {
             const report = JSON.parse(readFileSync('verification-results/suite-summary.json', 'utf8'));
             if (!report.ok || report.selection.head !== head || !report.suites.length || report.notRun.length) throw new Error('Ordinary verification missing or incomplete');
             if (selection.mode === 'full') {
               const baseline = JSON.parse(readFileSync('verification-results/training-fast/report.json', 'utf8'));
-              if (!baseline.ok || !baseline.baseline || baseline.head !== head || baseline.durationMs > 80000) throw new Error('Preparatory package did not pass within 80 seconds');
+              if (!baseline.ok || !baseline.baseline || baseline.head !== head || !Number.isFinite(baseline.durationMs) || baseline.durationMs < 0 || baseline.durationMs > 80000) throw new Error('Preparatory package did not pass within 80 seconds');
             }
           }
           NODE
