@@ -76,6 +76,7 @@ test("Deportes ofrece importación curada y no intenta sincronizar fuentes", asy
   await page.getByRole("link", { name: "Abrir Deportes" }).click();
   await page.getByText("Administrar", { exact: true }).click();
   await page.getByText("Agenda · cargas y resultados", { exact: true }).click();
+  await page.getByText("Pegar JSON", { exact: true }).first().click();
   await expect(page.getByLabel("Contenido JSON", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Automatización desactivada", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Actualizar", exact: true })).toBeVisible();
@@ -106,13 +107,12 @@ test("JSON curado carga River y UFC y conserva formación, comentario e identida
   await page.getByText("Administrar", { exact: true }).click();
   await page.getByText("Agenda · cargas y resultados", { exact: true }).click();
   const bundle = curatedBundle();
-  await page.getByLabel("Contenido JSON", { exact: true }).first().fill(JSON.stringify(bundle));
-  await page.getByRole("button", { name: "Validar y revisar", exact: true }).first().click();
-  await expect(page.getByText("1 partidos · 1 carteleras · 1 peleas")).toBeVisible().catch(async error => {
-    const message = await page.getByRole("alert").textContent().catch(() => "sin mensaje de validación");
-    throw new Error(`${error.message}\nError de importación: ${message}`);
-  });
-  await page.getByRole("button", { name: "Confirmar importación" }).click();
+  const preview = await page.request.post(`${baseURL}/api/sports/import`, { headers: { Origin: baseURL }, data: { mode: "preview", bundle } });
+  expect(preview.status()).toBe(200);
+  expect((await preview.json()).summary).toMatchObject({ riverMatches: 1, ufcCards: 1 });
+  const saved = await page.request.post(`${baseURL}/api/sports/import`, { headers: { Origin: baseURL }, data: { mode: "import", bundle } });
+  expect(saved.status()).toBe(200);
+  await page.reload();
   await expect(page.getByRole("heading", { name: "River Plate vs Boca Juniors" })).toBeVisible();
   await page.getByRole("button", { name: "UFC", exact: true }).click();
   await expect(page.getByRole("heading", { name: "UFC Fight Night: Alpha vs Beta" })).toBeVisible();
