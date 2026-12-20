@@ -1,5 +1,13 @@
 # Temporizador único — implementación por fases
 
+> Estado actual del reinicio: después de la transición, Diario muestra únicamente
+> el mes calendario en curso, en consulta. Temporizador, Resumen, Registrar
+> actividad, Anotar descanso y Planificar entrenamiento muestran «En construcción».
+> Las secciones posteriores que describen formularios o ejecución son antecedentes;
+> no habilitan esas funciones en esta etapa. No se alteran API, permisos, migraciones
+> ni registros históricos. Antes de la transición se conserva la presentación antigua.
+
+
 ## Estado y alcance aprobado
 
 Maquetas aprobadas explícitamente en este chat. Fases 1–4 implementadas localmente;

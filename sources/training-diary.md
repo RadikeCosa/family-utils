@@ -1,5 +1,37 @@
 # Diario personal de entrenamiento (contrato 3)
 
+> Estado actual del reinicio: después de la transición, Diario muestra únicamente
+> el mes calendario en curso, en consulta. Temporizador, Resumen, Registrar
+> actividad, Anotar descanso y Planificar entrenamiento muestran «En construcción».
+> Las secciones posteriores que describen formularios o ejecución son antecedentes;
+> no habilitan esas funciones en esta etapa. No se alteran API, permisos, migraciones
+> ni registros históricos. Antes de la transición se conserva la presentación antigua.
+
+## Consulta mensual
+
+Semanas de lunes a domingo, celdas de al menos 44 px y selección inicial de hoy.
+Solo se muestra el mes actual de la zona familiar; enlaces a otras fechas vuelven
+al día actual con aviso. Al cambiar el día o volver a la app se actualiza la lectura.
+Se reutilizan los agregados semanales completos, sin paginación, para contar solo
+entrenamientos realizados. Descansos realizados tienen indicador propio, incluso
+si coinciden con actividad; planes pendientes y no realizados no aumentan intensidad.
+La cantidad, leyenda y etiqueta accesible complementan el color. Los días futuros
+se distinguen y permiten consultar planes. Una semana fallida se muestra como
+indisponible, nunca como actividad cero; carga, error y reintento son explícitos.
+
+El día muestra entradas activas en todos sus estados, con paginación y detalle
+completo de consulta. Se excluyen archivadas igual que en el resumen. Los detalles
+archivados, ajenos/inexistentes o fuera del mes vuelven al Diario con aviso genérico.
+No se montan editores, recuperación de formularios, temporizadores ni estadísticas;
+los enlaces anteriores no activan escrituras. Los tres botones de acciones abren
+vistas en construcción con regreso a Diario. Autenticación y su mantenimiento de
+sesión siguen vigentes; las lecturas no escriben ni materializan datos del dominio.
+
+Verificación: paquete específico de hasta 120 s según `sources/verification.md`;
+además, `training-diary.spec.ts` debe aprobar separadamente en todos sus proyectos
+sobre el SHA candidato antes de autorizar publicación, con duración informada.
+
+
 ## Estado de la entrega
 
 Implementación aditiva detrás de `TRAINING_DIARY_ENABLED=false`. No se activa

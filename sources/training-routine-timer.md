@@ -1,5 +1,13 @@
 # Temporizador de rutinas con varios circuitos
 
+> Estado actual del reinicio: después de la transición, Diario muestra únicamente
+> el mes calendario en curso, en consulta. Temporizador, Resumen, Registrar
+> actividad, Anotar descanso y Planificar entrenamiento muestran «En construcción».
+> Las secciones posteriores que describen formularios o ejecución son antecedentes;
+> no habilitan esas funciones en esta etapa. No se alteran API, permisos, migraciones
+> ni registros históricos. Antes de la transición se conserva la presentación antigua.
+
+
 ## Acuerdo y estado
 
 Plan aprobado el 14/12/2026. Entregas secuenciales A–D. Este documento no acredita

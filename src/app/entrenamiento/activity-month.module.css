@@ -1,0 +1,55 @@
+.panel { min-width:0; padding:24px; background:#fbfbf8; border:1px solid #dde2d9; border-radius:20px; }
+.monthHeading,.detailHeading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.monthHeading h2 { margin:4px 0; font:750 clamp(1.4rem,4vw,1.9rem)/1.2 Manrope,sans-serif; text-transform:capitalize; letter-spacing:-.03em; }
+.kicker { margin:0 0 8px; color:#50664f; letter-spacing:.12em; font-size:.72rem; font-weight:700; }
+.badge { font-size:.78rem; font-weight:600; padding:7px 10px; color:#415b49; background:#eaf0e4; border-radius:20px; white-space:nowrap; }
+.intro { color:#59645d; line-height:1.6; margin:14px 0 22px; }
+.calendarScroll { overflow-x:auto; padding:5px; margin-inline:-5px; scrollbar-gutter:stable; }
+.calendarScroll:focus-visible { outline:3px solid #78592b; outline-offset:2px; border-radius:8px; }
+.calendar { min-width:326px; display:grid; gap:5px; }
+.weekdays,.cells { display:grid; grid-template-columns:repeat(7,minmax(44px,1fr)); gap:3px; }
+.weekdays { text-align:center; font-size:.75rem; font-weight:600; color:#59645d; margin-bottom:8px; }
+.cells { list-style:none; padding:0; margin:0; }
+.cells li { min-width:0; }
+.cells .day { display:grid; grid-template-columns:1fr; justify-items:center; align-content:center; width:100%; min-width:44px; min-height:68px; padding:6px 2px; border:1px solid #d6dfd3; border-radius:9px; color:#29382f; background:#edf1e9; gap:2px; font-variant-numeric:tabular-nums; }
+.cells .day[data-level="1"] { background:#d4e6cc; }
+.cells .day[data-level="2"] { background:#a9c99e; }
+.cells .day[data-level="3"] { background:#415b49; color:#fff; border-color:#415b49; }
+.cells .day:hover { box-shadow:inset 0 0 0 2px #78592b; }
+.cells .day[aria-pressed="true"] { outline:3px solid #78592b; outline-offset:-3px; }
+.cells .day[aria-current="date"] .dayNumber { text-decoration:underline; text-underline-offset:3px; font-weight:800; }
+.cells .day[data-future] { background:#f6f6f0; color:#697267; border-style:dashed; }
+.dayNumber { font-size:.8rem; }
+.dayCount { font-size:1.1rem; font-weight:800; }
+.markers { min-height:12px; font-size:.7rem; line-height:1; font-weight:800; }
+.weekStatus { color:#59645d; font-size:.75rem; margin:5px 0 10px; }
+.weekError { margin:10px 0; padding:12px; border:1px solid #d19b90; border-radius:10px; background:#fff0ec; color:#7b2924; line-height:1.5; }
+.weekError p { margin:0 0 8px; }
+.legend { display:flex; gap:10px 14px; align-items:center; flex-wrap:wrap; margin-top:20px; font-size:.75rem; color:#526457; }
+.legendItem { display:inline-flex; gap:6px; align-items:center; }
+.legendItem i { width:14px; height:14px; border:1px solid #b9c5ba; border-radius:3px; background:#edf1e9; }
+.legendItem i[data-level="1"] { background:#d4e6cc; }
+.legendItem i[data-level="2"] { background:#a9c99e; }
+.legendItem i[data-level="3"] { background:#415b49; }
+.dayDetails { margin-top:32px; min-width:0; }
+.detailHeading h2 { font-size:1.12rem; line-height:1.5; margin:0; }
+.entries { display:grid; gap:12px; margin:18px 0; }
+.entry,.entryDetail { background:#fbfbf8; border:1px solid #dde2d9; border-radius:18px; padding:20px; overflow-wrap:anywhere; }
+.entry h3 { margin:8px 0; font-size:1.05rem; }
+.entry p,.content { line-height:1.65; }
+.entryDetail { margin:18px 0; border-color:#a5b79e; }
+.entryDetail h2 { margin-top:20px; font-size:1.35rem; }
+.entryDetail summary { min-height:44px; display:flex; align-items:center; cursor:pointer; font-weight:600; }
+.entryDetail summary:focus-visible { outline:3px solid #78592b; outline-offset:3px; }
+.note { white-space:pre-wrap; overflow-wrap:anywhere; }
+.empty,.construction { padding:36px 24px; text-align:center; border:1px solid #dde2d9; border-radius:20px; background:#fbfbf8; color:#59645d; margin:20px 0; line-height:1.6; }
+.empty h3,.construction h2 { color:var(--ink); }
+.construction h2 { font-family:Manrope,sans-serif; font-size:1.7rem; }
+@media(max-width:600px) { .panel { padding:16px 10px; } .entry,.entryDetail { padding:16px; } .dayDetails { margin-top:24px; } }
+
+.weekRow { min-width:0; }
+.spacer { min-height:68px; }
+
+.day { touch-action:manipulation; }
+.entryDetail h2,.construction h2 { scroll-margin-top:96px; }
+.entries > :nth-child(n+51) { content-visibility:auto; contain-intrinsic-size:auto 180px; }
