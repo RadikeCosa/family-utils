@@ -263,3 +263,21 @@ Actualizar las fechas y reemplazar los datos ficticios por información verifica
   }
 }
 ```
+
+## Cargas desde cada deporte
+
+En Administrar, cada deporte ofrece agenda y resultados por separado. River
+acepta un partido con `importMode: "single_river_match"`, UFC una cartelera con
+`single_ufc_card` y Champions una jornada. Para resultados de River y UFC se
+usa `POST /api/sports/results/import` con `version: 1`, `checkedAt`, `source`
+y `events` limitado al evento seleccionado. River incluye
+`result: {homeGoals, awayGoals}` y UFC incluye `fights`. Champions mantiene
+su endpoint de resultados por jornada y acepta un subconjunto de partidos.
+Los omitidos conservan resultados y pronósticos.
+
+La selección de archivo valida extensión JSON, tipo y límite de 900.000 bytes.
+La vista previa no guarda datos. La confirmación comprueba permisos y estado
+actual. Si cambia el estado revisado, hay que generar otra vista previa.
+Las plantillas descargadas son ejemplos que deben completarse con datos
+verificados antes de importar. Los endpoints y formatos anteriores siguen
+disponibles en el servidor; la interfaz habitual ofrece cargas individuales.
