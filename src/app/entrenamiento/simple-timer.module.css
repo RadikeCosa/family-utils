@@ -24,3 +24,11 @@
 
 .transition { background: #b39aff; }
 .audioControls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+
+.easy { background: #b4e9c5; }
+.moderate { background: #ffc857; }
+.hard { background: #f48b80; }
+.fields label { display: grid; gap: 6px; }
+.root button, .root select, .root input { min-height: 44px; }
+.root input[type="checkbox"] { min-height: auto; }
+.root form > button { margin-top: 16px; }

@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  compileTimeline, createTimer, DEFAULT_TIMER_CONFIG, pauseTimer, resetTimer, resumeTimer, sampleTimer,
-  simpleSequence, startTimer, timerSnapshot, type TimerConfig, type TimerEvent,
+  compileTimeline, confirmWindow, createTimer, DEFAULT_TIMER_CONFIG, pauseTimer, resetTimer, resumeTimer, sampleTimer,
+  simpleSequence, startTimer, timerSnapshot, type TimerConfig, type TimerEvent, type TimerNode,
 } from "@/lib/training/simple-timer";
 import { TimerAudio } from "@/lib/training/timer-audio";
 import { useTimerWakeLock } from "./useTimerWakeLock";
@@ -26,9 +26,9 @@ export function useSimpleTimer(visible: boolean) {
     setAudioUnavailable(!ok);
     return ok ? service : null;
   }, []);
-  const start = useCallback((config: TimerConfig) => {
+  const startNodes = useCallback((nodes: TimerNode[]) => {
     if (run.status !== "idle") return;
-    Object.assign(run, createTimer(compileTimeline(simpleSequence(config))));
+    Object.assign(run, createTimer(compileTimeline(nodes)));
     const events = startTimer(run, now());
     if (!mutedRef.current) void unlock().then(service => {
       if (service && !mutedRef.current && run.status === "running" && run.elapsedMs < 200)
@@ -36,6 +36,11 @@ export function useSimpleTimer(visible: boolean) {
     });
     setSnapshot(timerSnapshot(run));
   }, [run, unlock]);
+  const start = useCallback((config: TimerConfig) => startNodes(simpleSequence(config)), [startNodes]);
+  const confirm = useCallback(() => {
+    const id = timerSnapshot(run).position?.occurrenceId;
+    if (id) publish(confirmWindow(run, id, now()));
+  }, [run, publish]);
   const pause = useCallback(() => { const events = pauseTimer(run, now()); audio.current?.stop(); publish(events); }, [run, publish]);
   const resume = useCallback(() => {
     if (!mutedRef.current) void unlock();
@@ -105,5 +110,5 @@ export function useSimpleTimer(visible: boolean) {
     };
   }, [run]);
   useTimerWakeLock(visible && snapshot.status === "running");
-  return { snapshot, start, pause, resume, reset, muted, toggleMute, testSound, audioUnavailable };
+  return { snapshot, start, startNodes, confirm, pause, resume, reset, muted, toggleMute, testSound, audioUnavailable };
 }

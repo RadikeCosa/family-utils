@@ -4,6 +4,7 @@ import {
   DEFAULT_TIMER_CONFIG, validateTimerConfig, type TimerConfig,
 } from "@/lib/training/simple-timer";
 import { focusClock } from "@/lib/training/focus-presentation";
+import StationEditor from "./StationEditor";
 import { useSimpleTimer } from "./useSimpleTimer";
 import styles from "./simple-timer.module.css";
 
@@ -48,7 +49,8 @@ export default function SimpleTimer({ visible, onActiveChange }: {
   visible: boolean; onActiveChange: (active: boolean) => void;
 }) {
   const [fields, setFields] = useState(initial);
-  const { snapshot, start, pause, resume, reset, muted, toggleMute, testSound, audioUnavailable } = useSimpleTimer(visible);
+  const [editor, setEditor] = useState(false);
+  const { snapshot, start, startNodes, confirm, pause, resume, reset, muted, toggleMute, testSound, audioUnavailable } = useSimpleTimer(visible);
   const config = configFrom(fields), errors = validateTimerConfig(config);
   const active = snapshot.status === "running" || snapshot.status === "paused";
   useEffect(() => { onActiveChange(active); }, [active, onActiveChange]);
@@ -58,7 +60,12 @@ export default function SimpleTimer({ visible, onActiveChange }: {
   const fieldError = (key: keyof TimerConfig) => errors[key] ? "Revisá el tiempo o valor ingresado." : undefined;
   return <section hidden={!visible} className={styles.root} aria-labelledby="simple-timer-title">
     <h2 id="simple-timer-title">Temporizador</h2>
-    {snapshot.status === "idle" ? <form onSubmit={event => {
+    {snapshot.status === "idle" && <div className={styles.controls} aria-label="Modo de temporizador">
+      <button type="button" aria-pressed={!editor} onClick={() => setEditor(false)}>Simple</button>
+      <button type="button" aria-pressed={editor} onClick={() => setEditor(true)}>Estación</button>
+    </div>}
+    {snapshot.status === "idle" && editor ? <StationEditor onStart={group => startNodes([group])} /> :
+    snapshot.status === "idle" ? <form onSubmit={event => {
       event.preventDefault();
       if (!Object.keys(errors).length) start(config);
     }} noValidate>
@@ -78,15 +85,34 @@ export default function SimpleTimer({ visible, onActiveChange }: {
       {!Object.keys(errors).length && <p>Duración total {focusClock(totalSeconds * 1000)}</p>}
       <p className={styles.help}>Los avisos dependen del volumen y del modo silencio. En iPhone, comprobá que el modo silencio esté desactivado.</p>
       <button type="submit" className={styles.primary} disabled={!!Object.keys(errors).length}>Iniciar</button>
-    </form> : <div className={styles.runner + " " + (phase ? styles[phase] : styles.finished)}>
+    </form> : <div className={styles.runner + " " + (phase ? styles[phase] : styles.finished) + (phase === "work" && snapshot.current?.step.intensity ? " " + styles[snapshot.current.step.intensity] : "")}>
       <div role="status" aria-live="polite" aria-atomic="true" className={styles.phase}>
         {phaseLabel}{snapshot.status === "paused" && " · En pausa"}
       </div>
       <div className={styles.clock} role="timer" aria-label="Tiempo restante" aria-live="off">{focusClock(snapshot.remainingMs)}</div>
       <p>Ronda {Math.max(1, snapshot.round)} / {snapshot.rounds}</p>
-      <p>{snapshot.next ? "Después: " + labels[snapshot.next.step.kind] +
+      {snapshot.current && (() => {
+        const step = snapshot.current.step, details = step.details;
+        const sides = { left: "Izquierdo", right: "Derecho", alternating: "Alternado", bilateral: "Bilateral" };
+        const intensities = { easy: "Suave", moderate: "Moderado", hard: "Intenso" };
+        return <>
+          {details?.blockName && <p>{details.blockName}</p>}
+          {details?.exerciseName && <h3>{details.exerciseName}</h3>}
+          {step.intensity && <p>Intensidad: {intensities[step.intensity]}</p>}
+          {details?.side && phase === "work" && <p>Lado: {sides[details.side]}</p>}
+          {step.sideChange && <p>Cambiar al lado {sides[step.sideChange.to].toLowerCase()}</p>}
+          {details?.instruction && <p>{details.instruction}</p>}
+          {details?.material && <p>Material: {details.material}</p>}
+          {details?.load && <p>Carga: {details.load}</p>}
+          {details?.targetRepetitions && <p>Repeticiones: {details.targetRepetitions.min}–{details.targetRepetitions.max}</p>}
+          {details?.effortReserve && <p>RIR: {details.effortReserve.min}–{details.effortReserve.max}</p>}
+        </>;
+      })()}
+      <p>{snapshot.next ? "Después: " + (snapshot.next.step.details?.exerciseName ? snapshot.next.step.name + " · " : "") + labels[snapshot.next.step.kind] +
         ((snapshot.next.iterationPath[0] ?? 0) > snapshot.round && snapshot.round > 0 ? " · Ronda " + snapshot.next.iterationPath[0] : "") : "Sin pasos siguientes"}</p>
       <div className={styles.controls}>
+        {snapshot.status === "running" && snapshot.current?.step.completion === "repetitions" &&
+          <button type="button" onClick={confirm}>Terminé las repeticiones</button>}
         {snapshot.status === "running" && <button type="button" onClick={pause}>Pausar</button>}
         {snapshot.status === "paused" && <button type="button" onClick={resume}>Reanudar</button>}
         <button type="button" onClick={() => {
