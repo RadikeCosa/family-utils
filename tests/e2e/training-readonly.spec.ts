@@ -34,10 +34,10 @@ test.beforeEach(async ({ page, context }) => {
 });
 test.afterEach(async () => { expect(writes).toEqual([]); expect(await fixture.snapshot()).toEqual(before); });
 
-test("month counts every completed activity, paginates and keeps all actions in construction", async ({ page }, info) => {
+test("month displays duration, paginates and respects disabled registration", async ({ page }, info) => {
   await open(page);
   await expect(cell(page, fixture.today)).toHaveAttribute("aria-label", /25 actividades realizadas; 1 descanso realizado; 1 planes pendientes/);
-  await expect(cell(page, fixture.today)).toHaveAttribute("data-level", "3");
+  await expect(cell(page, fixture.today)).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("article")).toHaveCount(20);
   await page.getByRole("button", { name: "Cargar más registros", exact: true }).click();
   await expect(page.getByRole("article")).toHaveCount(27);
@@ -48,12 +48,7 @@ test("month counts every completed activity, paginates and keeps all actions in 
   await expect(page.locator('section[aria-labelledby="entry-detail-title"]')).toContainText(scenario.detailText);
   await expect(page.getByRole("button", { name: /Corregir|Archivar|Reprogramar|Guardar anotación|Copiar/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Cerrar detalle", exact: true }).click();
-  for (const name of ["Registrar actividad", "Anotar descanso", "Planificar entrenamiento"]) {
-    await page.getByRole("button", { name, exact: true }).click();
-    await expect(page.locator("#construction-title")).toHaveText(name);
-    await expect(page.getByText("EN CONSTRUCCIÓN", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Volver al Diario", exact: true }).click();
-  }
+  await expect(page.getByRole("button", { name: /Registrar actividad|Anotar descanso|Planificar entrenamiento/ })).toHaveCount(0);
   const nav = page.getByRole("navigation", { name: "Entrenamiento", exact: true });
   for (const name of ["Temporizador", "Resumen"]) {
     await nav.getByRole("button", { name, exact: true }).click();
@@ -61,7 +56,7 @@ test("month counts every completed activity, paginates and keeps all actions in 
     await expect(page.getByRole("region", { name: "Calendario mensual de actividad" })).toHaveCount(0);
     await page.getByRole("button", { name: "Volver al Diario", exact: true }).click();
   }
-  await expect(cell(page, fixture.today)).toHaveAttribute("data-level", "3");
+  await expect(cell(page, fixture.today)).toHaveAttribute("aria-pressed", "true");
   for (const button of await page.locator("button[data-date]").all()) {
     const box = await button.boundingBox(); expect(box!.width).toBeGreaterThanOrEqual(44); expect(box!.height).toBeGreaterThanOrEqual(44);
   }

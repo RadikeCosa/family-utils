@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { activityMonth, selectedMonthDay, activityDayLabel, activityLevel } from "./activity-month.ts";
+import { activityMonth, selectedMonthDay, activityDayLabel, activityLevel, durationLevel, compactDuration } from "./activity-month.ts";
 import { emptyCounts } from "./diary.ts";
 import { dayInZone } from "../calendar/civil.ts";
 
@@ -34,4 +34,11 @@ test("intensity counts all completed activities and accessible labels keep disti
   assert.match(activityDayLabel("2026-12-18", "2026-12-17", emptyCounts()), /futuro.*0 actividades realizadas/);
   assert.doesNotMatch(activityDayLabel("2026-12-17", "2026-12-17", null, true), /0 actividades/);
   assert.match(activityDayLabel("2026-12-17", "2026-12-17", null), /Cargando actividad/);
+});
+
+test("duration scale uses accumulated seconds and compact minutes", () => {
+  assert.deepEqual([null, 1, 900, 901, 1800, 1801, 3600, 3601].map(durationLevel), [0, 1, 1, 2, 2, 3, 3, 4]);
+  assert.equal(compactDuration(2700), "45m");
+  assert.equal(compactDuration(4800), "1h20");
+  assert.equal(compactDuration(1), "1m");
 });

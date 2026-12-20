@@ -33,7 +33,7 @@ export default function ActivityDayDetails({ date, month, detailId, refresh, onO
   useEffect(() => { if (itemId) heading.current?.focus(); }, [itemId]);
   const page = list.key === date ? list.value : null, loading = list.key !== date || list.status === "loading" || list.status === "idle";
   return <section className={styles.dayDetails} aria-labelledby="activity-day-title">
-    <div className={styles.detailHeading}><h2 id="activity-day-title">{civilLabel(date)}</h2><span className={styles.badge}>Solo lectura</span></div>
+    <div className={styles.detailHeading}><h2 id="activity-day-title">{civilLabel(date)}</h2></div>
     {detailId && <section className={styles.entryDetail} aria-labelledby={item ? "entry-detail-title" : undefined} aria-label={item ? undefined : "Detalle de la anotación"}>
       <button type="button" onClick={onClose}>Cerrar detalle</button>
       {detail.status === "loading" || detail.status === "idle" || detail.key !== detailId ? <p role="status">Cargando detalle…</p> : detail.status === "error" ? <div role="alert"><p>No se pudo consultar el detalle. {detail.error}</p><button type="button" onClick={() => void loadDetail()}>Reintentar detalle</button></div> : item ? <><h2 id="entry-detail-title" tabIndex={-1} ref={heading}>{entryTitle(item)}</h2><p>{civilLabel(item.date)} · {statusLabel(item)}</p><Content content={item.result ?? item.plan} />{item.result !== null && item.plan !== null && <details><summary>Lo planificado</summary><Content content={item.plan} /></details>}</> : null}

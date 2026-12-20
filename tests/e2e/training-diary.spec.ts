@@ -61,12 +61,34 @@ test("transitioned diary stays readable with writing disabled and the previous p
     await expect(page.locator("#entry-detail-title")).toHaveText("Actividad ficticia");
     await expect(page.getByText("Modo de consulta. Tus registros se conservan.", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Cerrar detalle", exact: true }).click();
-    await page.getByRole("button", { name: "Registrar actividad", exact: true }).click();
-    await expect(page.locator("#construction-title")).toHaveText("Registrar actividad");
-    await page.getByRole("button", { name: "Volver al Diario", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Entrenamiento", exact: true })).toBeFocused();
+    await expect(page.getByRole("button", { name: "Registrar actividad", exact: true })).toHaveCount(0);
     expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
     expect(await fixture.snapshot()).toEqual(before); expect(writes).toEqual([]);
     await page.screenshot({ path: info.outputPath("diario-consulta.png"), fullPage: true });
   } finally { await reader?.close(); await fixture.close(); }
+});
+
+test("registro diario de descanso y reemplazo confirmado", async ({ page, context }) => {
+  const db = await diaryDatabase();
+  let server: Awaited<ReturnType<typeof diaryServer>> | undefined;
+  try {
+    server = await diaryServer(db.url, true, true, true);
+    const profile = await diaryProfile(server, "Integrante ficticio", db.pool);
+    await context.addCookies(profile.cookie.split("; ").map((item: string) => {
+      const [name, ...value] = item.split("=");
+      return { name, value: value.join("="), url: server!.origin };
+    }));
+    await page.goto(`${server.origin}/entrenamiento`);
+    await page.getByRole("button", { name: "Anotar descanso", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Anotar descanso", exact: true })).toBeDisabled();
+    await page.getByRole("button", { name: "Registrar actividad", exact: true }).click();
+    await page.getByLabel("Tipo de ejercicio").fill("Caminar");
+    await page.getByLabel("Duración en minutos").fill("45");
+    await page.getByLabel("Intensidad percibida").selectOption("4");
+    await page.getByRole("button", { name: "Guardar actividad" }).click();
+    await page.getByRole("button", { name: "Confirmar reemplazo" }).click();
+    await expect(page.getByRole("heading", { name: "Caminar", exact: true })).toBeVisible();
+    await expect(page.locator('button[data-date][aria-pressed="true"]')).toContainText("45m");
+    await expect(page.getByRole("button", { name: "Anotar descanso", exact: true })).toBeDisabled();
+  } finally { await server?.close(); await db.close(); }
 });
