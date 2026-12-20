@@ -1,7 +1,17 @@
 export type StepKind = "preparation" | "work" | "rest" | "transition";
 export type Intensity = "easy" | "moderate" | "hard";
+export type Side = "left" | "right" | "alternating" | "bilateral";
+export type FixedSide = Extract<Side, "left" | "right">;
+export type NumericRange = { min: number; max: number };
+export type StepDetails = {
+  blockName?: string; exerciseName?: string; instruction?: string; side?: Side;
+  load?: string; targetRepetitions?: NumericRange; effortReserve?: NumericRange; material?: string;
+};
 export type TimerStep = {
   type: "step"; id: string; name: string; kind: StepKind; durationMs: number; intensity?: Intensity;
+  details?: StepDetails; completion?: "timed" | "repetitions";
+  /** Only transition steps carry the destination side. */
+  sideChange?: { to: FixedSide };
 };
 export type TimerGroup = {
   type: "group"; id: string; name?: string; children: TimerNode[]; repeats: number;
@@ -57,6 +67,22 @@ export function simpleSequence(config: TimerConfig): TimerNode[] {
   ];
 }
 
+export function validateStepMetadata(step: TimerStep): void {
+  const details = step.details;
+  const range = (value: NumericRange | undefined, min: number) => {
+    if (value && (!Number.isInteger(value.min) || !Number.isInteger(value.max) || value.min < min || value.max < value.min))
+      throw new Error("Rango de repeticiones o RIR inválido.");
+  };
+  range(details?.targetRepetitions, 1);
+  range(details?.effortReserve, 0);
+  if (details?.side && !["left", "right", "alternating", "bilateral"].includes(details.side))
+    throw new Error("Lado inválido.");
+  if (step.completion && (step.kind !== "work" || !["timed", "repetitions"].includes(step.completion)))
+    throw new Error("La confirmación de repeticiones requiere un paso de trabajo.");
+  if (step.sideChange && (step.kind !== "transition" || !["left", "right"].includes(step.sideChange.to)))
+    throw new Error("El cambio de lado requiere un paso de transición.");
+}
+
 export function compileTimeline(nodes: readonly TimerNode[]): TimelineStep[] {
   const result: TimelineStep[] = [];
   let offset = 0, visits = 0;
@@ -72,6 +98,7 @@ export function compileTimeline(nodes: readonly TimerNode[]): TimelineStep[] {
             !["preparation", "work", "rest", "transition"].includes(node.kind) ||
             node.intensity !== undefined && !["easy", "moderate", "hard"].includes(node.intensity))
           throw new Error("Paso inválido.");
+        validateStepMetadata(node);
         if (!node.durationMs) continue;
         const endMs = offset + node.durationMs;
         if (!Number.isSafeInteger(endMs)) throw new Error("Duración inválida.");
