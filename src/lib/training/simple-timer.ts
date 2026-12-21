@@ -10,7 +10,7 @@ export type StepDetails = {
 };
 export type TimerStep = {
   type: "step"; id: string; name: string; kind: StepKind; durationMs: number; intensity?: Intensity;
-  timeCategory?: StepTimeCategory;
+  timeCategory?: StepTimeCategory; activity?: "bike";
   details?: StepDetails; completion?: "timed" | "repetitions";
   /** Only transition steps carry the destination side. */
   sideChange?: { to: FixedSide };
@@ -23,6 +23,7 @@ export type TimerGroup = {
   /** Omit this explicit rest step only on the final circuit round. */
   finalRestId?: string;
   expectedDurationMs?: number;
+  alternatives?: { node: TimerGroup; objective: string; equipment: string[]; toleranceNote?: string }[];
 };
 export type TimerNode = TimerStep | TimerGroup;
 export type TimelineGroup = {
