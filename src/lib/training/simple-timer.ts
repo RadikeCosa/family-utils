@@ -184,10 +184,18 @@ export function timerSnapshot(run: TimerRun): TimerSnapshot {
   const execution = projectExecution(run.timeline, run.log, run.elapsedMs, run.nodes);
   const snapshot = projectTimer(execution.timeline, run.log, execution.cursorMs, run.status);
   const remaining = run.status === "finished" ? 0 : execution.remainingTotalMs;
+  let visibleRemaining = snapshot.remainingMs;
+  if (snapshot.current?.step.kind === "rest" && snapshot.position) {
+    for (let i = snapshot.position.timelineIndex + 1; i < execution.timeline.length; i++) {
+      const extension = execution.timeline[i];
+      if (extension.step.timeCategory !== "manualRestExtension") break;
+      visibleRemaining += extension.endMs - extension.startMs;
+    }
+  }
   const next = advanceExecution(execution.timeline, execution.cursorMs, execution.returns,
-    snapshot.remainingMs || 0);
+    visibleRemaining || 0);
   const nextStep = next.crossed.at(-1)?.to ?? null;
-  return { ...snapshot, elapsedMs: run.elapsedMs, totalMs: run.elapsedMs + remaining,
+  return { ...snapshot, remainingMs: visibleRemaining, elapsedMs: run.elapsedMs, totalMs: run.elapsedMs + remaining,
     next: run.status === "finished" ? null : nextStep,
     nextWork: run.status === "finished" ? null : snapshot.nextWork };
 
@@ -246,7 +254,8 @@ export function sampleTimer(run: TimerRun, now: ClockSample): TimerEvent[] {
       events.push(emit(run, { type: "roundEnded", timestamp, circuitId: circuit.id, round: circuit.round,
         outcome: skipped ? "partial" : "completed" }));
     }
-    if (to) events.push(emit(run, { type: "phaseChanged", timestamp, from: effective, to }));
+    if (to && !(effective.step.kind === "rest" && to.step.timeCategory === "manualRestExtension"))
+      events.push(emit(run, { type: "phaseChanged", timestamp, from: effective, to }));
   }
   if (advance.advancedMs >= execution.remainingTotalMs) {
     run.status = "finished"; run.lastSample = null;
@@ -254,13 +263,15 @@ export function sampleTimer(run: TimerRun, now: ClockSample): TimerEvent[] {
     return [finished];
   }
   // Never replay old audio cues after a delayed sample.
-  if (advance.crossed.length) {
+  if (advance.crossed.some(({ step, to }) => to &&
+      !(step.step.kind === "rest" && to.step.timeCategory === "manualRestExtension"))) {
     const after = timerSnapshot(run);
     return [{ type: "phaseChanged", timestamp: now.wall, from: before.current, to: after.current! }];
   }
+  if (advance.crossed.length) return [];
   const after = timerSnapshot(run);
   const oldSecond = Math.ceil(before.remainingMs / 1000), newSecond = Math.ceil(after.remainingMs / 1000);
-  if (newSecond < oldSecond && newSecond >= 1 && newSecond <= 3)
+  if (frequent && newSecond < oldSecond && newSecond >= 1 && newSecond <= 3)
     events.push({ type: "countdown", timestamp: now.wall, seconds: newSecond as 3 | 2 | 1 });
   return events;
 }

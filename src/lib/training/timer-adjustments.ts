@@ -86,10 +86,13 @@ export function applyAdjustment(run: TimerRun, action: TimerAdjustment, now: Clo
       event = { ...base, type: "restExtended", occurrenceId: current.occurrenceId, addedMs: action.addedMs, revision };
       break;
     }
-    case "skip":
-      revision.cursorMs = current.endMs;
+    case "skip": {
+      let end = position.timelineIndex;
+      while (execution.timeline[end + 1]?.step.timeCategory === "manualRestExtension") end++;
+      revision.cursorMs = execution.timeline[end].endMs;
       event = { ...base, type: "stepSkipped", occurrenceId: current.occurrenceId, elapsedInStepMs: position.elapsedInStepMs, revision };
       break;
+    }
     case "back": {
       const previous = [...draft.log].reverse().find(item =>
         item.type === "stepCompleted" || item.type === "windowEnded" || item.type === "stepSegmentEnded");

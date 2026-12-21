@@ -47,6 +47,7 @@ test("adjustments while paused remain paused and do not advance active time", ()
   const run = fixture(); pauseTimer(run, clock(35000));
   applyAdjustment(run, { type: "extendRest", addedMs: 15000 }, clock(100000));
   assert.equal(current(run).status, "paused"); assert.equal(run.elapsedMs, 35000);
+  assert.equal(current(run).remainingMs, 20000);
   resumeTimer(run, clock(120000)); sampleTimer(run, clock(125000));
   assert.equal(current(run).current?.step.timeCategory, "manualRestExtension");
   assert.equal(current(run).remainingMs, 15000);
@@ -106,4 +107,49 @@ test("serialized revisions project identically after a clock gap", () => {
   const restored = JSON.parse(JSON.stringify(run)) as typeof run;
   assert.deepEqual(projectExecution(restored.timeline, restored.log, restored.elapsedMs, restored.nodes),
     projectExecution(run.timeline, run.log, run.elapsedMs, run.nodes));
+});
+
+test("replacement rejects a shorter or incompatible current step without changing the session", () => {
+  const run = fixture();
+  const root = run.nodes![0] as TimerGroup;
+  const circuit = root.children[0] as TimerGroup;
+  const station = circuit.children[0] as TimerGroup;
+  const alternative = station.alternatives![0].node;
+  (alternative.children[0] as TimerStep).durationMs = 5000;
+  const before = structuredClone(run);
+  assert.throws(() => applyAdjustment(run, { type: "replace", alternativeId: "a" }, clock(10000)), /tiempo consumido/);
+  assert.deepEqual(run, before);
+});
+
+test("recompilation after a long gap emits no stale countdown or phase cues", () => {
+  const run = fixture();
+  const events = applyAdjustment(run, { type: "replace", alternativeId: "a" }, clock(45000, false));
+  assert.equal(events.filter(e => e.type === "countdown").length, 0);
+  assert.ok(events.filter(e => e.type === "phaseChanged").length <= 1);
+  assert.equal(round(run), 2);
+});
+
+test("skipping an extended rest skips its extra segments without completing them", () => {
+  const run = fixture(); sampleTimer(run, clock(31000));
+  applyAdjustment(run, { type: "extendRest", addedMs: 15000 }, clock(31000));
+  assert.equal(current(run).remainingMs, 24000);
+  applyAdjustment(run, { type: "skip" }, clock(31000));
+  assert.equal(round(run), 2);
+  assert.equal(run.log.filter(e => e.type === "stepCompleted" && e.step.step.kind === "rest").length, 0);
+});
+
+test("finishing a round while paused keeps the clock paused", () => {
+  const run = fixture(); pauseTimer(run, clock(10000));
+  applyAdjustment(run, { type: "finishRound" }, clock(70000));
+  assert.equal(current(run).status, "paused"); assert.equal(current(run).remainingMs, 20000);
+  resumeTimer(run, clock(80000)); sampleTimer(run, clock(100000));
+  assert.equal(current(run).current?.step.kind, "rest");
+});
+
+test("a long gap within an extended rest does not play a stale countdown", () => {
+  const run = fixture(); sampleTimer(run, clock(31000));
+  applyAdjustment(run, { type: "extendRest", addedMs: 15000 }, clock(31000));
+  const events = sampleTimer(run, clock(54000, false));
+  assert.equal(current(run).remainingMs, 1000);
+  assert.deepEqual(events, []);
 });
