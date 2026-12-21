@@ -60,7 +60,15 @@ test("TimerNode family versions and private recoverable checkpoints", { skip: !c
       assert.equal((await send("release", 2)).body.checkpoint.version, 3);
       const claim = await send("claim", 3, other);
       assert.equal(claim.body.checkpoint.version, 4);
-      assert.equal((await send("discard", 4, other)).body.checkpoint, null);
+      applyAdjustment(run, { type: "finish" }, clock(10000));
+      const finished = { ...value, run, uncertain: false };
+      assert.equal((await send("save", 4, other, { checkpoint: finished })).body.checkpoint.version, 5);
+      assert.equal((await send("discard", 5, other)).body.checkpoint, null);
+      const archived = (await db.pool.query("SELECT checkpoint FROM training_timer_node_sessions WHERE id=$1 AND owner_member_id=$2",
+        [value.sessionId, owner.id])).rows[0].checkpoint;
+      assert.equal(archived.source.version, 1);
+      assert.equal(archived.run.status, "finished");
+      assert.ok(archived.run.log.some(event => event.type === "restExtended"));
     });
   } finally { await server?.close(); await reader?.close(); await db.close(); }
 });

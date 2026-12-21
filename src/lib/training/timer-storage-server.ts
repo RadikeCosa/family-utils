@@ -109,6 +109,15 @@ async function routines(tx: PoolClient, family: string, input: Record<string, un
     [id, family, expected + 1, name, JSON.stringify(nodes), op]);
   return { id, version: expected + 1, name, replayed: false };
 }
+async function archiveFinished(tx: PoolClient, family: string, member: string, value: CheckpointInput) {
+  if (value.run.status !== "finished") return;
+  await tx.query(`INSERT INTO training_timer_node_sessions(id,owner_member_id,family_id,checkpoint)
+    VALUES($1,$2,$3,$4::jsonb) ON CONFLICT DO NOTHING`, [value.sessionId, member, family, JSON.stringify(value)]);
+  const saved = (await tx.query("SELECT checkpoint FROM training_timer_node_sessions WHERE id=$1 AND owner_member_id=$2 AND family_id=$3",
+    [value.sessionId, member, family])).rows[0];
+  if (!saved || !isDeepStrictEqual(saved.checkpoint, value))
+    fail(409, "SESSION_CONFLICT", "La sesión finalizada ya existe con otros datos.");
+}
 async function checkpoint(tx: PoolClient, family: string, member: string, input: Record<string, unknown> | null) {
   const args = [member, family];
   const read = async () => (await tx.query(`SELECT checkpoint,version,updated_at,
@@ -128,6 +137,9 @@ async function checkpoint(tx: PoolClient, family: string, member: string, input:
       fail(409, "SESSION_EXISTS", "Ya hay una sesión recuperable. Recuperala o descartala primero.");
     }
     if (value.source) await routineVersion(tx, family, value.source.id, value.source.version);
+    if ((await tx.query("SELECT id FROM training_timer_node_sessions WHERE id=$1", [value.sessionId])).rowCount)
+      fail(409, "SESSION_CONFLICT", "Esta sesión ya finalizó.");
+    await archiveFinished(tx, family, member, value);
     await tx.query(`INSERT INTO training_timer_node_checkpoints(owner_member_id,family_id,session_id,version,checkpoint,holder_id,lease_until)
       VALUES($1,$2,$3,1,$4::jsonb,$5,clock_timestamp()+interval '30 seconds')`,
     [member, family, value.sessionId, JSON.stringify(value), holder]);
@@ -147,6 +159,9 @@ async function checkpoint(tx: PoolClient, family: string, member: string, input:
         if (value.sessionId !== old.checkpoint.sessionId || !isDeepStrictEqual(value.source, old.checkpoint.source))
           fail(409, "SESSION_CONFLICT", "La identidad de la sesión cambió.");
         if (value.run.elapsedMs < old.checkpoint.run.elapsedMs) fail(409, "SESSION_CONFLICT", "El progreso retrocedió.");
+        if (old.checkpoint.run.status === "finished" && !isDeepStrictEqual(old.checkpoint, value))
+          fail(409, "SESSION_CONFLICT", "Una sesión finalizada es inmutable.");
+        await archiveFinished(tx, family, member, value);
         await tx.query(`UPDATE training_timer_node_checkpoints SET checkpoint=$3::jsonb,version=version+1,
           updated_at=clock_timestamp(),lease_until=clock_timestamp()+interval '30 seconds' WHERE owner_member_id=$1 AND family_id=$2`,
         [...args, JSON.stringify(value)]);

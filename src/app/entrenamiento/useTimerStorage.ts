@@ -97,13 +97,14 @@ export function useTimerStorage(scope: string, enabled: boolean, writable: boole
     } catch (error) { setNotice(errorText(error)); void refresh(); }
     finally { setBusy(false); }
   }, [client, pending, writable, restore, refresh]);
-  const discard = useCallback(async (remote?: Remote) => {
-    if (!client || !writable) return;
+  const discard = useCallback(async (remote?: Remote, finalRun?: TimerRun) => {
+    if (!client || !writable) return true;
     setBusy(true);
     try {
+      if (finalRun?.status === "finished" && owned.current) await client.save(finalRun);
       await client.discard(remote?.version); owned.current = false; lost.current = false;
-      setPending(null); setNotice("Checkpoint descartado.");
-    } catch (error) { setNotice(errorText(error)); void refresh(); }
+      setPending(null); setNotice("Checkpoint descartado."); return true;
+    } catch (error) { setNotice(errorText(error)); void refresh(); return false; }
     finally { setBusy(false); }
   }, [client, writable, refresh]);
   return { client, routines, pending, ready, notice, busy, writable, savedAt, refresh, saveRoutine, begin, recover, discard,

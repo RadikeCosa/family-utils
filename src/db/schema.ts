@@ -1412,3 +1412,10 @@ export const timerNodeCheckpoints = pgTable("training_timer_node_checkpoints", {
 }, t => [foreignKey({ columns: [t.ownerMemberId, t.familyId], foreignColumns: [members.id, members.familyId] }),
   check("timer_node_checkpoint_version", sql`${t.version}>0`),
   check("timer_node_checkpoint_lease", sql`(${t.holderId} IS NULL) = (${t.leaseUntil} IS NULL)`)]);
+
+export const timerNodeSessions = pgTable("training_timer_node_sessions", {
+  id: uuid("id").primaryKey(), ownerMemberId: uuid("owner_member_id").notNull(), familyId: uuid("family_id").notNull(),
+  checkpoint: jsonb("checkpoint").$type<import("@/lib/training/timer-storage-contract").CheckpointInput>().notNull(),
+  completedAt: timestamp("completed_at", { withTimezone: true }).notNull().defaultNow(),
+}, t => [foreignKey({ columns: [t.ownerMemberId, t.familyId], foreignColumns: [members.id, members.familyId] }),
+  index("timer_node_sessions_owner").on(t.ownerMemberId, t.familyId, t.completedAt.desc())]);

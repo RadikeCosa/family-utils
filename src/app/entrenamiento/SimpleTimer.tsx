@@ -208,8 +208,11 @@ export default function SimpleTimer({ visible, onActiveChange, storageScope, sto
           <button type="button" disabled={snapshot.status !== "running"} onClick={pause}>Pausar</button>
           <button type="button" disabled={snapshot.status !== "paused"} onClick={() => { if (storage.canResume()) resume(); else setStorageMessage("Recuperá el último checkpoint antes de reanudar."); }}>Reanudar</button>
         </>}
-        <button type="button" onClick={() => {
-          if (snapshot.elapsedMs <= 0 || window.confirm("¿Reiniciar y descartar el progreso?")) { reset(); setAdjustmentMessage(""); if (storageEnabled) void storage.discard(); }
+        <button type="button" onClick={async () => {
+          if (snapshot.elapsedMs > 0 && !window.confirm("¿Reiniciar y descartar el progreso?")) return;
+          if (storageEnabled && snapshot.status === "finished" && !await storage.discard(undefined, getRun())) return;
+          reset(); setAdjustmentMessage(""); setStorageMessage("");
+          if (storageEnabled && snapshot.status !== "finished") void storage.discard();
         }}>Reiniciar</button>
       </div>
       {active && <TimerAdjustments snapshot={snapshot} adjust={adjust} getOptions={getAdjustmentOptions} announce={setAdjustmentMessage} />}
