@@ -1,4 +1,5 @@
-export type StepTimeCategory = "station" | "scheduledRest" | "includedChange" | "additionalTransition" | "windowRemainder";
+import { advanceExecution, projectExecution, type AdjustmentEvent } from "./timer-execution.ts";
+export type StepTimeCategory = "station" | "scheduledRest" | "includedChange" | "additionalTransition" | "windowRemainder" | "manualRestExtension";
 export type StepKind = "preparation" | "work" | "rest" | "transition";
 export type Intensity = "easy" | "moderate" | "hard";
 export type Side = "left" | "right" | "alternating" | "bilateral" | "each";
@@ -31,13 +32,16 @@ export type TimelineGroup = {
   siblingIndex: number; siblingCount: number;
 };
 export type TimelineStep = {
-  occurrenceId: string; step: TimerStep; startMs: number; endMs: number; iterationPath: number[];
+  occurrenceId: string; sourceOccurrenceId?: string; partial?: boolean; step: TimerStep; startMs: number; endMs: number; iterationPath: number[];
   groups?: TimelineGroup[];
 };
 export type TimerPosition = { timelineIndex: number; occurrenceId: string; elapsedInStepMs: number };
 export type TimerStatus = "idle" | "running" | "paused" | "finished";
 export type ClockSample = { wall: number; monotonic: number; visible: boolean };
 export type TimerEvent =
+  | AdjustmentEvent
+  | { type: "stepSegmentEnded"; timestamp: number; step: TimelineStep }
+  | { type: "roundEnded"; timestamp: number; circuitId: string; round: number; outcome: "completed" | "partial" }
   | { type: "started" | "paused" | "resumed" | "finished" | "reset"; timestamp: number }
   | { type: "stepCompleted"; timestamp: number; step: TimelineStep }
   | { type: "windowFinished"; timestamp: number; occurrenceId: string;
@@ -51,7 +55,7 @@ export type TimerSnapshot = {
   round: number; rounds: number;
 };
 export type TimerRun = {
-  timeline: TimelineStep[]; status: TimerStatus; elapsedMs: number; lastSample: ClockSample | null;
+  timeline: TimelineStep[]; nodes?: TimerNode[]; status: TimerStatus; elapsedMs: number; lastSample: ClockSample | null;
   log: Exclude<TimerEvent, { type: "countdown" }>[];
 };
 export type TimerConfig = { workSeconds: number; restSeconds: number; preparationSeconds: number; rounds: number };
@@ -152,9 +156,9 @@ export function compileTimeline(nodes: readonly TimerNode[]): TimelineStep[] {
   return result;
 }
 
-export function createTimer(timeline: readonly TimelineStep[]): TimerRun {
+export function createTimer(timeline: readonly TimelineStep[], nodes?: readonly TimerNode[]): TimerRun {
   if (!timeline.length) throw new Error("Línea de tiempo vacía.");
-  return { timeline: structuredClone([...timeline]), status: "idle", elapsedMs: 0, lastSample: null, log: [] };
+  return { timeline: structuredClone([...timeline]), ...(nodes ? { nodes: structuredClone([...nodes]) } : {}), status: "idle", elapsedMs: 0, lastSample: null, log: [] };
 }
 /** Classify elapsed timeline time without double counting.
  * A confirmed window's remainder is windowRemainder within the station duration.
@@ -176,7 +180,16 @@ function effectiveStep(step: TimelineStep, log: TimerRun["log"]): TimelineStep {
 }
 
 export function timerSnapshot(run: TimerRun): TimerSnapshot {
-  return projectTimer(run.timeline, run.log, run.elapsedMs, run.status);
+  const execution = projectExecution(run.timeline, run.log, run.elapsedMs, run.nodes);
+  const snapshot = projectTimer(execution.timeline, run.log, execution.cursorMs, run.status);
+  const remaining = run.status === "finished" ? 0 : execution.remainingTotalMs;
+  const next = advanceExecution(execution.timeline, execution.cursorMs, execution.returns,
+    snapshot.remainingMs || 0);
+  const nextStep = next.crossed.at(-1)?.to ?? null;
+  return { ...snapshot, elapsedMs: run.elapsedMs, totalMs: run.elapsedMs + remaining,
+    next: run.status === "finished" ? null : nextStep,
+    nextWork: run.status === "finished" ? null : snapshot.nextWork };
+
 }
 
 export function projectTimer(timeline: readonly TimelineStep[], log: TimerRun["log"],
@@ -205,31 +218,42 @@ export function startTimer(run: TimerRun, now: ClockSample): TimerEvent[] {
 export function sampleTimer(run: TimerRun, now: ClockSample): TimerEvent[] {
   if (run.status !== "running" || !run.lastSample) return [];
   const previous = run.lastSample, before = timerSnapshot(run);
+  const execution = projectExecution(run.timeline, run.log, run.elapsedMs, run.nodes);
   const monoDelta = now.monotonic - previous.monotonic;
   const frequent = previous.visible && now.visible && monoDelta >= 0 && monoDelta <= 2000;
   const delta = Math.max(0, frequent ? monoDelta : now.wall - previous.wall);
-  run.elapsedMs = Math.min(before.totalMs, run.elapsedMs + delta);
-  run.lastSample = { ...now }; // Re-anchor even after a backward wall-clock jump.
+  const advance = advanceExecution(execution.timeline, execution.cursorMs, execution.returns, delta);
+  run.elapsedMs += advance.advancedMs;
+  run.lastSample = { ...now };
   const events: TimerEvent[] = [];
-  const crossed = run.timeline.filter(step => step.endMs > before.elapsedMs && step.endMs <= run.elapsedMs);
-  for (const step of crossed) {
-    const timestamp = now.wall - Math.max(0, delta - (step.endMs - before.elapsedMs));
+  for (const crossing of advance.crossed) {
+    const { step, to } = crossing;
+    const timestamp = now.wall - Math.max(0, delta - crossing.offsetMs);
     const effective = effectiveStep(step, run.log);
     if (step.step.completion === "repetitions") {
       const confirmed = run.log.some(event => event.type === "windowFinished" && event.occurrenceId === step.occurrenceId);
       events.push(emit(run, { type: "windowEnded", timestamp, occurrenceId: step.occurrenceId, confirmed }));
+    } else if (step.partial || step.step.timeCategory === "manualRestExtension") {
+      events.push(emit(run, { type: "stepSegmentEnded", timestamp, step }));
     } else events.push(emit(run, { type: "stepCompleted", timestamp, step }));
-    const index = run.timeline.indexOf(step);
-    const next = run.timeline[index + 1];
-    if (next) events.push(emit(run, { type: "phaseChanged", timestamp, from: effective, to: next }));
+    const circuit = step.groups?.find(group => group.role === "circuit");
+    const nextCircuit = to?.groups?.find(group => group.role === "circuit");
+    if (circuit && (!nextCircuit || nextCircuit.id !== circuit.id || nextCircuit.round !== circuit.round)) {
+      const skipped = run.log.some(event => event.type === "stepSkipped" &&
+        execution.timeline.some(item => item.occurrenceId === event.occurrenceId &&
+          item.groups?.some(group => group.id === circuit.id && group.round === circuit.round)));
+      events.push(emit(run, { type: "roundEnded", timestamp, circuitId: circuit.id, round: circuit.round,
+        outcome: skipped ? "partial" : "completed" }));
+    }
+    if (to) events.push(emit(run, { type: "phaseChanged", timestamp, from: effective, to }));
   }
-  if (run.elapsedMs >= before.totalMs) {
+  if (advance.advancedMs >= execution.remainingTotalMs) {
     run.status = "finished"; run.lastSample = null;
-    const finished = emit(run, { type: "finished", timestamp: now.wall - Math.max(0, delta - (before.totalMs - before.elapsedMs)) });
+    const finished = emit(run, { type: "finished", timestamp: now.wall - Math.max(0, delta - advance.advancedMs) });
     return [finished];
   }
-  // Log every crossed boundary, but sound only the current phase after a delayed sample.
-  if (crossed.length) {
+  // Never replay old audio cues after a delayed sample.
+  if (advance.crossed.length) {
     const after = timerSnapshot(run);
     return [{ type: "phaseChanged", timestamp: now.wall, from: before.current, to: after.current! }];
   }
@@ -239,6 +263,7 @@ export function sampleTimer(run: TimerRun, now: ClockSample): TimerEvent[] {
     events.push({ type: "countdown", timestamp: now.wall, seconds: newSecond as 3 | 2 | 1 });
   return events;
 }
+
 /** A manual confirmation applies only to the displayed running occurrence.
  * The scheduled side-change stays at the original boundary, allowing recovery
  * until the allocated side ends. Paused and stale confirmations are ignored.
@@ -253,7 +278,8 @@ export function confirmWindow(run: TimerRun, occurrenceId: string, now: ClockSam
     elapsedBeforeConfirmationMs: snapshot.position.elapsedInStepMs, remainingWindowMs: snapshot.remainingMs,
     category: "windowRemainder" };
   emit(run, event);
-  const original = run.timeline[snapshot.position.timelineIndex];
+  const execution = projectExecution(run.timeline, run.log, run.elapsedMs, run.nodes);
+  const original = execution.timeline[snapshot.position.timelineIndex];
   const rest = effectiveStep(original, run.log);
   return [event, emit(run, { type: "phaseChanged", timestamp: now.wall, from: snapshot.current, to: rest })];
 }
@@ -276,12 +302,13 @@ export function resetTimer(run: TimerRun, now: ClockSample): TimerEvent[] {
 /** Replace the future from the same occurrence. Sample the clock before calling. */
 export function recompileTimer(run: TimerRun, nodes: readonly TimerNode[]): void {
   if (run.status !== "running" && run.status !== "paused") throw new Error("No hay un paso actual.");
+  const execution = projectExecution(run.timeline, run.log, run.elapsedMs, run.nodes);
   const position = timerSnapshot(run).position!;
   const compiled = compileTimeline(nodes);
   const index = compiled.findIndex(step => step.occurrenceId === position.occurrenceId);
   if (index < 0 || compiled[index].endMs - compiled[index].startMs <= position.elapsedInStepMs)
     throw new Error("La edición elimina el paso actual o su tiempo consumido.");
-  const prefix = run.timeline.slice(0, position.timelineIndex);
+  const prefix = execution.timeline.slice(0, position.timelineIndex);
   let offset = prefix.at(-1)?.endMs ?? 0;
   const suffix = compiled.slice(index).map(step => {
     const duration = step.endMs - step.startMs;
@@ -289,8 +316,10 @@ export function recompileTimer(run: TimerRun, nodes: readonly TimerNode[]): void
     offset += duration;
     return result;
   });
-  run.timeline = [...prefix, ...suffix];
-  run.elapsedMs = (suffix[0].startMs + position.elapsedInStepMs);
+  const revision = { timeline: [...prefix, ...suffix], cursorMs: suffix[0].startMs + position.elapsedInStepMs,
+    returns: [], nodes: structuredClone([...nodes]) };
+  emit(run, { type: "planRecompiled", timestamp: run.lastSample?.wall ?? run.log.at(-1)?.timestamp ?? 0,
+    atElapsedMs: run.elapsedMs, revision });
 }
 
 /** Re-anchor after deserialization in a new browser clock origin. */
