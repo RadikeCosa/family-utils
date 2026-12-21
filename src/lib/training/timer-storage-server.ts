@@ -4,7 +4,7 @@ import { getPool } from "@/db";
 import { navigationKey } from "@/lib/navigation/storage";
 import { trainingDiaryEnabled, trainingTimerNodeStorageEnabled } from "./config";
 import { actorFor, activeActor, errorResponse, fail, response, trainingUnavailable } from "./server";
-import { CHECKPOINT_BYTES, ROUTINE_BYTES, parseCheckpoint as decodeCheckpoint, parseRoutineNodes as decodeNodes,
+import { CHECKPOINT_BYTES, ROUTINE_BYTES, parseCheckpoint as decodeCheckpoint, parseLibraryNodes as decodeNodes,
   routineName as decodeName, storageId as decodeId, storageVersion as decodeVersion,
   type CheckpointInput, type StoredRoutine } from "./timer-storage-contract";
 import { object, onlyKeys, TrainingValidationError } from "./rules";

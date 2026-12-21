@@ -25,7 +25,8 @@ test("TimerNode family versions and private recoverable checkpoints", { skip: !c
       return { status: res.status, body: await res.json() };
     }
     const nodes = simpleSequence({ workSeconds: 30, restSeconds: 10, preparationSeconds: 0, rounds: 3 });
-    const id = randomUUID(), create = { action: "create", id, operationId: randomUUID(), name: "Rutina sintética", nodes };
+    const id = randomUUID(), create = { action: "create", id, operationId: randomUUID(), name: "Rutina sintética",
+      nodes: [{ type: "group", id: "routine", role: "routine", name: "Rutina", repeats: 1, children: nodes }] };
     await t.test("immutable versions, replay, duplication and family isolation", async () => {
       assert.equal((await call("routines", owner, create)).body.version, 1);
       assert.equal((await call("routines", owner, create)).body.replayed, true);

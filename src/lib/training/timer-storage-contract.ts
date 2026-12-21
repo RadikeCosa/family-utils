@@ -98,6 +98,11 @@ export function parseRoutineNodes(value: unknown): TimerNode[] {
   if (timeline.length > 10000 || timeline.at(-1)!.endMs > MAX_TIMER_MS) fail();
   return structuredClone(nodes);
 }
+export function parseLibraryNodes(value: unknown): TimerNode[] {
+  const nodes = parseRoutineNodes(value);
+  if (nodes.length !== 1 || nodes[0].type !== "group" || nodes[0].role !== "routine") return fail();
+  return nodes;
+}
 function checkTimeline(value: unknown): asserts value is TimelineStep[] {
   if (!Array.isArray(value) || !value.length || value.length > 10000) fail();
   let end = 0;

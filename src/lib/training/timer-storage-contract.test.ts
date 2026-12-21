@@ -36,3 +36,14 @@ test("reject malformed trees, oversized data and invalid identities", () => {
   assert.throws(() => parseCheckpoint({ ...value, extra: "x".repeat(3 * 1024 * 1024) }));
   assert.throws(() => parseCheckpoint({ ...value, run: { ...value.run, elapsedMs: -1 } }));
 });
+
+test("all reference routines can be saved without changing their structure", async () => {
+  const { thursdayRoutine, strengthARoutine, bikeOnlyRoutine, shortRoutine } = await import("./timer-reference.ts");
+  for (const root of [thursdayRoutine(), strengthARoutine(), bikeOnlyRoutine(), shortRoutine()])
+    assert.deepEqual(parseRoutineNodes([root]), [root]);
+});
+test("malformed event payloads cannot be restored", () => {
+  const value = checkpoint();
+  assert.throws(() => parseCheckpoint({ ...value, run: { ...value.run, log: [{ type: "phaseChanged", timestamp: 0, from: null, to: {} }] } }));
+  assert.throws(() => parseCheckpoint({ ...value, run: { ...value.run, log: [{ type: "stepSkipped", timestamp: 0 }] } }));
+});
