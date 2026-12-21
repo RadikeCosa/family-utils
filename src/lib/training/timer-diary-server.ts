@@ -30,7 +30,9 @@ export async function timerDiaryRequest(request: Request) {
     if (write && request.headers.get("origin") && request.headers.get("origin") !== new URL(request.url).origin)
       fail(403, "NO_ACCESS", "Origen no permitido.");
     const input = write ? await readTrainingBody(request) : null;
-    const sessionId = id(input ? input.sessionId : new URL(request.url).searchParams.get("sessionId"));
+    const query = new URL(request.url).searchParams;
+    let sessionId = input ? id(input.sessionId) : query.has("sessionId") ? id(query.get("sessionId")) : null;
+    const entryId = !write && query.has("entryId") ? id(query.get("entryId")) : null;
     tx = await getPool().connect(); await tx.query("BEGIN"); await activeActor(tx, actor);
     const state = (await tx.query("SELECT transitioned_at FROM training_diary_state WHERE singleton=true FOR SHARE")).rows[0];
     if (!state?.transitioned_at) fail(404, "NOT_FOUND", "El Diario todavía no está habilitado.");
@@ -39,6 +41,13 @@ export async function timerDiaryRequest(request: Request) {
       await tx.query("INSERT INTO training_diary_revisions(owner_member_id,family_id) VALUES($1,$2) ON CONFLICT DO NOTHING", [actor.memberId, actor.familyId]);
       await tx.query("SELECT revision FROM training_diary_revisions WHERE owner_member_id=$1 FOR UPDATE", [actor.memberId]);
     }
+    if (!sessionId && entryId) {
+      const found = (await tx.query("SELECT session_id FROM training_timer_diary_links WHERE entry_id=$1 AND owner_member_id=$2 AND family_id=$3",
+        [entryId, actor.memberId, actor.familyId])).rows[0];
+      if (!found) { await tx.query("COMMIT"); return response({ linked: false }); }
+      sessionId = found.session_id;
+    }
+    if (!sessionId) throw new TrainingValidationError("Falta la sesión.");
     const archive = (await tx.query(`SELECT checkpoint FROM training_timer_node_sessions
       WHERE id=$1 AND owner_member_id=$2 AND family_id=$3 FOR SHARE`, [sessionId, actor.memberId, actor.familyId])).rows[0];
     if (!archive) fail(404, "NOT_FOUND", "La sesión finalizada no está disponible.");

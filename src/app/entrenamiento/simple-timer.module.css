@@ -53,3 +53,9 @@
 .adjustmentButtons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 12px; }
 .adjustments dialog { max-width: min(90vw, 440px); padding: 20px; border: 1px solid #526457; border-radius: 12px; color: #101820; background: #fff; }
 .adjustments dialog::backdrop { background: rgb(0 0 0 / 45%); }
+
+.diaryForm { display: grid; gap: 12px; margin-top: 16px; }
+.diaryForm label, .diaryForm details label { display: grid; gap: 4px; min-width: 0; }
+.diaryForm details label { margin-top: 8px; }
+.diaryForm input { min-width: 0; max-width: 100%; }
+.diaryForm summary { cursor: pointer; min-height: 44px; padding-block: 10px; }

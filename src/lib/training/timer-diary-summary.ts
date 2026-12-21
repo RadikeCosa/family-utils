@@ -4,7 +4,7 @@ import type { TimerEvent, TimerRun, TimelineStep } from "./simple-timer.ts";
 export type SessionTimes = {
   stationMs: number; scheduledRestMs: number; includedChangeMs: number;
   additionalTransitionMs: number; windowRemainderMs: number; manualRestExtensionMs: number;
-  manualPauseMs: number; activeMs: number; clockMs: number; recordedMs: number;
+  manualPauseMs: number; unclassifiedMs: number; activeMs: number; clockMs: number; recordedMs: number;
 };
 export type RoundReview = { circuitId: string; round: number };
 export type SessionSummary = {
@@ -22,7 +22,7 @@ const roundKey = (r: RoundReview) => r.circuitId + ":" + r.round;
 export function summarizeTimer(run: TimerRun): SessionSummary {
   const times: SessionTimes = { stationMs: 0, scheduledRestMs: 0, includedChangeMs: 0,
     additionalTransitionMs: 0, windowRemainderMs: 0, manualRestExtensionMs: 0,
-    manualPauseMs: 0, activeMs: run.elapsedMs, clockMs: 0, recordedMs: 0 };
+    manualPauseMs: 0, unclassifiedMs: 0, activeMs: run.elapsedMs, clockMs: 0, recordedMs: 0 };
   const bike = { plannedMs: 0, moderatePlannedMs: 0, timedMs: 0 };
   const rounds = new Map<string, RoundReview>();
   for (const step of run.timeline) {
@@ -106,6 +106,7 @@ export function summarizeTimer(run: TimerRun): SessionSummary {
   interval(run.elapsedMs);
   if (paused !== null && end !== null) times.manualPauseMs += Math.max(0, end - paused);
   times.clockMs = start !== null && end !== null ? Math.max(0, end - start) : run.elapsedMs + times.manualPauseMs;
+  times.unclassifiedMs = Math.max(0, times.clockMs - times.activeMs - times.manualPauseMs);
   // Included changes are already inside a station window. Add once for comparison.
   times.recordedMs = times.stationMs + times.windowRemainderMs + times.includedChangeMs + times.scheduledRestMs;
   if (partialRound && completed.has(roundKey(partialRound))) partialRound = null;

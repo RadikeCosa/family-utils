@@ -6,6 +6,7 @@ import {
 import { routineClock } from "@/lib/training/timer-preview";
 import { focusClock } from "@/lib/training/focus-presentation";
 import TimerLibrary from "./TimerLibrary";
+import TimerDiaryReview from "./TimerDiaryReview";
 import { useTimerStorage } from "./useTimerStorage";
 import type { RoutineVersion } from "@/lib/training/timer-storage-contract";
 import type { RoutineSource } from "@/lib/training/timer-node-client";
@@ -52,9 +53,9 @@ function DurationInput({ label, value, onChange, error }: {
   </fieldset>;
 }
 
-export default function SimpleTimer({ visible, onActiveChange, storageScope, storageEnabled, storageWritable }: {
+export default function SimpleTimer({ visible, onActiveChange, storageScope, storageEnabled, storageWritable, diaryEnabled }: {
   visible: boolean; onActiveChange: (active: boolean) => void;
-  storageScope: string; storageEnabled: boolean; storageWritable: boolean;
+  storageScope: string; storageEnabled: boolean; storageWritable: boolean; diaryEnabled: boolean;
 }) {
   const [fields, setFields] = useState(initial);
   const [mode, setMode] = useState<"simple" | "station" | "routine">("simple");
@@ -217,6 +218,9 @@ export default function SimpleTimer({ visible, onActiveChange, storageScope, sto
       </div>
       {active && <TimerAdjustments snapshot={snapshot} adjust={adjust} getOptions={getAdjustmentOptions} announce={setAdjustmentMessage} />}
     </div>}
+    {diaryEnabled && snapshot.status === "finished" && storage.finishedId &&
+      <TimerDiaryReview key={storage.finishedId} sessionId={storage.finishedId} scope={storageScope} />}
+    {diaryEnabled && snapshot.status === "finished" && !storage.finishedId && <p role="status">Esperando guardar la sesión para revisarla.</p>}
     <p role="status" aria-live="polite" className={styles.help}>{adjustmentMessage}</p>
     <div className={styles.audioControls}>
       <button type="button" onClick={testSound}>Probar sonido</button>

@@ -16,6 +16,7 @@ export function useTimerStorage(scope: string, enabled: boolean, writable: boole
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [finishedId, setFinishedId] = useState<string | null>(null);
   const owned = useRef(false), lastAck = useRef(0), saving = useRef(false), lost = useRef(false);
   const refresh = useCallback(async () => {
     if (!client) return;
@@ -39,7 +40,7 @@ export function useTimerStorage(scope: string, enabled: boolean, writable: boole
   }, [client, writable]);
   const begin = useCallback(async (source: RoutineSource) => {
     if (!client || !writable) return;
-    owned.current = false; lost.current = false;
+    owned.current = false; lost.current = false; setFinishedId(null);
     try {
       await client.begin(getRun(), source); owned.current = true; lastAck.current = Date.now(); setSavedAt(lastAck.current);
       setNotice("Sesión protegida con checkpoints.");
@@ -76,6 +77,7 @@ export function useTimerStorage(scope: string, enabled: boolean, writable: boole
     const checkpoint = async () => {
       const ok = await save();
       if (ok && status === "finished" && !stopped && owned.current) {
+        setFinishedId(client.sessionId());
         try { await client.release(); owned.current = false; }
         catch { setNotice("La sesión terminó. No se pudo liberar el control todavía."); }
       }
@@ -103,10 +105,10 @@ export function useTimerStorage(scope: string, enabled: boolean, writable: boole
     try {
       if (finalRun?.status === "finished" && owned.current) await client.save(finalRun);
       await client.discard(remote?.version); owned.current = false; lost.current = false;
-      setPending(null); setNotice("Checkpoint descartado."); return true;
+      setPending(null); setFinishedId(null); setNotice("Checkpoint descartado."); return true;
     } catch (error) { setNotice(errorText(error)); void refresh(); return false; }
     finally { setBusy(false); }
   }, [client, writable, refresh]);
-  return { client, routines, pending, ready, notice, busy, writable, savedAt, refresh, saveRoutine, begin, recover, discard,
+  return { client, routines, pending, ready, notice, busy, writable, savedAt, finishedId, refresh, saveRoutine, begin, recover, discard,
     blocked: !!pending, canResume: () => !lost.current };
 }

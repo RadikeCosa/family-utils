@@ -48,6 +48,7 @@ export class TimerNodeClient {
     this.pending.delete(key);
     return result;
   }
+  sessionId() { return this.checkpoint?.checkpoint.sessionId ?? null; }
   readCheckpoint() { return this.request<{ checkpoint: RemoteCheckpoint | null }>("checkpoint"); }
   private serial<T>(task: () => Promise<T>): Promise<T> {
     const result = this.queue.then(task, task);
