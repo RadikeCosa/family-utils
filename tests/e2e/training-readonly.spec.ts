@@ -66,7 +66,7 @@ test("month displays duration, paginates and respects disabled registration", as
   await expect(page.getByRole("button", { name: /Registrar actividad|Anotar descanso|Planificar entrenamiento/ })).toHaveCount(0);
   const nav = page.getByRole("navigation", { name: "Entrenamiento", exact: true });
   await nav.getByRole("button", { name: "Temporizador", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Iniciar", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Temporizador rápido", exact: true })).toBeVisible();
   for (const name of ["Resumen"]) {
     await nav.getByRole("button", { name, exact: true }).click();
     await expect(page.locator("#construction-title")).toHaveText(name);
@@ -150,6 +150,6 @@ test("legacy links, keyboard dates, future days and archived details never expos
   await open(page, "?seccion=temporizador&detalle=00000000-0000-4000-8000-000000000000");
   await expect(page.getByRole("heading", { name: "Temporizador", exact: true })).toBeVisible();
   await expect(page).not.toHaveURL(/detalle=/);
-  await expect(page.getByRole("button", { name: "Iniciar", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Temporizador rápido", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Guardar|Editar/ })).toHaveCount(0);
 });
