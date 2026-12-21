@@ -53,3 +53,17 @@ La comprobación adicional de patrones de registros previos abarcó parches,
 mensajes y nombres de archivos del historial exclusivo. No se encontraron
 coincidencias. Se comprobó también la ausencia de una referencia remota
 actual al respaldo.
+
+## Revisión final de ajustes en marcha
+
+Se revisaron el diff completo y los parches de todos los commits exclusivos
+respecto de la rama base. Las búsquedas de los valores del registro original,
+incluidas sus representaciones numéricas, no encontraron coincidencias en
+parches, mensajes ni nombres de archivos.
+
+La búsqueda adicional de rutas locales, fechas, contactos, secretos y términos
+de salud encontró únicamente términos genéricos del procedimiento en este
+documento. Se revisaron los archivos nuevos y las pruebas usan escenarios
+sintéticos. La revisión textual requiere una nueva revisión humana antes de
+cualquier publicación. Las comprobaciones en dispositivos y la decisión sobre
+RIR continúan pendientes. No se realizó push.
