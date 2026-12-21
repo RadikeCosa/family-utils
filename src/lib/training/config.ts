@@ -16,3 +16,7 @@ export function trainingRoutineEditorEnabled() { return process.env.TRAINING_ROU
 export function trainingTimerNodeStorageEnabled() {
   return trainingEnabled() && trainingHiitEnabled() && process.env.TRAINING_TIMER_NODE_STORAGE_ENABLED === "true";
 }
+
+export function trainingTimerDiaryEnabled() {
+  return trainingTimerNodeStorageEnabled() && trainingDiaryEnabled() && process.env.TRAINING_TIMER_DIARY_ENABLED === "true";
+}
