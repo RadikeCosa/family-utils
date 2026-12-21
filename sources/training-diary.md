@@ -770,7 +770,7 @@ El descanso final se omite. La sesión continúa en memoria al cambiar de secci�
 Reiniciar con progreso requiere confirmación. FIN permanece hasta reiniciar.
 No se escribe en el Diario ni en almacenamiento del navegador.
 
-Un compilador transforma pasos y grupos repetidos, con excepciones por vuelta,
+Un compilador transforma pasos y grupos repetidos, con parches por estación y vuelta,
 en una línea de tiempo con offsets. El motor consume esa línea y conserva un
 registro en memoria de eventos de inicio, pausa, reanudación, final de paso,
 cambio de fase, fin y reinicio. Los pasos omitidos no se registran como realizados.
@@ -802,15 +802,34 @@ configuraciones ni sesiones. Bloque y ejercicio se identifican por separado.
 RIR indica repeticiones en reserva y se expresa como rango de enteros no negativos.
 La intensidad prescrita se muestra como suave, moderada o intensa.
 
-Al confirmar repeticiones, el resto de la ventana se convierte en descanso hasta
+Al confirmar repeticiones, el resto se clasifica como sobrante de ventana hasta
 el límite original. En el primer lado se conserva el cambio programado. Se ignoran
 confirmaciones durante pausa, preparación o pasos sin repetición. El registro en
 memoria conserva el instante de confirmación, el tiempo consumido y el restante.
-El tiempo efectivo de fuerza queda desconocido sin confirmación. El descanso de
-ventana pertenece a la estación, separado de transiciones y pausas manuales.
+El tiempo efectivo de fuerza queda desconocido sin confirmación. El sobrante de
+ventana pertenece a la estación y se distingue del descanso programado,
+los cambios incluidos, las transiciones adicionales y las pausas manuales.
 
 La voz y la vibración son opcionales. La voz prefiere es-AR y luego español
 disponible. Se interrumpe antes de la cuenta final de tres segundos. En pasos
 cortos se usa solo la señal de cambio. Los avisos atrasados se descartan.
 Safari de iOS puede carecer de vibración y limitar la reproducción de audio.
 Las comprobaciones físicas siguen en [el registro de dispositivos](training-timer-device-checks.md).
+
+### Rutinas en memoria
+
+Las plantillas Jueves, Fuerza A, bici sola y sesión corta producen árboles
+del modelo común. El editor permite modificar estaciones por vuelta, desde
+una vuelta o en todas. Los parches se aplican por identificador de estación.
+El descanso final se omite exclusivamente mediante `finalRestId`.
+Seleccionar menos vueltas crea una copia de ejecución y conserva la plantilla.
+
+La vista previa se calcula desde la línea compilada. Distingue bici por
+intensidad, equipo, descansos y transiciones. Las alternativas se eligen
+manualmente y muestran diferencias de duración y lado. La pantalla de ejecución
+muestra circuito, vuelta, estación y tiempo total restante.
+
+El editor conserva el borrador en la página. No guarda, recupera ni registra
+sesiones. Los tiempos internos de cambios sin duración especificada en la
+referencia permanecen dentro de la ventana. Las verificaciones físicas y la
+decisión sobre RIR siguen pendientes en el [registro](training-timer-device-checks.md).
