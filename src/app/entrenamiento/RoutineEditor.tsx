@@ -186,9 +186,14 @@ function CircuitEditor({ circuit, selectedRounds, onRounds, onChange, onRemove }
   </fieldset>;
 }
 
-function RoutineEditor({ onStart }: { onStart: (root: TimerGroup) => void }) {
-  const [template, setTemplate] = useState<Template>("thursday");
-  const [root, setRoot] = useState<TimerGroup>(() => thursdayRoutine());
+function RoutineEditor({ onStart, initialRoot, onSave, canRevise, storageBusy, onTemplateChange }: {
+  onStart: (root: TimerGroup) => void; initialRoot?: TimerGroup;
+  onSave?: (root: TimerGroup, copy: boolean) => void; canRevise?: boolean; storageBusy?: boolean;
+  onTemplateChange?: () => void;
+}) {
+  const [template, setTemplate] = useState<Template | "saved">(initialRoot ? "saved" : "thursday");
+  const [root, setRoot] = useState<TimerGroup>(() => initialRoot ? structuredClone(initialRoot) : thursdayRoutine());
+  const [routineName, setRoutineName] = useState(initialRoot?.name ?? "Jueves");
   const [rounds, setRounds] = useState<Record<string, number>>({});
   const [error, setError] = useState("");
   const circuits = root.children.filter((node): node is TimerGroup => node.type === "group" && node.role === "circuit");
@@ -232,8 +237,10 @@ function RoutineEditor({ onStart }: { onStart: (root: TimerGroup) => void }) {
   };
   return <div className={styles.routineEditor}>
     <label>Plantilla de rutina<select value={template} onChange={e => {
-      const value = e.target.value as Template; setTemplate(value); setRoot(templates[value]()); setRounds({}); setError("");
-    }}>{Object.entries(templateLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+      const value = e.target.value as Template;
+      if (!(value in templates)) return;
+      setTemplate(value); setRoot(templates[value]()); setRoutineName(templateLabels[value]); setRounds({}); setError(""); onTemplateChange?.();
+    }}>{template === "saved" && <option value="saved">Rutina guardada</option>}{Object.entries(templateLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
     <fieldset className={styles.duration}><legend>Secciones</legend>
       {[["prep", "Preparación"], ["warmup", "Calentamiento"], ["cooldown", "Cierre"]].map(([id, label]) =>
         <label key={id}><input type="checkbox" checked={root.children.some(node => node.id === id)}
@@ -276,6 +283,15 @@ function RoutineEditor({ onStart }: { onStart: (root: TimerGroup) => void }) {
         {preview.warnings.map(warning => <p key={warning} role="status">{warning}</p>)}
       </> : <p role="alert">La rutina contiene tiempos inválidos.</p>}
     </section>
+    {onSave && <fieldset className={styles.duration}><legend>Guardar rutina</legend>
+      <label>Nombre de la rutina<input value={routineName} maxLength={120} onChange={e => setRoutineName(e.target.value)} /></label>
+      <div className={styles.controls}>
+        <button type="button" disabled={!preview || preview.totalMs > MAX_TIMER_MS || !routineName.trim() || storageBusy}
+          onClick={() => onSave({ ...root, name: routineName.trim() }, true)}>Guardar como nueva</button>
+        {canRevise && <button type="button" disabled={!preview || preview.totalMs > MAX_TIMER_MS || !routineName.trim() || storageBusy}
+          onClick={() => onSave({ ...root, name: routineName.trim() }, false)}>Guardar nueva versión</button>}
+      </div>
+    </fieldset>}
     {error && <p role="alert">{error}</p>}
     <button type="button" className={styles.primary} disabled={!preview || preview.totalMs > MAX_TIMER_MS}
       onClick={() => { try { onStart(execution); } catch { setError("Revisá la rutina antes de iniciar."); } }}>

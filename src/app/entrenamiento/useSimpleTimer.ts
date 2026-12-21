@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
-  compileTimeline, confirmWindow, createTimer, DEFAULT_TIMER_CONFIG, pauseTimer, resetTimer, resumeTimer, sampleTimer,
-  simpleSequence, startTimer, timerSnapshot, type TimerConfig, type TimerEvent, type TimerNode,
+  compileTimeline, confirmWindow, createTimer, hydrateTimerRun, DEFAULT_TIMER_CONFIG, pauseTimer, resetTimer, resumeTimer, sampleTimer,
+  simpleSequence, startTimer, timerSnapshot, type TimerConfig, type TimerEvent, type TimerNode, type TimerRun,
 } from "@/lib/training/simple-timer";
 import { projectExecution } from "@/lib/training/timer-execution";
 import { primaryCue, TimerCues } from "@/lib/training/timer-cues";
@@ -20,6 +20,7 @@ const now = () => ({ monotonic: performance.now(), wall: Date.now(), visible: do
 export function useSimpleTimer(visible: boolean) {
   const [run] = useState(() => createTimer(compileTimeline(simpleSequence(DEFAULT_TIMER_CONFIG))));
   const [snapshot, setSnapshot] = useState(() => timerSnapshot(run));
+  const [changeVersion, setChangeVersion] = useState(0);
   const audio = useRef<TimerAudio | null>(null);
   const cues = useRef<TimerCues | null>(null);
   const getCues = useCallback(() => cues.current ??= new TimerCues(), []);
@@ -61,7 +62,11 @@ export function useSimpleTimer(visible: boolean) {
   const start = useCallback((config: TimerConfig) => startNodes(simpleSequence(config)), [startNodes]);
   const confirm = useCallback(() => {
     const id = timerSnapshot(run).position?.occurrenceId;
-    if (id) publish(confirmWindow(run, id, now()));
+    if (id) {
+      const events = confirmWindow(run, id, now());
+      publish(events);
+      if (events.some(event => event.type === "windowFinished")) setChangeVersion(v => v + 1);
+    }
   }, [run, publish]);
   const pause = useCallback(() => { const events = pauseTimer(run, now()); audio.current?.stop(); cues.current?.stop(); publish(events); }, [run, publish]);
   const resume = useCallback(() => {
@@ -69,12 +74,19 @@ export function useSimpleTimer(visible: boolean) {
     resumeTimer(run, now()); setSnapshot(timerSnapshot(run));
   }, [run, unlock]);
   const reset = useCallback(() => { audio.current?.stop(); cues.current?.stop(); publish(resetTimer(run, now())); }, [run, publish]);
+  const getRun = useCallback(() => structuredClone(run), [run]);
+  const restoreRun = useCallback((saved: TimerRun) => {
+    audio.current?.stop(); cues.current?.stop();
+    hydrateTimerRun(run, saved);
+    setSnapshot(timerSnapshot(run));
+  }, [run]);
   const getAdjustmentOptions = useCallback(() => adjustmentOptions(run), [run]);
   const adjust = useCallback((action: TimerAdjustment) => {
     try {
       const events = applyAdjustment(run, action, now());
       audio.current?.stop(); cues.current?.stop();
       publish(events);
+      setChangeVersion(v => v + 1);
       return null;
     } catch (error) {
       return error instanceof Error ? error.message : "No se pudo aplicar el ajuste.";
@@ -159,6 +171,6 @@ export function useSimpleTimer(visible: boolean) {
     };
   }, [run]);
   useTimerWakeLock(visible && snapshot.status === "running");
-  return { snapshot, start, startNodes, confirm, pause, resume, reset, adjust, getAdjustmentOptions, muted, toggleMute, testSound, audioUnavailable,
+  return { snapshot, changeVersion, start, startNodes, confirm, pause, resume, reset, getRun, restoreRun, adjust, getAdjustmentOptions, muted, toggleMute, testSound, audioUnavailable,
     voice, vibration, cueSupport, toggleVoice, toggleVibration };
 }

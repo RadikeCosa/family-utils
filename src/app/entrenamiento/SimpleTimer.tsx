@@ -5,6 +5,10 @@ import {
 } from "@/lib/training/simple-timer";
 import { routineClock } from "@/lib/training/timer-preview";
 import { focusClock } from "@/lib/training/focus-presentation";
+import TimerLibrary from "./TimerLibrary";
+import { useTimerStorage } from "./useTimerStorage";
+import type { RoutineVersion } from "@/lib/training/timer-storage-contract";
+import type { RoutineSource } from "@/lib/training/timer-node-client";
 import TimerAdjustments from "./TimerAdjustments";
 import StationEditor from "./StationEditor";
 import RoutineEditor from "./RoutineEditor";
@@ -48,16 +52,55 @@ function DurationInput({ label, value, onChange, error }: {
   </fieldset>;
 }
 
-export default function SimpleTimer({ visible, onActiveChange }: {
+export default function SimpleTimer({ visible, onActiveChange, storageScope, storageEnabled, storageWritable }: {
   visible: boolean; onActiveChange: (active: boolean) => void;
+  storageScope: string; storageEnabled: boolean; storageWritable: boolean;
 }) {
   const [fields, setFields] = useState(initial);
   const [mode, setMode] = useState<"simple" | "station" | "routine">("simple");
   const [routineVisited, setRoutineVisited] = useState(false);
   const [adjustmentMessage, setAdjustmentMessage] = useState("");
   const { snapshot, start, startNodes, confirm, pause, resume, reset, muted, toggleMute, testSound, audioUnavailable,
-    voice, vibration, cueSupport, toggleVoice, toggleVibration, adjust, getAdjustmentOptions } = useSimpleTimer(visible);
-  const startRoutine = useCallback((root: import("@/lib/training/simple-timer").TimerGroup) => startNodes([root]), [startNodes]);
+    voice, vibration, cueSupport, toggleVoice, toggleVibration, adjust, getAdjustmentOptions, getRun, restoreRun, changeVersion } = useSimpleTimer(visible);
+  const storage = useTimerStorage(storageScope, storageEnabled, storageWritable, snapshot.status, getRun, restoreRun, pause, changeVersion);
+  const beginStorage = storage.begin;
+  const [loaded, setLoaded] = useState<RoutineVersion | null>(null);
+  const [editorKey, setEditorKey] = useState(0);
+  const [source, setSource] = useState<RoutineSource>(null);
+  const [storageMessage, setStorageMessage] = useState("");
+  const canStart = useCallback(() => {
+    if (storageEnabled && (!storage.ready || storage.blocked)) {
+      setStorageMessage("Resolvé la sesión recuperable antes de iniciar otra.");
+      return false;
+    }
+    return true;
+  }, [storageEnabled, storage.ready, storage.blocked]);
+  const startRoutine = useCallback((root: import("@/lib/training/simple-timer").TimerGroup) => {
+    if (!canStart()) return;
+    startNodes([root]); void beginStorage(source);
+  }, [startNodes, canStart, beginStorage, source]);
+  const startSimple = (config: TimerConfig) => {
+    if (!canStart()) return;
+    start(config); void storage.begin(null);
+  };
+  const startStation = (root: import("@/lib/training/simple-timer").TimerGroup) => {
+    if (!canStart()) return;
+    startNodes([root]); void storage.begin(null);
+  };
+  function loadRoutine(value: RoutineVersion) {
+    if (!window.confirm("¿Reemplazar el borrador del editor por esta versión?")) return;
+    const root = value.nodes[0];
+    if (value.nodes.length !== 1 || root.type !== "group" || root.role !== "routine") {
+      setStorageMessage("Esta versión no tiene una rutina editable."); return;
+    }
+    setLoaded(value); setSource({ id: value.id, version: value.version }); setEditorKey(n => n + 1);
+    setMode("routine"); setRoutineVisited(true); setStorageMessage("");
+  }
+  async function saveRoutine(root: import("@/lib/training/simple-timer").TimerGroup, copy: boolean) {
+    const result = await storage.saveRoutine(copy || !source ? "create" : "revise",
+      copy || !source ? { name: root.name, nodes: [root] } : { ...source, name: root.name, nodes: [root] });
+    if (result) setSource({ id: result.id, version: result.version });
+  }
   const config = configFrom(fields), errors = validateTimerConfig(config);
   const active = snapshot.status === "running" || snapshot.status === "paused";
   useEffect(() => { onActiveChange(active); }, [active, onActiveChange]);
@@ -72,12 +115,36 @@ export default function SimpleTimer({ visible, onActiveChange }: {
       <button type="button" aria-pressed={mode === "station"} onClick={() => setMode("station")}>Estación</button>
       <button type="button" aria-pressed={mode === "routine"} onClick={() => { setRoutineVisited(true); setMode("routine"); }}>Rutina</button>
     </div>}
-    {routineVisited && <div hidden={snapshot.status !== "idle" || mode !== "routine"}><RoutineEditor onStart={startRoutine} /></div>}
+    {storageEnabled && <>
+      {storage.notice && <p role="status" className={styles.help}>{storage.notice}</p>}
+      {active && storage.savedAt && <p className={styles.help}>Último checkpoint {new Date(storage.savedAt).toLocaleTimeString("es-AR")}.</p>}
+      {storageMessage && <p role="alert" className={styles.error}>{storageMessage}</p>}
+      {storage.pending && <section className={styles.duration} aria-labelledby="timer-recovery-title">
+        <h3 id="timer-recovery-title">Sesión recuperable</h3>
+        <p>Último progreso guardado. Si hubo una interrupción, revisá lo realizado antes de continuar.</p>
+        <div className={styles.controls}>
+          <button type="button" disabled={storage.busy || !storageWritable} onClick={async () => {
+            if (active && !window.confirm("¿Reemplazar la sesión actual por el checkpoint?")) return;
+            await storage.recover();
+          }}>Recuperar en pausa</button>
+          <button type="button" disabled={storage.busy || !storageWritable} onClick={() => {
+            if (window.confirm("¿Descartar el checkpoint guardado?")) void storage.discard(storage.pending!);
+          }}>Descartar checkpoint</button>
+          <button type="button" onClick={() => void storage.refresh()}>Actualizar estado</button>
+        </div>
+      </section>}
+      {snapshot.status === "idle" && mode === "routine" && <TimerLibrary storage={storage} onLoad={loadRoutine} />}
+    </>}
+    {routineVisited && <div hidden={snapshot.status !== "idle" || mode !== "routine"}>
+      <RoutineEditor key={editorKey} onStart={startRoutine} initialRoot={loaded?.nodes[0].type === "group" ? loaded.nodes[0] : undefined}
+        onSave={storageEnabled && storageWritable ? (root, copy) => void saveRoutine(root, copy) : undefined}
+        canRevise={!!source} storageBusy={storage.busy} onTemplateChange={() => setSource(null)} />
+    </div>}
     {snapshot.status === "idle" && mode === "routine" ? null :
-    snapshot.status === "idle" && mode === "station" ? <StationEditor onStart={group => startNodes([group])} /> :
+    snapshot.status === "idle" && mode === "station" ? <StationEditor onStart={startStation} /> :
     snapshot.status === "idle" ? <form onSubmit={event => {
       event.preventDefault();
-      if (!Object.keys(errors).length) start(config);
+      if (!Object.keys(errors).length) startSimple(config);
     }} noValidate>
       <div className={styles.fields}>
         <DurationInput label="Trabajo" value={fields.work} onChange={work => setFields(current => ({ ...current, work }))} error={fieldError("workSeconds")} />
@@ -139,10 +206,10 @@ export default function SimpleTimer({ visible, onActiveChange }: {
           <button type="button" onClick={confirm}>Terminé las repeticiones</button>}
         {active && <>
           <button type="button" disabled={snapshot.status !== "running"} onClick={pause}>Pausar</button>
-          <button type="button" disabled={snapshot.status !== "paused"} onClick={resume}>Reanudar</button>
+          <button type="button" disabled={snapshot.status !== "paused"} onClick={() => { if (storage.canResume()) resume(); else setStorageMessage("Recuperá el último checkpoint antes de reanudar."); }}>Reanudar</button>
         </>}
         <button type="button" onClick={() => {
-          if (snapshot.elapsedMs <= 0 || window.confirm("¿Reiniciar y descartar el progreso?")) { reset(); setAdjustmentMessage(""); }
+          if (snapshot.elapsedMs <= 0 || window.confirm("¿Reiniciar y descartar el progreso?")) { reset(); setAdjustmentMessage(""); if (storageEnabled) void storage.discard(); }
         }}>Reiniciar</button>
       </div>
       {active && <TimerAdjustments snapshot={snapshot} adjust={adjust} getOptions={getAdjustmentOptions} announce={setAdjustmentMessage} />}

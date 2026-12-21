@@ -142,6 +142,7 @@ export function parseCheckpoint(value: unknown): CheckpointInput {
   if (r.nodes !== undefined) parseRoutineNodes(r.nodes);
   if (!["running","paused","finished"].includes(String(r.status)) || !Number.isFinite(r.elapsedMs) ||
       Number(r.elapsedMs) < 0 || Number(r.elapsedMs) > MAX_TIMER_MS || !Array.isArray(r.log) || r.log.length > 5000) fail();
+  if (r.status === "running" && r.lastSample === null) fail();
   if (r.lastSample !== null) {
     const clock = record(r.lastSample); keys(clock, ["wall","monotonic","visible"]);
     if (!Number.isFinite(clock.wall) || !Number.isFinite(clock.monotonic) || typeof clock.visible !== "boolean") fail();
@@ -149,10 +150,73 @@ export function parseCheckpoint(value: unknown): CheckpointInput {
   const eventTypes = ["started","paused","resumed","finished","reset","stepCompleted","stepSegmentEnded","roundEnded",
     "windowFinished","windowEnded","phaseChanged","countdown","stepSkipped","restExtended","exerciseReplaced",
     "steppedBack","finishRoundRequested","passedToClosure","closureSkipped","finishedEarly","planRecompiled"];
+  const adjustments = new Set(["stepSkipped","restExtended","exerciseReplaced","steppedBack","finishRoundRequested",
+    "passedToClosure","closureSkipped","finishedEarly","planRecompiled"]);
+  const number = (value: unknown) => {
+    if (!Number.isFinite(value) || Number(value) < 0 || Number(value) > MAX_TIMER_MS) fail();
+  };
+  const single = (value: unknown) => {
+    const item = record(value);
+    number(item.startMs); number(item.endMs);
+    if (Number(item.endMs) <= Number(item.startMs)) fail();
+    checkTimeline([{ ...item, startMs: 0, endMs: Number(item.endMs) - Number(item.startMs) }]);
+  };
+  const ids = (value: unknown) => {
+    if (!Array.isArray(value) || value.length > 10000) fail();
+    for (const id of value as unknown[]) string(id, 1000);
+  };
   let lastElapsed = 0;
   for (const raw of r.log as unknown[]) {
     const e = record(raw);
     if (!eventTypes.includes(String(e.type)) || e.type === "countdown" || !Number.isFinite(e.timestamp)) fail();
+    if (adjustments.has(String(e.type)) !== (e.revision !== undefined)) fail();
+    switch (e.type) {
+      case "started": case "paused": case "resumed": case "finished": case "reset":
+        keys(e, ["type","timestamp"]); break;
+      case "stepCompleted": case "stepSegmentEnded":
+        keys(e, ["type","timestamp","step"]); single(e.step); break;
+      case "phaseChanged":
+        keys(e, ["type","timestamp","from","to"]); if (e.from !== null) single(e.from); single(e.to); break;
+      case "roundEnded":
+        keys(e, ["type","timestamp","circuitId","round","outcome"]); string(e.circuitId, 120);
+        if (!Number.isInteger(e.round) || Number(e.round) < 1 || Number(e.round) > 100 || !["completed","partial"].includes(String(e.outcome))) fail();
+        break;
+      case "windowFinished":
+        keys(e, ["type","timestamp","occurrenceId","elapsedBeforeConfirmationMs","remainingWindowMs","category"]);
+        string(e.occurrenceId, 1000); number(e.elapsedBeforeConfirmationMs); number(e.remainingWindowMs);
+        if (e.category !== "windowRemainder") fail(); break;
+      case "windowEnded":
+        keys(e, ["type","timestamp","occurrenceId","confirmed"]); string(e.occurrenceId, 1000);
+        if (typeof e.confirmed !== "boolean") fail(); break;
+      case "stepSkipped":
+        keys(e, ["type","timestamp","atElapsedMs","revision","occurrenceId","elapsedInStepMs"]);
+        string(e.occurrenceId, 1000); number(e.elapsedInStepMs); break;
+      case "restExtended":
+        keys(e, ["type","timestamp","atElapsedMs","revision","occurrenceId","addedMs"]);
+        string(e.occurrenceId, 1000); number(e.addedMs); if (!e.addedMs) fail(); break;
+      case "exerciseReplaced":
+        keys(e, ["type","timestamp","atElapsedMs","revision","stationId","round","before","after","elapsedInStepMs"]);
+        string(e.stationId, 120); number(e.elapsedInStepMs); checkNode(e.before, 0, { count: 0 }); checkNode(e.after, 0, { count: 0 });
+        if (!Number.isInteger(e.round) || Number(e.round) < 1 || Number(e.round) > 100) fail(); break;
+      case "steppedBack":
+        keys(e, ["type","timestamp","atElapsedMs","revision","fromOccurrenceId","toOccurrenceId"]);
+        string(e.fromOccurrenceId, 1000); string(e.toOccurrenceId, 1000); break;
+      case "finishRoundRequested":
+        keys(e, ["type","timestamp","atElapsedMs","revision","circuitId","round","skippedOccurrenceIds"]);
+        string(e.circuitId, 120); ids(e.skippedOccurrenceIds);
+        if (!Number.isInteger(e.round) || Number(e.round) < 1 || Number(e.round) > 100) fail(); break;
+      case "passedToClosure":
+        keys(e, ["type","timestamp","atElapsedMs","revision","circuitId","round","outcome","skippedOccurrenceIds"]);
+        string(e.circuitId, 120); ids(e.skippedOccurrenceIds);
+        if (e.outcome !== "partial" || !Number.isInteger(e.round) || Number(e.round) < 1 || Number(e.round) > 100) fail(); break;
+      case "closureSkipped":
+        keys(e, ["type","timestamp","atElapsedMs","revision","occurrenceIds"]); ids(e.occurrenceIds); break;
+      case "finishedEarly":
+        keys(e, ["type","timestamp","atElapsedMs","revision","occurrenceId","elapsedInStepMs"]);
+        if (e.occurrenceId !== null) string(e.occurrenceId, 1000); number(e.elapsedInStepMs); break;
+      case "planRecompiled": keys(e, ["type","timestamp","atElapsedMs","revision"]); break;
+      default: fail();
+    }
     if (e.revision !== undefined) {
       const revision = record(e.revision); keys(revision, ["timeline","cursorMs","returns","nodes"]);
       checkTimeline(revision.timeline);

@@ -343,3 +343,9 @@ export function restoreTimer(run: TimerRun, now: ClockSample): TimerEvent[] {
   if (run.status === "running") run.lastSample = { ...now };
   return events;
 }
+
+/** Replace the mutable engine handle with a validated, paused checkpoint. */
+export function hydrateTimerRun(target: TimerRun, saved: TimerRun) {
+  delete target.nodes;
+  Object.assign(target, structuredClone(saved));
+}
