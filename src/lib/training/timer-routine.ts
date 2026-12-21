@@ -1,4 +1,4 @@
-import type { TimerGroup, TimerNode } from "./simple-timer.ts";
+import { compileTimeline, type TimerGroup, type TimerNode } from "./simple-timer.ts";
 
 export type EditScope = "round" | "remaining" | "all";
 
@@ -41,4 +41,42 @@ export function stationInRound(circuit: TimerGroup, id: string, round: number): 
   if (!base || round < 1 || round > circuit.repeats) throw new Error("Estación o vuelta inválida.");
   const patch = circuit.patches?.[round];
   return patch && Object.hasOwn(patch, id) ? patch[id] : base;
+}
+
+
+
+export function compareAlternative(original: TimerGroup, alternative: TimerGroup) {
+  const describe = (node: TimerGroup) => {
+    const steps = compileTimeline([node]);
+    return {
+      durationMs: steps.at(-1)!.endMs,
+      sides: [...new Set(steps.flatMap(item => [
+        ...(item.step.details?.side ? [item.step.details.side] : []),
+        ...(item.step.sideChange ? ["to:" + item.step.sideChange.to] : []),
+      ]))].sort().join(","),
+    };
+  };
+  const before = describe(original), after = describe(alternative);
+  return { durationDeltaMs: after.durationMs - before.durationMs, sideChanged: before.sides !== after.sides };
+}
+
+export function resizeStation(station: TimerGroup, durationMs: number): TimerGroup {
+  if (station.repeats !== 1 || station.patches || !Number.isSafeInteger(durationMs) || durationMs <= 0 ||
+      station.children.some(child => child.type !== "step")) throw new Error("Duración de estación inválida.");
+  const steps = station.children as import("./simple-timer.ts").TimerStep[];
+  const fixed = steps.filter(step => step.kind === "transition").reduce((sum, step) => sum + step.durationMs, 0);
+  const adjustable = steps.filter(step => step.kind !== "transition");
+  const total = adjustable.reduce((sum, step) => sum + step.durationMs, 0);
+  if (!total || durationMs - fixed < adjustable.length * 1000) throw new Error("La duración no alcanza para sus tramos.");
+  let allocated = 0, remainingCount = adjustable.length;
+  const children = steps.map(step => {
+    if (step.kind === "transition") return step;
+    remainingCount--;
+    const available = durationMs - fixed - allocated;
+    const next = remainingCount === 0 ? available :
+      Math.max(1000, Math.min(available - remainingCount * 1000, Math.round((durationMs - fixed) * step.durationMs / total / 1000) * 1000));
+    allocated += next;
+    return { ...step, durationMs: next };
+  });
+  return { ...station, children };
 }
