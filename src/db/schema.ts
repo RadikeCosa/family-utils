@@ -1419,3 +1419,20 @@ export const timerNodeSessions = pgTable("training_timer_node_sessions", {
   completedAt: timestamp("completed_at", { withTimezone: true }).notNull().defaultNow(),
 }, t => [foreignKey({ columns: [t.ownerMemberId, t.familyId], foreignColumns: [members.id, members.familyId] }),
   index("timer_node_sessions_owner").on(t.ownerMemberId, t.familyId, t.completedAt.desc())]);
+
+// Private link between a frozen timer session and its single diary entry.
+export const trainingTimerDiaryLinks = pgTable("training_timer_diary_links", {
+  sessionId: uuid("session_id").primaryKey(), familyId: uuid("family_id").notNull(),
+  ownerMemberId: uuid("owner_member_id").notNull(), entryId: uuid("entry_id").notNull(),
+  sourceId: uuid("source_id"), sourceVersion: integer("source_version"),
+  review: jsonb("review").$type<import("@/lib/training/timer-diary-contract").TimerDiaryReview>().notNull(),
+  summary: jsonb("summary").$type<import("@/lib/training/timer-diary-summary").SessionSummary>().notNull(),
+  version: integer("version").notNull().default(1), createdAt: createdAt(), updatedAt: updatedAt(),
+}, t => [
+  foreignKey({ columns: [t.ownerMemberId, t.familyId], foreignColumns: [members.id, members.familyId] }),
+  foreignKey({ columns: [t.entryId, t.ownerMemberId, t.familyId], foreignColumns: [trainingEntries.id, trainingEntries.ownerMemberId, trainingEntries.familyId] }).onDelete("restrict"),
+  uniqueIndex("timer_diary_entry_unique").on(t.entryId),
+  index("timer_diary_compare_idx").on(t.ownerMemberId, t.familyId, t.sourceId, t.sourceVersion, t.createdAt.desc()),
+  check("timer_diary_link_version", sql`${t.version}>0`),
+  check("timer_diary_source_pair", sql`(${t.sourceId} IS NULL AND ${t.sourceVersion} IS NULL) OR (${t.sourceId} IS NOT NULL AND ${t.sourceVersion}>0)`),
+]);
