@@ -39,7 +39,7 @@ export function stationNode(draft: StationDraft): TimerGroup {
     children = [
       make("first", firstDuration, { completion, details: { ...draft.details, side: draft.firstSide } }),
       { type: "step", id: "change", name: "Cambio de lado", kind: "transition", durationMs: draft.changeMs,
-        sideChange: { to: second }, ...(draft.details ? { details: draft.details } : {}) },
+        timeCategory: "includedChange", sideChange: { to: second }, ...(draft.details ? { details: draft.details } : {}) },
       make("second", secondDuration, { completion, details: { ...draft.details, side: second } }),
     ];
   } else {

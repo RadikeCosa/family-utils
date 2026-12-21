@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   compileTimeline, confirmWindow, createTimer, pauseTimer, projectTimer, resumeTimer,
-  sampleTimer, startTimer, timerSnapshot,
+  sampleTimer, startTimer, timerSnapshot, stepTimeCategory,
 } from './simple-timer.ts';
 import { stationNode } from './timer-station.ts';
 
@@ -21,11 +21,12 @@ test('early confirmation rests to the original side boundary and survives JSON p
   const event = events[0];
   assert.equal(event.type, 'windowFinished');
   if (event.type === 'windowFinished') {
-    assert.equal(event.elapsedBeforeConfirmationMs, 15000); assert.equal(event.remainingWindowMs, 25000);
+    assert.equal(event.elapsedBeforeConfirmationMs, 15000); assert.equal(event.remainingWindowMs, 25000); assert.equal(event.category, "windowRemainder");
   }
   const copy = JSON.parse(JSON.stringify(run));
   assert.deepEqual(projectTimer(copy.timeline, copy.log, copy.elapsedMs, copy.status), timerSnapshot(run));
   assert.equal(timerSnapshot(run).current?.step.kind, 'rest');
+  assert.equal(stepTimeCategory(timerSnapshot(run).current!.step), "windowRemainder");
   assert.equal(timerSnapshot(run).remainingMs, 25000);
   assert.deepEqual(confirmWindow(run, id, clock(15000)), []);
   pauseTimer(run, clock(16000, 16000, false));
@@ -81,4 +82,13 @@ test("preparation, rest, transition and timed work ignore confirmation", () => {
     assert.deepEqual(confirmWindow(run, snapshot.position!.occurrenceId, clock(index * 5000)), []);
   }
   assert.equal(run.log.some(event => event.type === "windowFinished"), false);
+});
+
+test("time categories distinguish station, scheduled rest and both transition types", () => {
+  const timeline = compileTimeline([stationNode({ id: "s", name: "S", mode: "sides",
+    durationMs: 90000, changeMs: 10000, firstSide: "left" }),
+    { type: "step", id: "rest", name: "Rest", kind: "rest", durationMs: 1000 },
+    { type: "step", id: "transition", name: "Transition", kind: "transition", durationMs: 1000 }]);
+  assert.deepEqual(timeline.map(item => stepTimeCategory(item.step)),
+    ["station", "includedChange", "station", "scheduledRest", "additionalTransition"]);
 });

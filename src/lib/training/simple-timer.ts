@@ -1,3 +1,4 @@
+export type StepTimeCategory = "station" | "scheduledRest" | "includedChange" | "additionalTransition" | "windowRemainder";
 export type StepKind = "preparation" | "work" | "rest" | "transition";
 export type Intensity = "easy" | "moderate" | "hard";
 export type Side = "left" | "right" | "alternating" | "bilateral";
@@ -9,6 +10,7 @@ export type StepDetails = {
 };
 export type TimerStep = {
   type: "step"; id: string; name: string; kind: StepKind; durationMs: number; intensity?: Intensity;
+  timeCategory?: StepTimeCategory;
   details?: StepDetails; completion?: "timed" | "repetitions";
   /** Only transition steps carry the destination side. */
   sideChange?: { to: FixedSide };
@@ -29,7 +31,7 @@ export type TimerEvent =
   | { type: "started" | "paused" | "resumed" | "finished" | "reset"; timestamp: number }
   | { type: "stepCompleted"; timestamp: number; step: TimelineStep }
   | { type: "windowFinished"; timestamp: number; occurrenceId: string;
-      elapsedBeforeConfirmationMs: number; remainingWindowMs: number }
+      elapsedBeforeConfirmationMs: number; remainingWindowMs: number; category: "windowRemainder" }
   | { type: "windowEnded"; timestamp: number; occurrenceId: string; confirmed: boolean }
   | { type: "phaseChanged"; timestamp: number; from: TimelineStep | null; to: TimelineStep }
   | { type: "countdown"; timestamp: number; seconds: 3 | 2 | 1 };
@@ -125,19 +127,23 @@ export function createTimer(timeline: readonly TimelineStep[]): TimerRun {
   if (!timeline.length) throw new Error("Línea de tiempo vacía.");
   return { timeline: structuredClone([...timeline]), status: "idle", elapsedMs: 0, lastSample: null, log: [] };
 }
-/** Project the display from the immutable timeline, event log and elapsed clock.
- * A confirmed repetition window becomes scheduled rest until its original end.
- * For future time comparisons, time before confirmation belongs to the station
- * window, not measured effective strength work. Its remainder is programmed
- * rest within the station. Explicit transitions and manual pauses stay separate.
+/** Classify elapsed timeline time without double counting.
+ * A confirmed window's remainder is windowRemainder within the station duration.
+ * It is separate from scheduledRest, includedChange and additionalTransition.
+ * Manual pauses are events outside the advancing timeline, never step categories.
+ * Without confirmation effective strength work remains unknown.
  */
+export function stepTimeCategory(step: TimerStep): StepTimeCategory {
+  return step.timeCategory ?? (step.kind === "rest" ? "scheduledRest" :
+    step.kind === "transition" ? "additionalTransition" : "station");
+}
 function effectiveStep(step: TimelineStep, log: TimerRun["log"]): TimelineStep {
   const confirmation = log.find(event => event.type === "windowFinished" && event.occurrenceId === step.occurrenceId);
   if (!confirmation || confirmation.type !== "windowFinished") return step;
   const startMs = step.startMs + confirmation.elapsedBeforeConfirmationMs;
   return { ...step, occurrenceId: step.occurrenceId + ":remaining", startMs,
     step: { type: "step", id: step.step.id + ":remaining", name: "Descanso de la ventana",
-      kind: "rest", durationMs: step.endMs - startMs, details: step.step.details } };
+      kind: "rest", timeCategory: "windowRemainder", durationMs: step.endMs - startMs, details: step.step.details } };
 }
 
 export function timerSnapshot(run: TimerRun): TimerSnapshot {
@@ -215,7 +221,8 @@ export function confirmWindow(run: TimerRun, occurrenceId: string, now: ClockSam
   if (snapshot.status !== "running" || snapshot.position?.occurrenceId !== occurrenceId ||
       !snapshot.current || snapshot.current.step.completion !== "repetitions") return pending;
   const event: TimerEvent = { type: "windowFinished", timestamp: now.wall, occurrenceId,
-    elapsedBeforeConfirmationMs: snapshot.position.elapsedInStepMs, remainingWindowMs: snapshot.remainingMs };
+    elapsedBeforeConfirmationMs: snapshot.position.elapsedInStepMs, remainingWindowMs: snapshot.remainingMs,
+    category: "windowRemainder" };
   emit(run, event);
   const original = run.timeline[snapshot.position.timelineIndex];
   const rest = effectiveStep(original, run.log);
