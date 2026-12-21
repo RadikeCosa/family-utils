@@ -4,8 +4,10 @@ import {
   compileTimeline, confirmWindow, createTimer, DEFAULT_TIMER_CONFIG, pauseTimer, resetTimer, resumeTimer, sampleTimer,
   simpleSequence, startTimer, timerSnapshot, type TimerConfig, type TimerEvent, type TimerNode,
 } from "@/lib/training/simple-timer";
+import { projectExecution } from "@/lib/training/timer-execution";
 import { primaryCue, TimerCues } from "@/lib/training/timer-cues";
 import { TimerAudio } from "@/lib/training/timer-audio";
+import { applyAdjustment, adjustmentOptions, type TimerAdjustment } from "@/lib/training/timer-adjustments";
 import { useTimerWakeLock } from "./useTimerWakeLock";
 
 const subscribeSupport = () => () => {};
@@ -35,7 +37,7 @@ export function useSimpleTimer(visible: boolean) {
       cues.current?.stop(); return;
     }
     const event = primaryCue(events);
-    const spoken = cues.current?.handle(event ? [event] : [], run.timeline, current.remainingMs, !mutedRef.current);
+    const spoken = cues.current?.handle(event ? [event] : [], projectExecution(run.timeline, run.log, run.elapsedMs, run.nodes).timeline, current.remainingMs, !mutedRef.current);
     if (!event || mutedRef.current || spoken) return;
     if (audio.current && !audio.current.play(event)) setAudioUnavailable(true);
   }, [run]);
@@ -47,7 +49,7 @@ export function useSimpleTimer(visible: boolean) {
   }, []);
   const startNodes = useCallback((nodes: TimerNode[]) => {
     if (run.status !== "idle") return;
-    Object.assign(run, createTimer(compileTimeline(nodes)));
+    Object.assign(run, createTimer(compileTimeline(nodes), nodes));
     const events = startTimer(run, now());
     if (!mutedRef.current) void unlock().then(service => {
       if (service && !mutedRef.current && run.status === "running" && run.elapsedMs < 200)
@@ -67,6 +69,17 @@ export function useSimpleTimer(visible: boolean) {
     resumeTimer(run, now()); setSnapshot(timerSnapshot(run));
   }, [run, unlock]);
   const reset = useCallback(() => { audio.current?.stop(); cues.current?.stop(); publish(resetTimer(run, now())); }, [run, publish]);
+  const getAdjustmentOptions = useCallback(() => adjustmentOptions(run), [run]);
+  const adjust = useCallback((action: TimerAdjustment) => {
+    try {
+      const events = applyAdjustment(run, action, now());
+      audio.current?.stop(); cues.current?.stop();
+      publish(events);
+      return null;
+    } catch (error) {
+      return error instanceof Error ? error.message : "No se pudo aplicar el ajuste.";
+    }
+  }, [run, publish]);
   const toggleMute = useCallback(() => {
     mutedRef.current = !mutedRef.current; setMuted(mutedRef.current);
     if (mutedRef.current) { audio.current?.stop(); cues.current?.stopVoice(); }
@@ -146,6 +159,6 @@ export function useSimpleTimer(visible: boolean) {
     };
   }, [run]);
   useTimerWakeLock(visible && snapshot.status === "running");
-  return { snapshot, start, startNodes, confirm, pause, resume, reset, muted, toggleMute, testSound, audioUnavailable,
+  return { snapshot, start, startNodes, confirm, pause, resume, reset, adjust, getAdjustmentOptions, muted, toggleMute, testSound, audioUnavailable,
     voice, vibration, cueSupport, toggleVoice, toggleVibration };
 }

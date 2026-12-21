@@ -47,3 +47,9 @@
   .routineMatrix table { border-collapse: collapse; width: 100%; }
   .routineMatrix th, .routineMatrix td { padding: 6px; border: 1px solid #b9c5ba; text-align: left; }
 }
+
+.adjustments { margin-top: 24px; border-top: 1px solid #526457; padding-top: 16px; }
+.adjustmentPanel { margin: 12px 0; padding: 12px; min-width: 0; border: 1px solid #526457; border-radius: 10px; }
+.adjustmentButtons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 12px; }
+.adjustments dialog { max-width: min(90vw, 440px); padding: 20px; border: 1px solid #526457; border-radius: 12px; color: #101820; background: #fff; }
+.adjustments dialog::backdrop { background: rgb(0 0 0 / 45%); }

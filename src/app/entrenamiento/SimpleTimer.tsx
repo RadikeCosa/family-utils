@@ -5,6 +5,7 @@ import {
 } from "@/lib/training/simple-timer";
 import { routineClock } from "@/lib/training/timer-preview";
 import { focusClock } from "@/lib/training/focus-presentation";
+import TimerAdjustments from "./TimerAdjustments";
 import StationEditor from "./StationEditor";
 import RoutineEditor from "./RoutineEditor";
 import { useSimpleTimer } from "./useSimpleTimer";
@@ -53,8 +54,9 @@ export default function SimpleTimer({ visible, onActiveChange }: {
   const [fields, setFields] = useState(initial);
   const [mode, setMode] = useState<"simple" | "station" | "routine">("simple");
   const [routineVisited, setRoutineVisited] = useState(false);
+  const [adjustmentMessage, setAdjustmentMessage] = useState("");
   const { snapshot, start, startNodes, confirm, pause, resume, reset, muted, toggleMute, testSound, audioUnavailable,
-    voice, vibration, cueSupport, toggleVoice, toggleVibration } = useSimpleTimer(visible);
+    voice, vibration, cueSupport, toggleVoice, toggleVibration, adjust, getAdjustmentOptions } = useSimpleTimer(visible);
   const startRoutine = useCallback((root: import("@/lib/training/simple-timer").TimerGroup) => startNodes([root]), [startNodes]);
   const config = configFrom(fields), errors = validateTimerConfig(config);
   const active = snapshot.status === "running" || snapshot.status === "paused";
@@ -135,13 +137,17 @@ export default function SimpleTimer({ visible, onActiveChange }: {
       <div className={styles.controls}>
         {snapshot.status === "running" && snapshot.current?.step.completion === "repetitions" &&
           <button type="button" onClick={confirm}>Terminé las repeticiones</button>}
-        {snapshot.status === "running" && <button type="button" onClick={pause}>Pausar</button>}
-        {snapshot.status === "paused" && <button type="button" onClick={resume}>Reanudar</button>}
+        {active && <>
+          <button type="button" disabled={snapshot.status !== "running"} onClick={pause}>Pausar</button>
+          <button type="button" disabled={snapshot.status !== "paused"} onClick={resume}>Reanudar</button>
+        </>}
         <button type="button" onClick={() => {
-          if (snapshot.elapsedMs <= 0 || window.confirm("¿Reiniciar y descartar el progreso?")) reset();
+          if (snapshot.elapsedMs <= 0 || window.confirm("¿Reiniciar y descartar el progreso?")) { reset(); setAdjustmentMessage(""); }
         }}>Reiniciar</button>
       </div>
+      {active && <TimerAdjustments snapshot={snapshot} adjust={adjust} getOptions={getAdjustmentOptions} announce={setAdjustmentMessage} />}
     </div>}
+    <p role="status" aria-live="polite" className={styles.help}>{adjustmentMessage}</p>
     <div className={styles.audioControls}>
       <button type="button" onClick={testSound}>Probar sonido</button>
       <button type="button" onClick={toggleMute} aria-pressed={muted}>{muted ? "Activar sonido" : "Silenciar"}</button>
