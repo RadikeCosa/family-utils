@@ -111,7 +111,7 @@ test("14: Thursday complete, optional final circuit rest", () => {
   circuit[8].kind = "rest";
   const plan: TimerNode[] = [step("warmup", 300), group(circuit, 6), step("cooldown", 180)];
   assert.equal(compileTimeline(plan).at(-1)?.endMs, 95 * 60 * 1000);
-  (plan[1] as TimerGroup).overrides = { 6: circuit.slice(0, -1) };
+  (plan[1] as TimerGroup).finalRestId = "station8";
   assert.equal(compileTimeline(plan).at(-1)?.endMs, (94 * 60 + 15) * 1000);
 });
 test("15: Fuerza A can use two rounds without changing the five-round template", () => {
@@ -135,7 +135,7 @@ test("18: replace only round two, preserve completed history and partial round t
   const run = createTimer(compileTimeline([original]));
   startTimer(run, clock(0));
   sampleTimer(run, clock(35000, 35000, false));
-  const replacement = { ...original, overrides: { 2: [{ ...step("exercise", 30), name: "Alternativa" }] } };
+  const replacement = { ...original, patches: { 2: { exercise: { ...step("exercise", 30), name: "Alternativa" } } } };
   recompileTimer(run, [replacement]);
   assert.equal(timerSnapshot(run).current?.step.name, "Alternativa");
   assert.equal(timerSnapshot(run).position?.elapsedInStepMs, 5000);
@@ -150,7 +150,7 @@ test("18: replace only round two, preserve completed history and partial round t
 test("nested groups, zero durations and per-round overrides have stable unique identities", () => {
   const inner: TimerGroup = { type: "group", id: "inner", children: [step("a", 1), step("zero", 0)], repeats: 2 };
   const outer = group([inner], 2);
-  outer.overrides = { 2: [step("b", 2)] };
+  outer.patches = { 2: { inner: { ...step("inner", 2), name: "b" } } };
   const timeline = compileTimeline([outer]);
   assert.deepEqual(timeline.map(s => s.iterationPath), [[1, 1], [1, 2], [2]]);
   assert.equal(new Set(timeline.map(s => s.occurrenceId)).size, 3);

@@ -17,12 +17,21 @@ export type TimerStep = {
 };
 export type TimerGroup = {
   type: "group"; id: string; name?: string; children: TimerNode[]; repeats: number;
-  /** One-based iteration numbers replace the template's children. */
-  overrides?: Record<number, TimerNode[]>;
+  role?: "routine" | "section" | "circuit" | "station";
+  /** One-based rounds contain station-id patches. Null omits that station. */
+  patches?: Record<number, Record<string, TimerNode | null>>;
+  /** Omit this explicit rest step only on the final circuit round. */
+  finalRestId?: string;
+  expectedDurationMs?: number;
 };
 export type TimerNode = TimerStep | TimerGroup;
+export type TimelineGroup = {
+  id: string; name?: string; role?: TimerGroup["role"]; round: number; rounds: number;
+  siblingIndex: number; siblingCount: number;
+};
 export type TimelineStep = {
   occurrenceId: string; step: TimerStep; startMs: number; endMs: number; iterationPath: number[];
+  groups?: TimelineGroup[];
 };
 export type TimerPosition = { timelineIndex: number; occurrenceId: string; elapsedInStepMs: number };
 export type TimerStatus = "idle" | "running" | "paused" | "finished";
@@ -68,7 +77,7 @@ export function simpleSequence(config: TimerConfig): TimerNode[] {
   const rest: TimerStep = { type: "step", id: "rest", name: "Descanso", kind: "rest", durationMs: config.restSeconds * 1000 };
   return [
     { type: "step", id: "preparation", name: "Preparación", kind: "preparation", durationMs: config.preparationSeconds * 1000 },
-    { type: "group", id: "rounds", children: [work, rest], repeats: config.rounds, overrides: { [config.rounds]: [work] } },
+    { type: "group", id: "rounds", children: [work, rest], repeats: config.rounds, finalRestId: "rest" },
   ];
 }
 
@@ -91,7 +100,7 @@ export function validateStepMetadata(step: TimerStep): void {
 export function compileTimeline(nodes: readonly TimerNode[]): TimelineStep[] {
   const result: TimelineStep[] = [];
   let offset = 0, visits = 0;
-  function visit(children: readonly TimerNode[], path: (string | number)[], iterations: number[], depth: number) {
+  function visit(children: readonly TimerNode[], path: (string | number)[], iterations: number[], depth: number, groups: TimelineGroup[]) {
     if (depth > 32) throw new Error("Demasiados niveles.");
     const ids = new Set<string>();
     for (const node of children) {
@@ -107,18 +116,37 @@ export function compileTimeline(nodes: readonly TimerNode[]): TimelineStep[] {
         if (!node.durationMs) continue;
         const endMs = offset + node.durationMs;
         if (!Number.isSafeInteger(endMs)) throw new Error("Duración inválida.");
-        result.push({ occurrenceId: JSON.stringify(nodePath), step: { ...node }, startMs: offset, endMs, iterationPath: [...iterations] });
+        result.push({ occurrenceId: JSON.stringify(nodePath), step: { ...node }, startMs: offset, endMs, iterationPath: [...iterations], groups: [...groups] });
         offset = endMs;
       } else {
         if (!Number.isInteger(node.repeats) || node.repeats < 1 || node.repeats > 100 ||
-            Object.keys(node.overrides ?? {}).some(key => !/^[1-9]\d*$/.test(key) || Number(key) > node.repeats))
+            Object.keys(node.patches ?? {}).some(key => !/^[1-9]\d*$/.test(key) || Number(key) > node.repeats))
           throw new Error("Grupo inválido.");
-        for (let round = 1; round <= node.repeats; round++)
-          visit(node.overrides?.[round] ?? node.children, [...nodePath, round], [...iterations, round], depth + 1);
+        const childIds = new Set(node.children.map(child => child.id));
+        if (childIds.size !== node.children.length ||
+            (node.finalRestId && !node.children.some(child => child.id === node.finalRestId && child.type === "step" && child.kind === "rest")))
+          throw new Error("Descanso final o identificadores inválidos.");
+        for (const patch of Object.values(node.patches ?? {}))
+          for (const [id, child] of Object.entries(patch))
+            if (!childIds.has(id) || (child !== null && child.id !== id) || id === node.finalRestId)
+              throw new Error("Parche de estación inválido.");
+        for (let round = 1; round <= node.repeats; round++) {
+          const patch = node.patches?.[round] ?? {};
+          const merged = node.children.flatMap(child => {
+            if (round === node.repeats && child.id === node.finalRestId) return [];
+            const replacement = Object.hasOwn(patch, child.id) ? patch[child.id] : child;
+            return replacement === null ? [] : [replacement];
+          });
+          const siblings = children.filter(child => child.type === "group" && child.role === node.role);
+          const context: TimelineGroup = { id: node.id, ...(node.name ? { name: node.name } : {}),
+            ...(node.role ? { role: node.role } : {}), round, rounds: node.repeats,
+            siblingIndex: siblings.findIndex(child => child.id === node.id) + 1, siblingCount: siblings.length };
+          visit(merged, [...nodePath, round], [...iterations, round], depth + 1, [...groups, context]);
+        }
       }
     }
   }
-  visit(nodes, [], [], 0);
+  visit(nodes, [], [], 0, []);
   if (!result.length) throw new Error("La secuencia debe tener pasos con duración.");
   return result;
 }
