@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { compileTimeline, createTimer, startTimer, sampleTimer, pauseTimer, resumeTimer, confirmWindow, timerSnapshot, type TimerGroup } from "./simple-timer.ts";
+import { compileTimeline, createTimer, startTimer, sampleTimer, pauseTimer, resumeTimer, confirmWindow, timerSnapshot, simpleSequence, type TimerGroup } from "./simple-timer.ts";
 import { applyAdjustment } from "./timer-adjustments.ts";
 import { summarizeTimer } from "./timer-diary-summary.ts";
+import { thursdayRoutine, strengthARoutine } from "./timer-reference.ts";
 
 const clock = (wall: number) => ({ wall, monotonic: wall, visible: true });
 function fixture() {
@@ -47,4 +48,24 @@ test("replaying counts time without counting the round twice", () => {
   const s = summarizeTimer(run);
   assert.equal(s.completedRounds.length, 1); assert.equal(s.times.stationMs, 45000);
   assert.equal(s.times.activeMs, 65000);
+});
+
+test("simple timer counts rounds without circuit metadata", () => {
+  const nodes = simpleSequence({ workSeconds: 30, restSeconds: 10, preparationSeconds: 5, rounds: 3 });
+  const run = createTimer(compileTimeline(nodes), nodes); startTimer(run, clock(0));
+  sampleTimer(run, clock(115000));
+  const s = summarizeTimer(run);
+  assert.equal(s.plannedRounds, 3); assert.equal(s.completedRounds.length, 3);
+  assert.equal(s.times.recordedMs, 110000);
+});
+
+test("reference routines include warmup and internal rehearsal once in recorded time", () => {
+  for (const [root, expected] of [[thursdayRoutine(), 5700000], [strengthARoutine(), 4530000]] as const) {
+    const timeline = compileTimeline([root]), run = createTimer(timeline, [root]);
+    startTimer(run, clock(0)); sampleTimer(run, clock(expected));
+    const s = summarizeTimer(run);
+    assert.equal(s.times.recordedMs, expected);
+    assert.equal(s.completedRounds.length, s.plannedRounds);
+    assert.ok(s.bike.moderatePlannedMs > 0);
+  }
 });

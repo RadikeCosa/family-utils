@@ -25,9 +25,18 @@ export function summarizeTimer(run: TimerRun): SessionSummary {
     manualPauseMs: 0, unclassifiedMs: 0, activeMs: run.elapsedMs, clockMs: 0, recordedMs: 0 };
   const bike = { plannedMs: 0, moderatePlannedMs: 0, timedMs: 0 };
   const rounds = new Map<string, RoundReview>();
+  // The simple timer predates circuit roles and uses the "rounds" group.
+  const simple = run.nodes?.length === 2 && run.nodes[1].type === "group" &&
+    run.nodes[1].id === "rounds" && !run.nodes[1].role;
+  const roundOf = (step: TimelineStep): RoundReview | null => {
+    const group = step.groups?.find(g => g.role === "circuit" || (simple && g.id === "rounds" && !g.role));
+    return group ? { circuitId: group.id, round: group.round } : null;
+  };
+  const simpleEnds = new Map<string, string>();
+  const simpleSkipped = new Set<string>();
   for (const step of run.timeline) {
-    const circuit = step.groups?.find(g => g.role === "circuit");
-    if (circuit) { const r = { circuitId: circuit.id, round: circuit.round }; rounds.set(roundKey(r), r); }
+    const r = roundOf(step);
+    if (r) { rounds.set(roundKey(r), r); if (simple) simpleEnds.set(roundKey(r), step.occurrenceId); }
     const duration = step.endMs - step.startMs;
     if (step.step.activity === "bike") {
       bike.plannedMs += duration;
@@ -44,8 +53,10 @@ export function summarizeTimer(run: TimerRun): SessionSummary {
     times.windowRemainderMs += remainder;
     const category = step.step.timeCategory ?? (step.step.kind === "rest" ? "scheduledRest" :
       step.step.kind === "transition" ? "additionalTransition" : "station");
-    // Preparation is clock time, outside recorded station and rest time.
-    if (step.step.kind !== "preparation") {
+    // A standalone preparation countdown is clock time. Warmups and station
+    // rehearsals belong to their sections and are recorded as activity.
+    const activityPreparation = step.groups?.some(g => g.role === "section" || g.role === "station");
+    if (step.step.kind !== "preparation" || activityPreparation) {
       if (category === "scheduledRest") times.scheduledRestMs += normal;
       else if (category === "includedChange") times.includedChangeMs += normal;
       else if (category === "additionalTransition") times.additionalTransitionMs += normal;
@@ -82,6 +93,18 @@ export function summarizeTimer(run: TimerRun): SessionSummary {
       times.manualPauseMs += Math.max(0, event.timestamp - paused); paused = null;
     }
     if (event.type === "finished" || event.type === "finishedEarly") end = event.timestamp;
+    if (simple && event.type === "stepSkipped") {
+      const step = run.timeline.find(s => s.occurrenceId === event.occurrenceId);
+      const r = step && roundOf(step);
+      if (r) simpleSkipped.add(roundKey(r));
+    }
+    if (simple && event.type === "stepCompleted") {
+      const r = roundOf(event.step);
+      if (r && simpleEnds.get(roundKey(r)) === event.step.occurrenceId) {
+        if (simpleSkipped.has(roundKey(r))) partialRound = r;
+        else completed.set(roundKey(r), r);
+      }
+    }
     if (event.type === "roundEnded") {
       const r = { circuitId: event.circuitId, round: event.round };
       if (event.outcome === "completed") completed.set(roundKey(r), r);
@@ -97,8 +120,8 @@ export function summarizeTimer(run: TimerRun): SessionSummary {
       const step = stepAt(state.timeline, state.cursorMs);
       if (step) {
         exit = { occurrenceId: step.occurrenceId, name: step.step.name, elapsedInStepMs: state.cursorMs - step.startMs };
-        const circuit = step.groups?.find(g => g.role === "circuit");
-        if (circuit) partialRound = { circuitId: circuit.id, round: circuit.round };
+        const r = roundOf(step);
+        if (r) partialRound = r;
       }
     }
     prefix.push(event);
