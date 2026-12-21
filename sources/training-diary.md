@@ -33,23 +33,13 @@ existentes. Los contratos anteriores siguen disponibles.
 
 La pestaña Temporizador y sus enlaces anteriores muestran «En construcción» con
 regreso al Diario. La ejecución, biblioteca, recuperación y observaciones del
-temporizador dejan de montarse en la interfaz. El Cronómetro sigue disponible.
+temporizador dejan de montarse en la interfaz. El Cronómetro se retira de la navegación.
 Se conservan las API, los datos y las migraciones existentes.
 
-## Cronómetro deportivo
+## Cronómetro retirado
 
-La pestaña Cronómetro mide tiempo transcurrido y vueltas en el dispositivo.
-Iniciar, pausar, continuar y reiniciar con confirmación. Las vueltas muestran
-parcial y total, con extremos desde dos vueltas y desempate por primera ocurrencia.
-El límite es 99:59:59.99 y 999 vueltas. La vuelta actual queda separada.
-El estado y la preferencia de pantalla se guardan localmente por familia e integrante.
-Al volver se calcula el tiempo con marcas temporales del dispositivo. Las pestañas
-se sincronizan mediante storage y prevalece la última escritura. Un estado inválido
-se descarta. Wake Lock se solicita durante la marcha con la vista visible y se libera
-al salir o pausar. Su disponibilidad depende del navegador.
-
-La validación en iPhone físico queda pendiente para bloqueo y regreso, cambio de app,
-Wake Lock activo y liberado, orientación horizontal y recarga durante la marcha.
+La pestaña y sus enlaces dejan de abrir el Cronómetro. Temporizador muestra
+«En construcción». Los registros del Diario se conservan.
 
 # Diario personal de entrenamiento (contrato 3)
 

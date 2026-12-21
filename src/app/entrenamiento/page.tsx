@@ -19,7 +19,7 @@ async function TrainingPage() {
   const scope = navigationKey(actor.familyId, actor.memberId), now = new Date();
   const transitioned = await diaryTransitioned();
   return <><TrainingIdentity scope={scope} />{transitioned
-    ? <DiaryApp key={scope} scope={scope} memberName={actor.name} initialContext={{ today: todayInZone(actor.familyTimeZone, now), timeZone: actor.familyTimeZone, serverNow: now.toISOString(), nextDayAt: nextCivilDayAt(now, actor.familyTimeZone).toISOString(), writable: trainingDiaryEnabled(), activityFormEnabled: trainingActivityFormEnabled(), hiitEnabled: trainingHiitEnabled() }} />
+    ? <DiaryApp key={scope} memberName={actor.name} initialContext={{ today: todayInZone(actor.familyTimeZone, now), timeZone: actor.familyTimeZone, serverNow: now.toISOString(), nextDayAt: nextCivilDayAt(now, actor.familyTimeZone).toISOString(), writable: trainingDiaryEnabled(), activityFormEnabled: trainingActivityFormEnabled(), hiitEnabled: trainingHiitEnabled() }} />
     : <TrainingApp draftScope={scope} today={todayInZone(actor.familyTimeZone)} memberName={actor.name} optionalMetrics={optionalTrainingMetricsEnabled() && optionalTrainingMetricsFormEnabled()} />}</>;
 
 }
