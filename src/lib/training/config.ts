@@ -11,3 +11,12 @@ export function trainingHiitEnabled() { return process.env.TRAINING_HIIT_ENABLED
 export function trainingRoutineLibraryEnabled() { return process.env.TRAINING_ROUTINE_LIBRARY_ENABLED === "true"; }
 
 export function trainingRoutineEditorEnabled() { return process.env.TRAINING_ROUTINE_EDITOR_ENABLED === "true"; }
+
+// Enable only after the additive TimerNode storage migration has been verified.
+export function trainingTimerNodeStorageEnabled() {
+  return trainingEnabled() && trainingHiitEnabled() && process.env.TRAINING_TIMER_NODE_STORAGE_ENABLED === "true";
+}
+
+export function trainingTimerDiaryEnabled() {
+  return trainingTimerNodeStorageEnabled() && trainingDiaryEnabled() && process.env.TRAINING_TIMER_DIARY_ENABLED === "true";
+}

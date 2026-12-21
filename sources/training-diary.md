@@ -760,3 +760,76 @@ El [corte 3 de UX/UI de Fuerza](training-routine-timer.md#uxui-de-fuerza--corte-
 separa la lectura de instrucciones del reloj y ordena el resumen de sesión. No
 modifica tiempos, datos del diario, notas privadas ni protección contra registros
 duplicados. Su presencia no acredita publicación ni activación.
+
+## Temporizador simple
+
+La pestaña Temporizador reutiliza la visibilidad existente de Entrenamiento.
+Configura trabajo y descanso de hasta 60 minutos, 1–100 rondas y preparación
+de 0–60 segundos. El total, incluida la preparación, no supera cuatro horas.
+El descanso final se omite. La sesión continúa en memoria al cambiar de sección.
+Reiniciar con progreso requiere confirmación. FIN permanece hasta reiniciar.
+No se escribe en el Diario ni en almacenamiento del navegador.
+
+Un compilador transforma pasos y grupos repetidos, con parches por estación y vuelta,
+en una línea de tiempo con offsets. El motor consume esa línea y conserva un
+registro en memoria de eventos de inicio, pausa, reanudación, final de paso,
+cambio de fase, fin y reinicio. Los pasos omitidos no se registran como realizados.
+La recompilación conserva el prefijo ejecutado y la posición del paso actual.
+
+Con muestras visibles separadas hasta 2 s se usa el reloj monotónico.
+Ante ocultamiento o un hueco mayor se usa el avance civil positivo, limitado
+a la duración restante. Un salto civil hacia atrás se reancla inmediatamente.
+Los cambios manuales del reloj durante un hueco largo pueden alterar el avance.
+Al restaurar un estado serializado se reancla el reloj civil. No hay recuperación
+automática en esta fase. Se omiten avisos de audio atrasados.
+
+Web Audio se activa desde Iniciar, Reanudar o Probar sonido. Se puede silenciar.
+El modo silencio de iOS puede impedir escuchar avisos. El bloqueo de pantalla
+se solicita durante ejecución visible y se vuelve a solicitar al recuperar
+visibilidad. El sistema puede rechazarlo. No se garantiza audio en segundo plano.
+
+La salida de la página intenta confirmar el descarte mediante enlaces y
+navegación cancelable del navegador. Cierre y recarga usan beforeunload
+cuando el navegador lo permite. App Router carece de beforePopState.
+Sin navegación cancelable, Atrás puede abandonar la página sin confirmación.
+Los cambios internos de sección conservan la sesión.
+
+### Estaciones del temporizador
+
+El editor local permite iniciar una estación con plantillas de bici, tiempo fijo,
+repeticiones, lados e intervalos. Produce grupos del árbol común y no guarda
+configuraciones ni sesiones. Bloque y ejercicio se identifican por separado.
+RIR indica repeticiones en reserva y se expresa como rango de enteros no negativos.
+La intensidad prescrita se muestra como suave, moderada o intensa.
+
+Al confirmar repeticiones, el resto se clasifica como sobrante de ventana hasta
+el límite original. En el primer lado se conserva el cambio programado. Se ignoran
+confirmaciones durante pausa, preparación o pasos sin repetición. El registro en
+memoria conserva el instante de confirmación, el tiempo consumido y el restante.
+El tiempo efectivo de fuerza queda desconocido sin confirmación. El sobrante de
+ventana pertenece a la estación y se distingue del descanso programado,
+los cambios incluidos, las transiciones adicionales y las pausas manuales.
+
+La voz y la vibración son opcionales. La voz prefiere es-AR y luego español
+disponible. Se interrumpe antes de la cuenta final de tres segundos. En pasos
+cortos se usa solo la señal de cambio. Los avisos atrasados se descartan.
+Safari de iOS puede carecer de vibración y limitar la reproducción de audio.
+Las comprobaciones físicas siguen en [el registro de dispositivos](training-timer-device-checks.md).
+
+### Rutinas en memoria
+
+Las plantillas Jueves, Fuerza A, bici sola y sesión corta producen árboles
+del modelo común. El editor permite modificar estaciones por vuelta, desde
+una vuelta o en todas. Los parches se aplican por identificador de estación.
+El descanso final se omite exclusivamente mediante `finalRestId`.
+Seleccionar menos vueltas crea una copia de ejecución y conserva la plantilla.
+
+La vista previa se calcula desde la línea compilada. Distingue bici por
+intensidad, equipo, descansos y transiciones. Las alternativas se eligen
+manualmente y muestran diferencias de duración y lado. La pantalla de ejecución
+muestra circuito, vuelta, estación y tiempo total restante.
+
+El editor conserva el borrador en la página. No guarda, recupera ni registra
+sesiones. Los tiempos internos de cambios sin duración especificada en la
+referencia permanecen dentro de la ventana. Las verificaciones físicas y la
+decisión sobre RIR siguen pendientes en el [registro](training-timer-device-checks.md).

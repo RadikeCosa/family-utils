@@ -7,15 +7,17 @@ import { selectedDiaryDay, type ActivityDay } from "@/lib/training/activity-mont
 import type { DiaryContext } from "@/lib/training/diary";
 import ActivityHeatmap from "./ActivityHeatmap";
 import Stopwatch from "./Stopwatch";
+import SimpleTimer from "./SimpleTimer";
 import DayActions from "./DayActions";
 import ActivityDayDetails from "./ActivityDayDetails";
 import TrainingConstruction from "./TrainingConstruction";
 import styles from "./training.module.css";
 
-export default function DiaryApp({ initialContext, memberName, scope }: { initialContext: DiaryContext; memberName: string; scope: string }) {
+export default function DiaryApp({ initialContext, memberName, scope, timerStorageEnabled, timerDiaryEnabled }: { initialContext: DiaryContext; memberName: string; scope: string; timerStorageEnabled: boolean; timerDiaryEnabled: boolean }) {
   const params = useNavigationQuery(), hash = useNavigationHash();
   const [today, setToday] = useState(initialContext.today), [refresh, setRefresh] = useState(0), [notice, setNotice] = useState("");
   const [day, setDay] = useState<ActivityDay | null>(null);
+  const [timerActive, setTimerActive] = useState(false);
 
   const [clockOffset] = useState(() => Date.parse(initialContext.serverNow) - Date.now());
   const heading = useRef<HTMLHeadingElement>(null);
@@ -54,13 +56,14 @@ export default function DiaryApp({ initialContext, memberName, scope }: { initia
   return <main data-app-frame className={styles.page}>
     <header data-legacy-chrome className={styles.header}><Link href="/" className={styles.back}>← Aplicaciones</Link><span className={styles.private}>Espacio personal</span></header>
     <div data-page-heading className={styles.hero}><p className={styles.eyebrow}>UN DÍA A LA VEZ</p><h1 tabIndex={-1} ref={heading}>Entrenamiento</h1><p>{memberName}, tu actividad día por día.</p></div>
-    <nav className={styles.tabs} aria-label="Entrenamiento"><button type="button" aria-current={!timer && !summary && !stopwatch ? "page" : undefined} onClick={() => navigate(null)}>Diario</button><button type="button" aria-current={stopwatch ? "page" : undefined} onClick={() => navigate("cronometro")}>Cronómetro</button><button type="button" aria-current={summary ? "page" : undefined} onClick={() => navigate("resumen")}>Resumen</button>{initialContext.hiitEnabled && <button type="button" aria-current={timer ? "page" : undefined} onClick={() => navigate("temporizador")}>Temporizador</button>}</nav>
+    <nav className={styles.tabs} aria-label="Entrenamiento"><button type="button" aria-current={!timer && !summary && !stopwatch ? "page" : undefined} onClick={() => navigate(null)}>Diario</button><button type="button" aria-current={stopwatch ? "page" : undefined} onClick={() => navigate("cronometro")}>Cronómetro</button><button type="button" aria-current={summary ? "page" : undefined} onClick={() => navigate("resumen")}>Resumen</button>{initialContext.hiitEnabled && <button type="button" aria-current={timer ? "page" : undefined} onClick={() => navigate("temporizador")}>{timerActive ? "Temporizador · activo" : "Temporizador"}</button>}</nav>
     {!initialContext.writable && <p className={styles.muted}>Modo de consulta. Tus registros se conservan.</p>}
     {notice && <p role="status" className={styles.notice}>{notice}</p>}
-    {stopwatch ? <Stopwatch scope={scope} /> : timer || summary ? <TrainingConstruction title={timer ? "Temporizador" : "Resumen"} onBack={returnToDiary} /> : <>
+    {initialContext.hiitEnabled && <SimpleTimer visible={timer} onActiveChange={setTimerActive} storageScope={scope} storageEnabled={timerStorageEnabled} diaryEnabled={timerDiaryEnabled} storageWritable={initialContext.writable} />}
+    {stopwatch ? <Stopwatch scope={scope} /> : summary ? <TrainingConstruction title="Resumen" onBack={returnToDiary} /> : timer ? null : <>
       <ActivityHeatmap today={today} selected={selected.date} refresh={refresh} onSelect={selectDate} onToday={onToday} onDay={setDay} />
       {day?.date === selected.date && <DayActions key={day.date} day={day} today={today} enabled={!!initialContext.activityFormEnabled && initialContext.writable} onSaved={() => { setNotice("Registro guardado."); setRefresh(n => n + 1); }} onRefresh={() => setRefresh(n => n + 1)} />}
-      <ActivityDayDetails date={selected.date} lastYear={today.slice(0, 4)} detailId={detailId} refresh={refresh} onOpen={openDetail} onClose={closeDetail} onDetailDate={detailDate} onUnavailable={unavailable} />
+      <ActivityDayDetails timerDiaryScope={timerDiaryEnabled ? scope : undefined} date={selected.date} lastYear={today.slice(0, 4)} detailId={detailId} refresh={refresh} onOpen={openDetail} onClose={closeDetail} onDetailDate={detailDate} onUnavailable={unavailable} />
     </>}
   </main>;
 }

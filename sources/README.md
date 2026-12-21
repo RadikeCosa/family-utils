@@ -49,6 +49,8 @@ activar trabajo automáticamente ni sustituir un contrato posterior.
 - [Rediseño de Biblioteca](family-library-redesign.md).
 - [Temporizador de rutinas](training-routine-timer.md): plan A–D aprobado; ejecución y biblioteca
   en A/B, editor de un circuito en preparación en C. Prueba real en teléfono pendiente.
+- [Biblioteca y recuperación del temporizador](training-timer-storage.md): contrato de la fase 3C.
+- [Diario del temporizador](training-timer-diary.md): resumen, registro y comparación de la fase 4.
 - [Temporizador único](training-timer-unification.md): maquetas aprobadas e implementación
   local por fases; ver estado de comprobaciones y pendientes antes de publicar.
 - [Validación de Biblioteca en iPhone](family-library-ios-validation.md).

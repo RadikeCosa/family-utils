@@ -2,7 +2,7 @@ import pg from "pg";
 import { randomUUID } from "node:crypto";
 import { diaryDatabase, diaryServer, diaryProfile, diaryCall } from "./training-diary-fixture.mjs";
 
-export async function trainingReadonlyFixture() {
+export async function trainingReadonlyFixture({ timerStorage = false, timerDiary = false } = {}) {
   const prepared = process.env.FAMILY_UTILS_TRAINING_FAST_DATABASE_URL;
   if (prepared) {
     const url = new URL(prepared);
@@ -12,7 +12,9 @@ export async function trainingReadonlyFixture() {
   const pool = owned?.pool ?? new pg.Pool({ connectionString: prepared });
   let server;
   try {
-    server = await diaryServer(prepared ?? owned.url, true, true, false, true);
+    server = await diaryServer(prepared ?? owned.url, true, true, false, true, false, false, {
+      TRAINING_TIMER_NODE_STORAGE_ENABLED: String(timerStorage), TRAINING_TIMER_DIARY_ENABLED: String(timerDiary),
+    });
     await pool.query("SELECT public.training_diary_transition()");
     const profile = await diaryProfile(server, "Integrante de prueba", pool);
     const context = await diaryCall(server, profile, "entries");
