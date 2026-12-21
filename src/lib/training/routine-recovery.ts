@@ -20,7 +20,7 @@ function validConfig(value: unknown): value is RoutineTimerConfig {
   if (!record(value) || value.schemaVersion !== 2 || typeof value.id !== "string" || typeof value.name !== "string" || !Array.isArray(value.circuits) || value.circuits.length > 50) return false;
   const circuits = [...value.circuits, ...[value.warmup, value.cooldown].filter(item => item !== null)];
   for (const circuit of circuits) {
-    if (!record(circuit) || typeof circuit.id !== "string" || typeof circuit.name !== "string" || !Array.isArray(circuit.blocks) || circuit.blocks.length > 50 || !Array.isArray(circuit.rounds) || circuit.rounds.length > 100) return false;
+    if (!record(circuit) || typeof circuit.id !== "string" || typeof circuit.name !== "string" || !Array.isArray(circuit.blocks) || circuit.blocks.length > 150 || !Array.isArray(circuit.rounds) || circuit.rounds.length > 100) return false;
     if (!circuit.blocks.every(block => record(block) && typeof block.id === "string" && typeof block.name === "string" && typeof block.durationSeconds === "number" && (block.kind === "work" || block.kind === "rest"))) return false;
     for (const round of circuit.rounds) {
       if (!record(round) || typeof round.id !== "string" || !record(round.selections)) return false;

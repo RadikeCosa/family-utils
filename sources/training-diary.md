@@ -831,3 +831,24 @@ El editor conserva el borrador en la página. No guarda, recupera ni registra
 sesiones. Los tiempos internos de cambios sin duración especificada en la
 referencia permanecen dentro de la ventana. Las verificaciones físicas y la
 decisión sobre RIR siguen pendientes en el [registro](training-timer-device-checks.md).
+
+## Entrenar · sesiones guiadas
+
+La sección Entrenar ofrece sesiones familiares y una biblioteca de ejercicios.
+La navegación anterior de Temporizador y Cronómetro queda retirada de esta
+presentación. El reloj se utiliza dentro de una sesión iniciada explícitamente.
+La biblioteca v2 y su API conservan los contratos de almacenamiento existentes.
+La sección requiere las capacidades de biblioteca y entrenamiento por intervalos
+habilitadas en el servidor. Guardar requiere el Diario habilitado.
+
+La acción Incorporar catálogo inicial agrega fichas sin sobrescribir ediciones
+existentes. Los códigos de categoría identifican las variantes del catálogo.
+Los ejercicios y sesiones son familiares. Las ejecuciones, notas y registros
+del Diario pertenecen al integrante.
+
+El editor admite bloques, vueltas y fases. Importar acepta el formato de
+estaciones con tiempos y el formato abreviado con bloques y códigos. Exportar
+produce el formato v2 reutilizable. El reloj guarda un punto de recuperación
+local vinculado al perfil y ofrece recuperarlo en pausa. El registro al
+finalizar requiere confirmación y utiliza una identidad de sesión para evitar
+duplicados. La duración registrada corresponde al avance del reloj.

@@ -102,7 +102,7 @@ test("training sidebar highlights the diary for retired template links", () => {
   }).find((app) => app.id === "training")!;
   assert.equal(activeSection(withHiit, "/entrenamiento", new URLSearchParams()), 0);
   assert.equal(activeSection(withHiit, "/entrenamiento", new URLSearchParams("seccion=plantillas")), 0);
-  assert.equal(activeSection(withHiit, "/entrenamiento", new URLSearchParams("seccion=temporizador")), 2);
+  assert.equal(activeSection(withHiit, "/entrenamiento", new URLSearchParams("seccion=entrenar")), 2);
 });
 test("destinations reject external URLs, unknown routes and malformed paths", () => {
   for (const target of [
@@ -224,10 +224,10 @@ test("URL normalization retains supported state, rejects invalid parameters and 
   assert.equal(
     normalizeNavigationSearch(
       "/entrenamiento",
-      new URLSearchParams("seccion=temporizador"),
+      new URLSearchParams("seccion=entrenar"),
       apps,
     ),
-    "seccion=temporizador",
+    "seccion=entrenar",
   );
   const sports = apps.find((app) => app.id === "sports")!;
   assert.equal(
@@ -276,10 +276,10 @@ test("retired template links normalize back to the diary", () => {
   assert.equal(normalizeNavigationSearch("/entrenamiento", new URLSearchParams("seccion=plantillas&fecha=2026-11-10"), apps), "fecha=2026-11-10");
 });
 
-test("training navigation exposes the timer placeholder and retires stopwatch links", () => {
+test("training navigation exposes guided training and retires stopwatch links", () => {
   const base = { recipes: false, library: false, sports: false, champions: false, training: true };
   const enabled = appCatalog({ ...base, trainingDiary: true });
   const training = enabled.find(app => app.id === "training")!;
-  assert.deepEqual(training.sections.map(section => section.label), ["Diario", "Resumen", "Temporizador"]);
+  assert.deepEqual(training.sections.map(section => section.label), ["Diario", "Resumen", "Entrenar"]);
   assert.equal(normalizeNavigationSearch("/entrenamiento", new URLSearchParams("seccion=cronometro"), enabled), "");
 });

@@ -6,9 +6,10 @@ import { actorFor, activeActor, errorResponse, fail, readTrainingBody, response,
 import { trainingEnabled, trainingHiitEnabled, trainingDiaryEnabled, trainingRoutineLibraryEnabled, trainingRoutineEditorEnabled } from "./config";
 import { identifier, integer, onlyKeys, todayInZone, TrainingValidationError } from "./rules";
 import { diaryDate, diaryContent } from "./diary";
+import catalog from "./exercise-catalog.json";
 import { ROUTINE_EXERCISES, strengthRoutine } from "./routine-template";
 import { generateRoutinePhases } from "./routine-timer";
-import { libraryConfig, libraryExercise, libraryId, personalNotes, routineSelections, selectionKey, type PersonalRoutineNote, type RoutineRegistration } from "./routine-library";
+import { libraryConfig, libraryExercise, libraryId, libraryText, personalNotes, routineSelections, selectionKey, type PersonalRoutineNote, type RoutineRegistration } from "./routine-library";
 
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
@@ -45,7 +46,7 @@ export async function routineLibraryRequest(request: Request) {
       const action = body.action;
       if (action === "initialize") {
         onlyKeys(body, ["action"]);
-        for (const exercise of ROUTINE_EXERCISES) await tx.query("INSERT INTO training_exercise_library(id,family_id,exercise,creation_hash) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING", [exercise.id, family, exercise, hash(exercise)]);
+        for (const exercise of [...ROUTINE_EXERCISES, ...catalog]) await tx.query("INSERT INTO training_exercise_library(id,family_id,exercise,creation_hash) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING", [exercise.id, family, exercise, hash(exercise)]);
         const config = strengthRoutine();
         await tx.query("INSERT INTO training_routine_library(id,family_id,config,creation_hash) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING", [config.id, family, config, hash(config)]);
       } else if (action === "saveRoutine" || action === "saveExercise") {
@@ -135,8 +136,8 @@ export async function routineLibraryRequest(request: Request) {
         item = (await tx.query('SELECT id,config,notes,source_id AS "sourceId",entry_id AS "entryId",registration FROM training_routine_sessions WHERE id=$1 AND owner_member_id=$2 AND family_id=$3', [identifier(body.sessionId), member, family])).rows[0];
         if (!item) fail(404, "NOT_FOUND", "No encontramos tu sesión.");
       } else if (action === "register") {
-        onlyKeys(body, ["action", "sessionId", "date", "elapsedMs", "effort"]);
-        const registration: RoutineRegistration = { sessionId: identifier(body.sessionId), date: diaryDate(body.date), elapsedMs: integer(body.elapsedMs, "Tiempo ejecutado", 14400000), effort: body.effort === null ? null : integer(body.effort, "Esfuerzo", 10) };
+        onlyKeys(body, ["action", "sessionId", "date", "elapsedMs", "effort", "note"]);
+        const registration: RoutineRegistration = { sessionId: identifier(body.sessionId), date: diaryDate(body.date), elapsedMs: integer(body.elapsedMs, "Tiempo ejecutado", 14400000), effort: body.effort === null ? null : integer(body.effort, "Esfuerzo", 10), ...(body.note ? { note: libraryText(body.note, "Notas", 2000) } : {}) };
         const session = (await tx.query("SELECT config,registration,entry_id FROM training_routine_sessions WHERE id=$1 AND owner_member_id=$2 AND family_id=$3 FOR UPDATE", [registration.sessionId, member, family])).rows[0];
         if (!session) fail(404, "NOT_FOUND", "No encontramos tu sesión.");
         if (session.registration) {
@@ -148,7 +149,7 @@ export async function routineLibraryRequest(request: Request) {
           const phases = generateRoutinePhases(session.config), total = phases.reduce((sum, phase) => sum + phase.durationMs, 0);
           if (registration.elapsedMs > total) throw new TrainingValidationError("El tiempo supera la rutina congelada.");
           // Executed time excludes clock pauses. Never invent a contiguous wall-clock interval.
-          const result = diaryContent({ title: session.config.name, text: registration.elapsedMs === total ? "Rutina completa." : "Rutina parcial.", durationSeconds: Math.max(1, Math.round(registration.elapsedMs / 1000)), effort: registration.effort }, "training");
+          const result = diaryContent({ title: session.config.name, text: (registration.elapsedMs === total ? "Rutina completa." : "Rutina parcial.") + (registration.note ? "\n" + registration.note : ""), durationSeconds: Math.max(1, Math.round(registration.elapsedMs / 1000)), effort: registration.effort }, "training");
           await tx.query("INSERT INTO training_diary_revisions(owner_member_id,family_id) VALUES($1,$2) ON CONFLICT DO NOTHING", [member, family]);
           await tx.query("SELECT revision FROM training_diary_revisions WHERE owner_member_id=$1 FOR UPDATE", [member]);
           const entryId = (await tx.query("INSERT INTO training_entries(family_id,owner_member_id,date,kind,result) VALUES($1,$2,$3,'training',$4) RETURNING id", [family, member, registration.date, result])).rows[0].id;

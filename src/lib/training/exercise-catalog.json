@@ -1,0 +1,849 @@
+[
+  {
+    "id": "ZM01",
+    "name": "Abdominal corto con pies apoyados",
+    "description": "Zona media · Rodillas flexionadas; elevar cabeza y hombros sin tirar del cuello.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ZM02",
+    "name": "Abdominal corto con piernas elevadas",
+    "description": "Zona media · Mantener control lumbar y respiración; bajar la dificultad si aparece tensión lumbar.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ZM03",
+    "name": "Encogimiento inverso",
+    "description": "Zona media · Acercar rodillas y despegar suavemente la pelvis, sin impulso ni buscar levantar mucho la espalda.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ZM04",
+    "name": "Oblicuo acostado, rodilla y codo contrario",
+    "description": "Zona media · Acercamiento lento, sin forzar a que se toquen.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ZM05",
+    "name": "Dead bug simplificado",
+    "description": "Zona media · Boca arriba; mover un brazo y la pierna contraria en un recorrido pequeño, manteniendo control lumbar.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ZM06",
+    "name": "Press Pallof con banda",
+    "description": "Zona media · Empujar las manos al frente y resistir el giro. Puede hacerse sentado en silla firme.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ZM07",
+    "name": "Rotación de tronco con banda",
+    "description": "Zona media · Movimiento controlado; evitar transmitir un giro a las rodillas con los pies fijos. Revisar postura o variante sentada.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ZM08",
+    "name": "Halo con core bag",
+    "description": "Zona media · Pasar la carga alrededor de la cabeza sin arquear la espalda ni girar las rodillas. También trabaja hombros.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ZM09",
+    "name": "Rueda abdominal",
+    "description": "Zona media · Pendiente de progresión; no incluir por ahora.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ZM10",
+    "name": "«Sapo Pepe» según descripción personal",
+    "description": "Zona media · Boca arriba con piernas extendidas; flexionar tronco y acercar talones a glúteos separando rodillas. Recorrido controlado, sin arquear espalda al volver ni forzar rodillas; acortar extensión si hace falta.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ZM11",
+    "name": "Giro ruso / Russian twist con peso",
+    "description": "Zona media · Sentado algo inclinado, llevar la carga de un lado al otro. El usuario informa uso habitual; mantener carga tolerada y control del tronco, sin aumentar dificultad hoy.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ZM12",
+    "name": "Deslizamiento de talón boca arriba",
+    "description": "Zona media · Desde rodillas flexionadas, deslizar un talón alejándolo y volver; pelvis quieta, recorrido cómodo para rodilla y espalda.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ZM13",
+    "name": "Apertura de una rodilla boca arriba",
+    "description": "Zona media · Pies apoyados; dejar abrir ligeramente una rodilla y volver sin mover la pelvis ni forzar la cadera.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ZM14",
+    "name": "Dead bug solo con brazos",
+    "description": "Zona media · Boca arriba, pies apoyados; llevar un brazo hacia atrás hasta donde se mantenga el control lumbar, alternando lados.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ZM15",
+    "name": "Toques de talón desde piernas elevadas",
+    "description": "Zona media · Rodillas flexionadas; bajar un pie a tocar el piso y volver. Acortar recorrido si la espalda se arquea; volver a la variante con pies apoyados si cuesta.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ZM16",
+    "name": "Plancha inclinada contra pared",
+    "description": "Zona media · Antebrazos apoyados, cuerpo alineado; sostener brevemente respirando, sin hundir la cintura.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ZM17",
+    "name": "Plancha lateral de pie contra pared",
+    "description": "Zona media · Antebrazo de lado contra la pared, pies estables y cuerpo ligeramente inclinado; resistir la caída lateral sin girar rodillas.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ZM18",
+    "name": "Pallof isométrico sentado",
+    "description": "Zona media · Mantener las manos delante del pecho o algo extendidas, resistiendo la tracción lateral de una banda suave; alternar orientación.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ZM19",
+    "name": "Bird dog",
+    "description": "Zona media · Pelvis estable. Si arrodillarse molesta, usar apoyo alto de manos y extender una pierna.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ZM20",
+    "name": "Mountain climber inclinado",
+    "description": "Zona media · Apoyo elevado, acercar una rodilla por vez sin salto. También exige hombros y muñecas.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ZM21",
+    "name": "Elevación alternada de pierna extendida",
+    "description": "Zona media · Boca arriba, acortar la palanca si se arquea la espalda.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ZM22",
+    "name": "Pasar las piernas sobre una marca baja",
+    "description": "Zona media · Boca arriba, limitar la excursión lateral.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ZM23",
+    "name": "Sostén de maleta",
+    "description": "Zona media · Kettlebell a un lado, tronco vertical. Antes de caminar probar quieto.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "AG01",
+    "name": "Sentadilla",
+    "description": "Fuerza antigravitatoria · Distinguir de la sentadilla con TRX que sí se informó cómoda.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "AG02",
+    "name": "Sentarse y levantarse de silla alta",
+    "description": "Fuerza antigravitatoria · Silla firme; altura y asistencia a definir según tolerancia y evaluación.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "AG03",
+    "name": "Bisagra de cadera hacia una pared",
+    "description": "Fuerza antigravitatoria · De espaldas y cerca de la pared, llevar la cadera atrás hasta tocarla, con mínima flexión cómoda de rodilla y espalda controlada. Empezar sin carga.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "AG04",
+    "name": "Sentadilla asistida con TRX",
+    "description": "Fuerza antigravitatoria · Recorrido completo tolerado con asistencia. Registrar distancia y ayuda de brazos.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "AG05",
+    "name": "Peso muerto rumano",
+    "description": "Fuerza antigravitatoria · Kettlebell cerca del cuerpo, cadera atrás. Ensayar con bastón. Variante desde apoyo elevado.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "AG06",
+    "name": "Subida al cajón de 30 cm",
+    "description": "Fuerza antigravitatoria · Con apoyo y descenso controlado. Fuera de la selección con pies fijos. No acelerar.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "AG07",
+    "name": "Sentadilla a asiento con carga frontal",
+    "description": "Fuerza antigravitatoria · Primero confirmar altura y versión sin carga. El cajón de 30 cm no se presupone adecuado.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "TR01",
+    "name": "Remo a una mano o serrucho",
+    "description": "Tracción · Apoyo firme para la mano libre; espalda controlada, sin tirones ni giro del tronco. No hace falta que el tronco quede totalmente horizontal.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "TR02",
+    "name": "Remo sentado con banda",
+    "description": "Tracción · Tirar hacia el tronco sin encoger los hombros; banda y anclaje seguros.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "TR03",
+    "name": "Remo con suspensión",
+    "description": "Tracción · Inclinación tolerable y pies estables; anclaje seguro.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "TR04",
+    "name": "Remo con banda, agarre neutro",
+    "description": "Tracción · Palmas enfrentadas, tirar hacia las costillas con codos cerca del cuerpo. Sentado en silla firme y con anclaje frontal seguro.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "TR05",
+    "name": "Remo a una mano con banda sentado",
+    "description": "Tracción · Tirar con un brazo mientras el tronco permanece quieto; alternar lados.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "TR06",
+    "name": "Jalón con banda desde anclaje alto",
+    "description": "Tracción · Sentado, llevar codos hacia los costados del tronco; no tirar detrás de la nuca y comprobar que banda y anclaje no puedan soltarse hacia la cara.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "EM01",
+    "name": "Flexiones contra pared",
+    "description": "Empuje · Regular la distancia a la pared para controlar la dificultad.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "EM02",
+    "name": "Flexiones en superficie elevada",
+    "description": "Empuje · Apoyo firme, estable y que no se deslice.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "EM03",
+    "name": "Flexiones con rodillas apoyadas y codos cerca del cuerpo",
+    "description": "Empuje · Apoyo acolchado solo si no molesta las rodillas; cuerpo controlado.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "EM04",
+    "name": "Press de pecho en el piso con mancuernas",
+    "description": "Empuje · Empujar desde los costados del pecho, con muñecas controladas.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "EM05",
+    "name": "Press de hombros sentado",
+    "description": "Empuje · Recorrido cómodo, sin arquear la espalda; ajustar carga.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "EM06",
+    "name": "Press de pecho sentado con banda",
+    "description": "Empuje · Banda con anclaje firme detrás, a altura del pecho; empujar al frente sin elevar hombros ni arquear espalda.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "EM07",
+    "name": "Press de piso con agarre neutro",
+    "description": "Empuje · Mancuernas con palmas enfrentadas y codos cerca del cuerpo, sin pegarlos de forma forzada. Variante del press de pecho.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "EM08",
+    "name": "Press con kettlebell en media rodilla",
+    "description": "Empuje · Evitar si molesta el apoyo. Alternativa sentada.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "CO01",
+    "name": "Pasos tipo escalera sin escalera",
+    "description": "Coordinación · Secuencias conocidas, levantando los pies solo lo necesario y sin buscar velocidad.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "CO02",
+    "name": "Adelante–juntar–atrás–juntar",
+    "description": "Coordinación · Pasos cortos, sin pivotar. Apoyo cercano si hace falta.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "CO03",
+    "name": "Pasos laterales cortos",
+    "description": "Coordinación · Sin cruzar piernas y sin cambios bruscos de dirección.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "CO04",
+    "name": "Toques a marcas cercanas",
+    "description": "Coordinación · Tocar con la punta y volver; apoyo de manos y descarga parcial si se necesita. Evitar si la pierna de apoyo resulta inestable.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "CO05",
+    "name": "Coordinación sentado",
+    "description": "Coordinación · Alternar pies y manos siguiendo una secuencia, desde una silla firme.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "CO06",
+    "name": "Toques alternados de talón sentado",
+    "description": "Coordinación · Llevar un talón un poco adelante, volver y alternar, sin buscar estirar la rodilla al máximo.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "CO07",
+    "name": "Punta–talón sentado",
+    "description": "Coordinación · Alternar contacto de punta y talón, con un pie y después el otro, siguiendo un ritmo cómodo.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "CO08",
+    "name": "Secuencia de pies por colores sentado",
+    "description": "Coordinación · Colocar marcas cercanas en el piso y tocarlas según una secuencia; sin torsión de rodilla ni alcances amplios.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "CO09",
+    "name": "Coordinación cruzada sentado",
+    "description": "Coordinación · Tocar suavemente el muslo izquierdo con mano derecha y alternar; agregar movimientos pequeños de pies si resulta cómodo.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "CO10",
+    "name": "Rodar pelota de mano a mano sobre una mesa",
+    "description": "Coordinación · Sentado, mover la pelota de 1 kg sobre una mesa firme, sin lanzarla ni dejarla caer hacia los pies.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "CO11",
+    "name": "Dentro–dentro–fuera–fuera",
+    "description": "Coordinación · Escalera imaginaria, pasos sin rebote.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "CO12",
+    "name": "Entrada y salida con avance lateral",
+    "description": "Coordinación · Pasos cortos sin pivote. Excluir si se requieren pies fijos.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "CO13",
+    "name": "Golpes 1–2 al aire",
+    "description": "Coordinación · Sin peso, sin trabar codos ni girar sobre la rodilla. Sentado para descargar piernas.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "CO14",
+    "name": "Medio burpee con apoyo elevado",
+    "description": "Coordinación · Transición caminada, sin salto ni flexión. Exige hombros y cambios de apoyo.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "CO15",
+    "name": "Aperturas y cruces de brazos",
+    "description": "Coordinación · Alternar brazo superior, recorrido cómodo.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "CO16",
+    "name": "Marcha normal, atrás, lateral, en puntas o talones",
+    "description": "Coordinación · Variantes de entrada en calor. Para pies fijos, elegir movilidad sentada.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "EQ01",
+    "name": "Desplazamiento de peso en piso firme",
+    "description": "Equilibrio y control · Ambos pies permanecen apoyados; mover poco el peso entre lados con manos en una mesada y sin girar rodillas.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "EQ02",
+    "name": "Mantener la tabla centrada con apoyo",
+    "description": "Equilibrio y control · Ambos pies; sujetarse y buscar una posición estable, sin perseguir un equilibrio perfecto ni soltar las manos por obligación.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "EQ03",
+    "name": "Balanceo pequeño adelante–atrás",
+    "description": "Equilibrio y control · Solo si la tabla permite ese eje y el equilibrio básico resulta cómodo; mover poco y volver al centro, sin golpear los bordes.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "EQ04",
+    "name": "Balanceo pequeño lateral",
+    "description": "Equilibrio y control · Solo si la tabla permite ese eje; desplazamiento mínimo y lento, sin girar pies ni dejar que las rodillas colapsen hacia adentro.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "EQ05",
+    "name": "Volver al centro y sostener",
+    "description": "Equilibrio y control · Tras una inclinación pequeña y tolerada, recuperar el centro y estabilizar antes de repetir.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "EQ06",
+    "name": "Balanceo adelante–atrás sentado",
+    "description": "Equilibrio y control · Silla firme, ambos pies sobre la tabla y peso corporal en el asiento; inclinar suavemente con los pies, sin deslizar la tabla ni forzar las rodillas. Solo si la tabla admite esa colocación.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "EQ07",
+    "name": "Balanceo lateral sentado",
+    "description": "Equilibrio y control · Misma preparación sentada; inclinaciones mínimas de la tabla sin girar las rodillas. Si el modelo obliga a torsión, descartar.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "EQ08",
+    "name": "Centrar y pausar sentado",
+    "description": "Equilibrio y control · Desde una pequeña inclinación tolerada, volver al centro con ambos pies y hacer una pausa; permanecer sentado en todo momento.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "EQ09",
+    "name": "Pase de kettlebell alrededor de la cintura sobre tabla",
+    "description": "Equilibrio y control · Histórico. Dejar fuera de progresiones de velocidad y de la selección inicial.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "PI01",
+    "name": "Elevación de talones de pie",
+    "description": "Complementos de piernas y cadera · Ambos pies, apoyo firme para las manos, subir y bajar sin rebotes.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "PI02",
+    "name": "Extensión de cadera de pie",
+    "description": "Complementos de piernas y cadera · Llevar la pierna hacia atrás con apoyo de manos, sin arquear la zona lumbar.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "PI03",
+    "name": "Abducción de cadera de pie",
+    "description": "Complementos de piernas y cadera · Separar la pierna sin inclinar el tronco ni girar la pelvis; usar apoyo.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "PI04",
+    "name": "Extensión de cadera boca abajo",
+    "description": "Complementos de piernas y cadera · Elevación pequeña de la pierna, evitando compensar con la espalda.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "PI05",
+    "name": "Abducción de cadera de lado",
+    "description": "Complementos de piernas y cadera · Elevar la pierna superior sin rodar la pelvis hacia atrás.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "PI06",
+    "name": "Puente de glúteos",
+    "description": "Complementos de piernas y cadera · Elevar pelvis boca arriba; probar solo si la posición de rodillas y el movimiento son cómodos.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "PI07",
+    "name": "Isométrico de cuádriceps",
+    "description": "Complementos de piernas y cadera · Contracciones intercaladas con relajación; revisar posición y dosis con kinesiólogo. Sentir poco ardor no demuestra falta de trabajo.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "PI08",
+    "name": "Almeja de lado, sin banda",
+    "description": "Complementos de piernas y cadera · Caderas y rodillas flexionadas en posición cómoda; separar la rodilla superior con pies juntos y pelvis quieta. Acolchar y evitar presión dolorosa entre rodillas.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "PI09",
+    "name": "Abducción de cadera sentado con banda suave",
+    "description": "Complementos de piernas y cadera · Banda por encima de las rodillas; separar suavemente los muslos con pies apoyados, sin girar sobre ellos ni forzar dolor.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "PI10",
+    "name": "Contracción de glúteos acostado",
+    "description": "Complementos de piernas y cadera · Contraer ambos glúteos y relajar, sin levantar la pelvis ni contener la respiración. Opción de activación de baja carga.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "PI11",
+    "name": "Elevación de talones sentado",
+    "description": "Complementos de piernas y cadera · Pies apoyados; subir talones y bajar de forma controlada. Alternativa de menor carga a hacerlo de pie.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "PI12",
+    "name": "Elevación de puntas sentado",
+    "description": "Complementos de piernas y cadera · Mantener talones apoyados y levantar las puntas de los pies; trabaja la parte anterior de la pierna.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "PI13",
+    "name": "Flexión de rodilla de pie con apoyo",
+    "description": "Complementos de piernas y cadera · Acercar ligeramente el talón hacia atrás, sin peso ni flexión profunda; requiere tolerancia de la rodilla que se mueve y estabilidad de la de apoyo.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "PI14",
+    "name": "Extensión de rodilla sentado, sin carga",
+    "description": "Complementos de piernas y cadera · Estirar y volver dentro de un arco cómodo; recorrido y dosis a definir con kinesiólogo por la combinación de LCA y síntomas rotulianos. No agregar banda o peso por cuenta propia.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "PI15",
+    "name": "Aducción con almohadilla",
+    "description": "Complementos de piernas y cadera · Compresión suave sin presión dolorosa. Sin pelota con picos.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "PI16",
+    "name": "Almeja con banda",
+    "description": "Complementos de piernas y cadera · Variante de la almeja, banda suave sobre rodillas.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ES01",
+    "name": "Flexiones escapulares en pared",
+    "description": "Escápula y hombro · Con brazos extendidos, separar y acercar ligeramente el pecho de la pared moviendo las escápulas, sin doblar los codos ni hundir la espalda.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ES02",
+    "name": "Elevación en plano escapular sentado",
+    "description": "Escápula y hombro · Brazos ligeramente por delante del cuerpo y pulgares arriba; elevar hasta una altura cómoda. Empezar sin peso.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ES03",
+    "name": "Elevaciones laterales sentado",
+    "description": "Escápula y hombro · Elevar los brazos hacia los lados en recorrido cómodo, sin encoger hombros; sin peso o resistencia muy suave al principio.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ES04",
+    "name": "Apertura de banda al frente",
+    "description": "Escápula y hombro · Brazos a altura cómoda, separar manos con codos ligeramente flexionados; banda suave y sin encoger hombros.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ES05",
+    "name": "Rotación externa de hombros con banda",
+    "description": "Escápula y hombro · Codos pegados suavemente al tronco, separar las manos sin abrir los codos ni arquear la espalda. Banda suave.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ES06",
+    "name": "Vuelo frontal",
+    "description": "Escápula y hombro · Las pesitas de arena de 1 kg figuran en la rutina del martes. Confirmar disponibilidad.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "ES07",
+    "name": "Vuelo posterior apoyado",
+    "description": "Escápula y hombro · Verificar buen apoyo de tronco. Empezar sin carga.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "BR01",
+    "name": "Extensión de tríceps con banda",
+    "description": "Brazos y antebrazo · Mover los codos de forma controlada, sin compensar con el tronco.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "BR02",
+    "name": "Extensión de tríceps con banda fijada a la reja",
+    "description": "Brazos y antebrazo · Movimiento descrito como un lateral de fútbol. El usuario la llama banda de suspensión y la distingue del TRX: usa la reja para colocarla a la altura apropiada y refiere que con TRX no percibe esfuerzo. Conservar montaje habitual seguro; no asumir regulación por inclinación.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "BR03",
+    "name": "Tríceps con kettlebell de 4 kg",
+    "description": "Brazos y antebrazo · Falta precisar si es sobre la cabeza u otra variante antes de describirlo.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "BR04",
+    "name": "Extensión de tríceps hacia abajo con banda",
+    "description": "Brazos y antebrazo · Anclaje alto seguro; codos cerca del tronco, extender sin balancearse. Se puede hacer sentado con disposición adecuada del anclaje.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "BR05",
+    "name": "Patada de tríceps con banda suave",
+    "description": "Brazos y antebrazo · Tronco apoyado e inclinado solo si es cómodo; brazo junto al cuerpo y extender el codo, sin mover el hombro ni bloquear la respiración.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "BR06",
+    "name": "Curl de bíceps con TheraBand",
+    "description": "Brazos y antebrazo · Codos controlados, sin balancear el cuerpo.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "BR07",
+    "name": "Curl martillo con mancuernas",
+    "description": "Brazos y antebrazo · Palmas enfrentadas; elegir una carga que permita controlar todo el recorrido.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "BR08",
+    "name": "Curl de bíceps sentado con mancuernas",
+    "description": "Brazos y antebrazo · Palmas hacia arriba, subir sin adelantar codos ni balancear el cuerpo; alternar brazos si facilita el control.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "BR09",
+    "name": "Curl de bíceps isométrico con banda",
+    "description": "Brazos y antebrazo · Sostener brevemente una flexión cómoda del codo y relajar; tensión moderada, respiración continua.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "BR10",
+    "name": "Flexión de muñeca",
+    "description": "Brazos y antebrazo · Antebrazo apoyado, recorrido cómodo.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "BR11",
+    "name": "Extensión de muñeca",
+    "description": "Brazos y antebrazo · Antebrazo apoyado, recorrido cómodo.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "BR12",
+    "name": "Pronación y supinación con bastón",
+    "description": "Brazos y antebrazo · Antebrazo apoyado, recorrido cómodo.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "BR13",
+    "name": "Desviación radial y cubital",
+    "description": "Brazos y antebrazo · Antebrazo apoyado, recorrido cómodo.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "BR14",
+    "name": "Curl de concentración",
+    "description": "Brazos y antebrazo · Apoyar codo sin presionar la rodilla.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "BR15",
+    "name": "Extensión de codo acostado",
+    "description": "Brazos y antebrazo · Confirmar control de la carga y del hombro.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "BR16",
+    "name": "Patada de tríceps con kettlebell",
+    "description": "Brazos y antebrazo · Brazo junto al cuerpo y mano libre apoyada.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "BI01",
+    "name": "Pedaleo continuo cómodo",
+    "description": "Bicicleta · Ritmo regular y resistencia tolerable; evitar pedalear haciendo fuerza excesiva.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "BI02",
+    "name": "Pedaleo suave de recuperación",
+    "description": "Bicicleta · Menor resistencia para recuperar entre bloques.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "BI03",
+    "name": "Pedaleo progresivo suave",
+    "description": "Bicicleta · Comenzar fácil y aumentar ligeramente el ritmo dentro del bloque, sin aumentar la resistencia si molesta la rodilla.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "BI04",
+    "name": "Alternancia de ritmo a baja resistencia",
+    "description": "Bicicleta · Alternar tramos cómodos con otros apenas más ágiles, siempre sentado, sin sprints ni rebotes.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "BI05",
+    "name": "Pedaleo de vuelta a la calma",
+    "description": "Bicicleta · Reducir gradualmente ritmo y resistencia al terminar la sesión; puede hacerse fuera del circuito.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "D01",
+    "name": "Remo ágil sentado",
+    "description": "Dinámicos sin impacto · Pendiente de prueba. - **Preparación.** Anclaje frontal a la altura del pecho, pies apoyados, hombros relajados. Empezar con tensión baja.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "D02",
+    "name": "Press ágil sentado",
+    "description": "Dinámicos sin impacto · Pendiente de prueba. - **Preparación.** Banda por detrás, anclaje a media altura del pecho. Verificar que la silla no se deslice y que la banda no roce cuello ni cara.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "D03",
+    "name": "Empuje rodado de pelota medicinal",
+    "description": "Dinámicos sin impacto · Pendiente de prueba. - **Preparación.** Pelota de 1 kg sin pique, mesa amplia, firme y despejada. Probar primero si rueda de manera uniforme. Si se traba o puede caer, descartar el montaje.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "D04",
+    "name": "Flexión contra pared con retorno ágil",
+    "description": "Dinámicos sin impacto · Pendiente de prueba. - **Preparación.** Palmas contra pared firme, pies cerca de la pared en piso antideslizante, cuerpo alineado. Confirmar primero la flexión lenta.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "D05",
+    "name": "Subida asistida con TRX",
+    "description": "Dinámicos sin impacto · Pendiente de prueba. - **Preparación.** Anclaje verificado, asistencia conocida, pies estables. Probar solo tras tolerar la sentadilla controlada sin empeoramiento posterior. Empezar con recorrido cómodo y corto.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "D06",
+    "name": "Swing ruso a dos manos",
+    "description": "Dinámicos sin impacto · Pendiente de prueba. - **Montaje.** Kettlebell con espacio para ambas manos y trayectoria despejada. Primero comprobar la bisagra del rumano sin impulso.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "D07",
+    "name": "Cargada colgante a una mano",
+    "description": "Dinámicos sin impacto · Pendiente de prueba. - **Montaje.** Kettlebell junto al muslo. Comprobar primero que la posición final con muñeca neutra y codo cerca del cuerpo sea cómoda.",
+    "stages": [],
+    "alternativeIds": []
+  },
+  {
+    "id": "D08",
+    "name": "Push press con mancuernas",
+    "description": "Dinámicos sin impacto · Pendiente de prueba. - **Montaje.** Ensayar sin peso. Comprobar por separado el empuje sobre la cabeza y la flexión corta de piernas. Las mancuernas disponibles de 4 y 7 kg por mano no fijan la carga inicial.",
+    "stages": [],
+    "alternativeIds": []
+  }
+]
