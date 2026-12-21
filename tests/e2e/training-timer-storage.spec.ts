@@ -13,17 +13,23 @@ test.beforeEach(async ({ context, page }) => {
 });
 
 test("save, rename, duplicate and load an immutable routine version", async ({ page }) => {
-  await page.getByRole("button", { name: "Rutina", exact: true }).click();
+  await page.getByRole("button", { name: "Crear rutina", exact: true }).click();
+  await page.getByText("Usar una plantilla o editar circuitos").click();
+  page.once("dialog", dialog => void dialog.accept());
+  await page.getByRole("button", { name: "Abrir editor de plantillas" }).click();
   await page.getByLabel("Nombre de la rutina").fill("Rutina de prueba");
   await page.getByRole("button", { name: "Guardar como nueva" }).click();
   await expect(page.getByText("Rutina guardada.")).toBeVisible();
-  await page.getByLabel("Rutina guardada").selectOption({ label: "Rutina de prueba · v1" });
+  await page.getByRole("button", { name: "Inicio del temporizador" }).click();
+  await page.getByRole("button", { name: "Mis rutinas" }).click();
+  await page.getByText("Administrar biblioteca").click();
+  await page.getByRole("combobox", { name: "Rutina guardada", exact: true }).selectOption({ label: "Rutina de prueba · v1" });
   await page.getByLabel("Nombre para renombrar o duplicar").fill("Nueva versión");
   await page.getByRole("button", { name: "Renombrar", exact: true }).click();
-  await expect(page.getByLabel("Rutina guardada").getByRole("option", { name: "Nueva versión · v2" })).toHaveCount(1);
+  await expect(page.getByRole("combobox", { name: "Rutina guardada", exact: true }).getByRole("option", { name: "Nueva versión · v2" })).toHaveCount(1);
   await page.getByRole("button", { name: "Duplicar", exact: true }).click();
-  await expect(page.getByLabel("Rutina guardada").getByRole("option", { name: "Nueva versión · v1" })).toHaveCount(1);
-  await page.getByLabel("Rutina guardada").selectOption({ label: "Nueva versión · v2" });
+  await expect(page.getByRole("combobox", { name: "Rutina guardada", exact: true }).getByRole("option", { name: "Nueva versión · v1" })).toHaveCount(1);
+  await page.getByRole("combobox", { name: "Rutina guardada", exact: true }).selectOption({ label: "Nueva versión · v2" });
   await page.getByText("Historial de versiones").click();
   page.once("dialog", dialog => void dialog.accept());
   await page.getByRole("button", { name: "Cargar v1 · Rutina de prueba" }).click();
@@ -32,6 +38,7 @@ test("save, rename, duplicate and load an immutable routine version", async ({ p
 });
 
 test("reload offers recovery paused and preserves the adjusted position", async ({ page }) => {
+  await page.getByRole("button", { name: "Temporizador rápido" }).click();
   await page.getByLabel("Preparación (segundos)").fill("0");
   await page.getByRole("button", { name: "Iniciar", exact: true }).click();
   await expect(page.getByText("Sesión protegida con checkpoints.")).toBeVisible();

@@ -54,8 +54,9 @@ function StationForm({ node, onApply }: { node: TimerGroup; onApply: (node: Time
   }}>
     <div className={styles.fields}>
       <label>Ejercicio<input value={name} onChange={e => setName(e.target.value)} /></label>
-      <label>Material<input value={material} onChange={e => setMaterial(e.target.value)} /></label>
       <label>Duración (segundos)<input type="number" min="1" value={seconds} onChange={e => setSeconds(e.target.value)} /></label>
+      <details className={styles.extraFields}><summary>Opciones del ejercicio</summary>
+      <label>Material<input value={material} onChange={e => setMaterial(e.target.value)} /></label>
       <label>Lado<select value={side} onChange={e => setSide(e.target.value as Side | "")}>
         <option value="">Sin indicación</option><option value="bilateral">Bilateral</option>
         <option value="alternating">Alternado</option><option value="each">Por lados</option><option value="left">Izquierdo</option><option value="right">Derecho</option>
@@ -74,6 +75,7 @@ function StationForm({ node, onApply }: { node: TimerGroup; onApply: (node: Time
           (!equipment || (alt.equipment.length ? alt.equipment.includes(equipment) : equipment === "Sin material")) &&
           <option key={index} value={index}>{alt.node.name} · {alt.objective}</option>)}
       </select></label>}
+      </details>
     </div>
     {option && comparison && <p>Equipo: {option.equipment.join(", ") || "Sin material"} ·
       Duración {comparison.durationDeltaMs === 0 ? "sin cambios" : (comparison.durationDeltaMs / 1000) + " s de diferencia"} ·

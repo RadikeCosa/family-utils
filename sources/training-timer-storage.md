@@ -41,3 +41,12 @@ hasta 2 MiB. Las revisiones completas consumen espacio. Si se supera el límite,
 el temporizador continúa en memoria y comunica que el progreso no está protegido.
 Los checkpoints permanecen hasta su descarte explícito. Desactivar la bandera
 detiene el acceso a esta funcionalidad y conserva las tablas y versiones.
+
+## Inicio y edición simplificados
+
+El temporizador ofrece Mis rutinas, Crear rutina y Temporizador rápido, junto
+con ejemplos iniciables. Las rutinas guardadas se pueden iniciar desde la lista
+o abrir para editar su versión. Crear rutina arma una lista de ejercicios y
+descansos con vueltas, calentamiento y cierre opcionales. La lista produce el
+mismo árbol TimerNode que usa el editor avanzado. Las plantillas y la edición
+de circuitos siguen disponibles desde las opciones avanzadas.

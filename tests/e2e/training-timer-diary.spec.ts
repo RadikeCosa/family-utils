@@ -15,6 +15,7 @@ test.beforeEach(async ({ context, page }) => {
   await ready;
 });
 test("review a partial session, register and update next-day notes from diary", async ({ page }) => {
+  await page.getByRole("button", { name: "Temporizador rápido" }).click();
   await page.getByLabel("Preparación (segundos)").fill("0");
   await page.getByRole("button", { name: "Iniciar", exact: true }).click();
   await expect(page.getByText("Sesión protegida con checkpoints.")).toBeVisible();

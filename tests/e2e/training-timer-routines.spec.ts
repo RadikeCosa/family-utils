@@ -8,7 +8,10 @@ test.afterAll(async () => { await fixture?.close(); });
 test.beforeEach(async ({ context, page }) => {
   await context.addCookies(fixture.cookies);
   await page.goto(fixture.server.origin + "/entrenamiento?seccion=temporizador");
-  await page.getByRole("button", { name: "Rutina", exact: true }).click();
+  await page.getByRole("button", { name: "Crear rutina", exact: true }).click();
+  await page.getByText("Usar una plantilla o editar circuitos").click();
+  page.once("dialog", dialog => void dialog.accept());
+  await page.getByRole("button", { name: "Abrir editor de plantillas" }).click();
 });
 
 test("Thursday preview, final rest and execution context", async ({ page }) => {
@@ -56,6 +59,7 @@ test("station patches, alternatives and preview update independently", async ({ 
   await expect(page.locator("li > span").filter({ hasText: "Core alternativo" })).toBeVisible();
   await page.getByLabel("Vuelta para editar").selectOption("1");
   await page.getByRole("button", { name: "Editar estación 2", exact: true }).click();
+  await page.getByText("Opciones del ejercicio").click();
   await page.getByLabel("Objetivo").selectOption("Core");
   await page.getByLabel("Equipamiento disponible").selectOption("Colchoneta");
   await page.getByLabel("Alternativa").selectOption("0");

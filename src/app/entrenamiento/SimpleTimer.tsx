@@ -6,6 +6,8 @@ import {
 import { routineClock } from "@/lib/training/timer-preview";
 import { focusClock } from "@/lib/training/focus-presentation";
 import TimerLibrary from "./TimerLibrary";
+import { thursdayRoutine, strengthARoutine, bikeOnlyRoutine, shortRoutine } from "@/lib/training/timer-reference";
+import { routinePreview } from "@/lib/training/timer-preview";
 import TimerDiaryReview from "./TimerDiaryReview";
 import { useTimerStorage } from "./useTimerStorage";
 import type { RoutineVersion } from "@/lib/training/timer-storage-contract";
@@ -13,6 +15,7 @@ import type { RoutineSource } from "@/lib/training/timer-node-client";
 import TimerAdjustments from "./TimerAdjustments";
 import StationEditor from "./StationEditor";
 import RoutineEditor from "./RoutineEditor";
+import QuickRoutineEditor from "./QuickRoutineEditor";
 import { useSimpleTimer } from "./useSimpleTimer";
 import styles from "./simple-timer.module.css";
 
@@ -58,8 +61,9 @@ export default function SimpleTimer({ visible, onActiveChange, storageScope, sto
   storageScope: string; storageEnabled: boolean; storageWritable: boolean; diaryEnabled: boolean;
 }) {
   const [fields, setFields] = useState(initial);
-  const [mode, setMode] = useState<"simple" | "station" | "routine">("simple");
+  const [mode, setMode] = useState<"home" | "simple" | "station" | "routine" | "library">("home");
   const [routineVisited, setRoutineVisited] = useState(false);
+  const [advancedRoot, setAdvancedRoot] = useState<import("@/lib/training/simple-timer").TimerGroup | null>(null);
   const [adjustmentMessage, setAdjustmentMessage] = useState("");
   const { snapshot, start, startNodes, confirm, pause, resume, reset, muted, toggleMute, testSound, audioUnavailable,
     voice, vibration, cueSupport, toggleVoice, toggleVibration, adjust, getAdjustmentOptions, getRun, restoreRun, changeVersion } = useSimpleTimer(visible);
@@ -88,13 +92,31 @@ export default function SimpleTimer({ visible, onActiveChange, storageScope, sto
     if (!canStart()) return;
     startNodes([root]); void storage.begin(null);
   };
+  async function openSaved(id: string, version: number, action: "start" | "edit") {
+    if (!storage.client) return;
+    try {
+      const value = await storage.client.version(id, version);
+      const root = value.nodes[0];
+      if (value.nodes.length !== 1 || root.type !== "group" || root.role !== "routine") {
+        setStorageMessage("Esta versión no tiene una rutina editable."); return;
+      }
+      if (action === "start") {
+        if (!canStart()) return;
+        setSource({ id, version });
+        startNodes(value.nodes);
+        void beginStorage({ id, version });
+      } else {
+        loadRoutine(value);
+      }
+    } catch { setStorageMessage("No se pudo abrir la rutina."); }
+  }
   function loadRoutine(value: RoutineVersion) {
-    if (!window.confirm("¿Reemplazar el borrador del editor por esta versión?")) return;
+    if (routineVisited && !window.confirm("¿Reemplazar el borrador del editor por esta versión?")) return;
     const root = value.nodes[0];
     if (value.nodes.length !== 1 || root.type !== "group" || root.role !== "routine") {
       setStorageMessage("Esta versión no tiene una rutina editable."); return;
     }
-    setLoaded(value); setSource({ id: value.id, version: value.version }); setEditorKey(n => n + 1);
+    setAdvancedRoot(null); setLoaded(value); setSource({ id: value.id, version: value.version }); setEditorKey(n => n + 1);
     setMode("routine"); setRoutineVisited(true); setStorageMessage("");
   }
   async function saveRoutine(root: import("@/lib/training/simple-timer").TimerGroup, copy: boolean) {
@@ -111,10 +133,24 @@ export default function SimpleTimer({ visible, onActiveChange, storageScope, sto
   const fieldError = (key: keyof TimerConfig) => errors[key] ? "Revisá el tiempo o valor ingresado." : undefined;
   return <section hidden={!visible} className={styles.root} aria-labelledby="simple-timer-title">
     <h2 id="simple-timer-title">Temporizador</h2>
-    {snapshot.status === "idle" && <div className={styles.controls} aria-label="Modo de temporizador">
-      <button type="button" aria-pressed={mode === "simple"} onClick={() => setMode("simple")}>Simple</button>
-      <button type="button" aria-pressed={mode === "station"} onClick={() => setMode("station")}>Estación</button>
-      <button type="button" aria-pressed={mode === "routine"} onClick={() => { setRoutineVisited(true); setMode("routine"); }}>Rutina</button>
+    {snapshot.status === "idle" && mode !== "home" && <button type="button" onClick={() => setMode("home")}>← Inicio del temporizador</button>}
+    {snapshot.status === "idle" && mode === "home" && <div className={styles.homeChoices}>
+      <button type="button" onClick={() => setMode("library")}>Mis rutinas</button>
+      <button type="button" onClick={() => { setRoutineVisited(true); setLoaded(null); setAdvancedRoot(null); setSource(null); setMode("routine"); }}>Crear rutina</button>
+      <button type="button" onClick={() => setMode("simple")}>Temporizador rápido</button>
+      <section aria-label="Rutinas de ejemplo"><h3>Rutinas de ejemplo</h3>
+        {[[ "Jueves", thursdayRoutine ], ["Fuerza A", strengthARoutine], ["Bici sola", bikeOnlyRoutine], ["Sesión corta", shortRoutine]].map(([name, factory]) => {
+          const make = factory as typeof thursdayRoutine;
+          const root = make();
+          return <div className={styles.homeRow} key={String(name)}>
+            <span>{String(name)} · {routineClock(routinePreview(root).totalMs)}</span>
+            <button type="button" onClick={() => { if (canStart()) { startNodes([root]); void beginStorage(null); } }}>Iniciar {String(name)}</button>
+          </div>;
+        })}
+      </section>
+      <details><summary>Más opciones</summary>
+        <button type="button" onClick={() => setMode("station")}>Crear estación</button>
+      </details>
     </div>}
     {storageEnabled && <>
       {storage.notice && <p role="status" className={styles.help}>{storage.notice}</p>}
@@ -134,16 +170,32 @@ export default function SimpleTimer({ visible, onActiveChange, storageScope, sto
           <button type="button" onClick={() => void storage.refresh()}>Actualizar estado</button>
         </div>
       </section>}
-      {snapshot.status === "idle" && mode === "routine" && <TimerLibrary storage={storage} onLoad={loadRoutine} />}
+      {snapshot.status === "idle" && mode === "library" && <section className={styles.duration}>
+        <h3>Mis rutinas</h3>
+        {!storageEnabled && <p>La biblioteca no está disponible.</p>}
+        {storageEnabled && !storage.ready && <p role="status">Cargando rutinas…</p>}
+        {storageEnabled && storage.ready && !storage.routines.length && <p>No hay rutinas disponibles.</p>}
+        {storage.routines.map(item => <div className={styles.homeRow} key={item.id}>
+          <span>{item.name}</span>
+          <button type="button" onClick={() => void openSaved(item.id, item.version, "start")}>Iniciar {item.name}</button>
+          <button type="button" onClick={() => void openSaved(item.id, item.version, "edit")}>Editar {item.name}</button>
+        </div>)}
+        {storageEnabled && <details><summary>Administrar biblioteca</summary><TimerLibrary storage={storage} onLoad={loadRoutine} /></details>}
+      </section>}
     </>}
-    {routineVisited && <div hidden={snapshot.status !== "idle" || mode !== "routine"}>
-      <RoutineEditor key={editorKey} onStart={startRoutine} initialRoot={loaded?.nodes[0].type === "group" ? loaded.nodes[0] : undefined}
+    {mode === "routine" && !loaded && !advancedRoot &&
+      <div hidden={snapshot.status !== "idle"}><QuickRoutineEditor busy={storage.busy} onStart={startRoutine}
+        onSave={storageEnabled && storageWritable ? root => void saveRoutine(root, true) : undefined}
+        onAdvanced={setAdvancedRoot} /></div>}
+    {routineVisited && (loaded || advancedRoot) && <div hidden={snapshot.status !== "idle" || mode !== "routine"}>
+      <RoutineEditor key={editorKey} onStart={startRoutine} initialRoot={advancedRoot ?? (loaded?.nodes[0].type === "group" ? loaded.nodes[0] : undefined)}
         onSave={storageEnabled && storageWritable ? (root, copy) => void saveRoutine(root, copy) : undefined}
         canRevise={!!source} storageBusy={storage.busy} onTemplateChange={() => setSource(null)} />
     </div>}
     {snapshot.status === "idle" && mode === "routine" ? null :
+    snapshot.status === "idle" && (mode === "home" || mode === "library") ? null :
     snapshot.status === "idle" && mode === "station" ? <StationEditor onStart={startStation} /> :
-    snapshot.status === "idle" ? <form onSubmit={event => {
+    snapshot.status === "idle" && mode === "simple" ? <form onSubmit={event => {
       event.preventDefault();
       if (!Object.keys(errors).length) startSimple(config);
     }} noValidate>
@@ -206,8 +258,11 @@ export default function SimpleTimer({ visible, onActiveChange, storageScope, sto
         {snapshot.status === "running" && snapshot.current?.step.completion === "repetitions" &&
           <button type="button" onClick={confirm}>Terminé las repeticiones</button>}
         {active && <>
-          <button type="button" disabled={snapshot.status !== "running"} onClick={pause}>Pausar</button>
-          <button type="button" disabled={snapshot.status !== "paused"} onClick={() => { if (storage.canResume()) resume(); else setStorageMessage("Recuperá el último checkpoint antes de reanudar."); }}>Reanudar</button>
+          <button type="button" onClick={() => {
+            if (snapshot.status === "running") pause();
+            else if (storage.canResume()) resume();
+            else setStorageMessage("Recuperá el último checkpoint antes de reanudar.");
+          }}>{snapshot.status === "running" ? "Pausar" : "Reanudar"}</button>
         </>}
         <button type="button" onClick={async () => {
           if (snapshot.elapsedMs > 0 && !window.confirm("¿Reiniciar y descartar el progreso?")) return;
@@ -222,12 +277,12 @@ export default function SimpleTimer({ visible, onActiveChange, storageScope, sto
       <TimerDiaryReview key={storage.finishedId} sessionId={storage.finishedId} scope={storageScope} />}
     {diaryEnabled && snapshot.status === "finished" && !storage.finishedId && <p role="status">Esperando guardar la sesión para revisarla.</p>}
     <p role="status" aria-live="polite" className={styles.help}>{adjustmentMessage}</p>
-    <div className={styles.audioControls}>
+    <details className={styles.audioControls}><summary>Sonido y avisos</summary>
       <button type="button" onClick={testSound}>Probar sonido</button>
       <button type="button" onClick={toggleMute} aria-pressed={muted}>{muted ? "Activar sonido" : "Silenciar"}</button>
       <button type="button" onClick={toggleVoice} disabled={!cueSupport.voice} aria-pressed={voice}>Voz</button>
       <button type="button" onClick={toggleVibration} disabled={!cueSupport.vibration} aria-pressed={vibration}>Vibración</button>
-    </div>
+    </details>
     {(voice || vibration) && <p className={styles.help}>Los avisos dependen del dispositivo y sus permisos.</p>}
     {audioUnavailable && <p className={styles.help} role="status">El sonido no está disponible. El temporizador sigue funcionando.</p>}
   </section>;

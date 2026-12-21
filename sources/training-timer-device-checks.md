@@ -11,7 +11,9 @@ Ningún ítem se cierra sin confirmación explícita del usuario. Las pruebas au
 | Safari/WebKit en iPhone y iPad | Motor, accesibilidad y comportamiento táctil reales | Pendiente |
 | Voz es-AR y alternativa es | Voces instaladas y políticas de speechSynthesis | Pendiente |
 | Vibración y ausencia de API en iOS | Hardware, permisos y soporte del navegador | Pendiente |
+| Inicio simplificado, creación y guardado desde el teléfono | Tamaño táctil, teclado y comprensión del primer uso | Pendiente |
 
 ## Pendiente de producto
 
 - Revisar si el margen de esfuerzo (effortReserve, hoy RIR) debe ser RIR, una escala de esfuerzo o una nota de texto libre.
+
