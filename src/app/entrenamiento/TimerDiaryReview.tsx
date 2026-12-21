@@ -78,7 +78,7 @@ export default function TimerDiaryReview({ sessionId, scope }: { sessionId: stri
     {summary.exit && <p>Salida en {summary.exit.name} · {time(summary.exit.elapsedInStepMs)} transcurridos.</p>}
     {summary.replacements.map((r, i) => <p key={i}>Vuelta {r.round} · {r.before} → {r.after}</p>)}
     {!!summary.skipped.length && <p>Pasos omitidos: {summary.skipped.length}.</p>}
-    <dl>
+    <details><summary>Detalle de tiempos</summary><dl>
       <dt>Estaciones, incluido sobrante de ventana</dt><dd>{time(t.stationMs + t.windowRemainderMs + t.includedChangeMs)}</dd>
       <dt>Descanso programado</dt><dd>{time(t.scheduledRestMs)}</dd>
       <dt>Cambios adicionales</dt><dd>{time(t.additionalTransitionMs)}</dd>
@@ -87,7 +87,7 @@ export default function TimerDiaryReview({ sessionId, scope }: { sessionId: stri
       {t.unclassifiedMs > 0 && <><dt>Tiempo sin clasificar</dt><dd>{time(t.unclassifiedMs)}</dd></>}
       <dt>Tiempo de reloj</dt><dd>{time(t.clockMs)}</dd>
       <dt>Bici prevista</dt><dd>{time(summary.bike.plannedMs)} · moderada {time(summary.bike.moderatePlannedMs)}</dd>
-    </dl>
+    </dl></details>
     {!saved ? <form className={styles.diaryForm} onSubmit={event => { event.preventDefault(); void register(); }}>
       <label>Fecha<input type="date" required value={review.date} onChange={e => setReview({ ...review, date: e.target.value })} /></label>
       <label>Duración para Diario (segundos)<input type="number" min="0" max="14400" required value={review.durationSeconds}

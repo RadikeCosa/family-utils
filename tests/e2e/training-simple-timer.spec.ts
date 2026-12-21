@@ -15,6 +15,7 @@ test("configure, pause, retain across tabs, resume and reset without writes", as
   await page.goto(fixture.server.origin + "/entrenamiento?seccion=temporizador");
   await expect(page.getByRole("heading", { name: "Temporizador", exact: true })).toBeVisible();
   await expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
+  await page.getByRole("button", { name: "Temporizador rápido" }).click();
   await page.getByLabel("Preparación (segundos)").fill("0");
   await page.getByRole("button", { name: "Iniciar", exact: true }).click();
   await expect(page.getByText("TRABAJO", { exact: true })).toBeVisible();
@@ -37,6 +38,7 @@ test("configure, pause, retain across tabs, resume and reset without writes", as
 });
 test("invalid configuration cannot start", async ({ page }) => {
   await page.goto(fixture.server.origin + "/entrenamiento?seccion=temporizador");
+  await page.getByRole("button", { name: "Temporizador rápido" }).click();
   await page.getByLabel("Rondas", { exact: true }).fill("101");
   await expect(page.getByRole("button", { name: "Iniciar", exact: true })).toBeDisabled();
   await expect(page.getByText("Ingresá un entero entre 1 y 100.")).toBeVisible();
@@ -44,6 +46,8 @@ test("invalid configuration cannot start", async ({ page }) => {
 
 test("sound controls and internal browser history retain the session", async ({ page }) => {
   await page.goto(fixture.server.origin + "/entrenamiento?seccion=temporizador");
+  await page.getByRole("button", { name: "Temporizador rápido" }).click();
+  await page.getByText("Sonido y avisos").click();
   await page.getByRole("button", { name: "Probar sonido" }).click();
   await page.getByRole("button", { name: "Silenciar", exact: true }).click();
   await expect(page.getByRole("button", { name: "Activar sonido" })).toHaveAttribute("aria-pressed", "true");
@@ -70,7 +74,9 @@ test("wake lock follows visible running state and leaving can be cancelled", asy
     } });
   });
   await page.goto(fixture.server.origin + "/entrenamiento?seccion=temporizador");
+  await page.getByText("Sonido y avisos").click();
   await page.getByRole("button", { name: "Silenciar", exact: true }).click();
+  await page.getByRole("button", { name: "Temporizador rápido" }).click();
   await page.getByRole("button", { name: "Iniciar", exact: true }).click();
   const counts = () => page.evaluate(() => (window as unknown as { timerWakeCounts: { acquired: number; released: number } }).timerWakeCounts);
   await expect.poll(async () => (await counts()).acquired).toBe(1);
@@ -93,7 +99,8 @@ test("wake lock follows visible running state and leaving can be cancelled", asy
 
 test("station editor validates side changes and confirms repetition windows", async ({ page }) => {
   await page.goto(fixture.server.origin + "/entrenamiento?seccion=temporizador");
-  await page.getByRole("button", { name: "Estación", exact: true }).click();
+  await page.getByText("Más opciones").click();
+  await page.getByRole("button", { name: "Crear estación" }).click();
   await page.getByLabel("Plantilla de estación").selectOption("sides");
   await page.getByLabel("Duración total (segundos)").fill("5");
   await page.getByLabel("Cambio de lado (segundos)").fill("5");
@@ -114,7 +121,8 @@ test("station editor validates side changes and confirms repetition windows", as
 
 test("station editor validates RIR and repetition ranges", async ({ page }) => {
   await page.goto(fixture.server.origin + "/entrenamiento?seccion=temporizador");
-  await page.getByRole("button", { name: "Estación", exact: true }).click();
+  await page.getByText("Más opciones").click();
+  await page.getByRole("button", { name: "Crear estación" }).click();
   await page.getByLabel("Plantilla de estación").selectOption("window");
   await page.getByLabel("RIR mínimo").fill("3");
   await page.getByLabel("RIR máximo").fill("1");
@@ -146,9 +154,11 @@ test("optional voice and vibration announce a confirmed side window once", async
     } });
   });
   await page.goto(fixture.server.origin + "/entrenamiento?seccion=temporizador");
+  await page.getByText("Sonido y avisos").click();
   await page.getByRole("button", { name: "Voz", exact: true }).click();
   await page.getByRole("button", { name: "Vibración", exact: true }).click();
-  await page.getByRole("button", { name: "Estación", exact: true }).click();
+  await page.getByText("Más opciones").click();
+  await page.getByRole("button", { name: "Crear estación" }).click();
   await page.getByLabel("Plantilla de estación").selectOption("sides");
   await page.getByLabel("Ejercicio", { exact: true }).fill("Bird dog");
   await page.getByLabel("Confirmar repeticiones").check();
@@ -170,7 +180,8 @@ for (const [template, label] of [
 ] as const) {
   test(`station template ${template} starts`, async ({ page }) => {
     await page.goto(fixture.server.origin + "/entrenamiento?seccion=temporizador");
-    await page.getByRole("button", { name: "Estación", exact: true }).click();
+    await page.getByText("Más opciones").click();
+  await page.getByRole("button", { name: "Crear estación" }).click();
     await page.getByLabel("Plantilla de estación").selectOption(template);
     if (template === "bike") await expect(page.getByText(label, { exact: true })).toBeVisible();
     else await expect(page.getByLabel(label, { exact: true })).toBeVisible();
@@ -194,8 +205,10 @@ test("unsupported voice and vibration remain disabled without blocking the timer
     Object.defineProperty(navigator, "vibrate", { configurable: true, value: undefined });
   });
   await page.goto(fixture.server.origin + "/entrenamiento?seccion=temporizador");
+  await page.getByText("Sonido y avisos").click();
   await expect(page.getByRole("button", { name: "Voz", exact: true })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Vibración", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Temporizador rápido" }).click();
   await page.getByLabel("Preparación (segundos)").fill("0");
   await page.getByRole("button", { name: "Iniciar", exact: true }).click();
   await expect(page.getByText("TRABAJO", { exact: true })).toBeVisible();
@@ -203,7 +216,8 @@ test("unsupported voice and vibration remain disabled without blocking the timer
 
 test("axe checks the station editor and running window", async ({ page }) => {
   await page.goto(fixture.server.origin + "/entrenamiento?seccion=temporizador");
-  await page.getByRole("button", { name: "Estación", exact: true }).click();
+  await page.getByText("Más opciones").click();
+  await page.getByRole("button", { name: "Crear estación" }).click();
   await page.getByLabel("Plantilla de estación").selectOption("window");
   expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
   await page.getByRole("button", { name: "Iniciar estación" }).click();

@@ -12,6 +12,7 @@ test.beforeEach(async ({ context, page }) => {
 });
 
 test("quick rest extension works while paused and remains accessible", async ({ page }) => {
+  await page.getByRole("button", { name: "Temporizador rápido" }).click();
   await page.getByLabel("Preparación (segundos)").fill("0");
   await page.getByRole("group", { name: "Trabajo" }).getByLabel("Minutos").fill("0");
   await page.getByRole("group", { name: "Trabajo" }).getByLabel("Segundos").fill("1");
@@ -29,7 +30,10 @@ test("quick rest extension works while paused and remains accessible", async ({ 
 });
 
 test("finish current round then closure requires confirmation", async ({ page }) => {
-  await page.getByRole("button", { name: "Rutina", exact: true }).click();
+  await page.getByRole("button", { name: "Crear rutina", exact: true }).click();
+  await page.getByText("Usar una plantilla o editar circuitos").click();
+  page.once("dialog", dialog => void dialog.accept());
+  await page.getByRole("button", { name: "Abrir editor de plantillas" }).click();
   await page.getByLabel("Plantilla de rutina").selectOption("strength");
   await page.getByLabel("Calentamiento", { exact: true }).uncheck();
   await page.getByRole("button", { name: "Iniciar rutina" }).click();
@@ -44,7 +48,10 @@ test("finish current round then closure requires confirmation", async ({ page })
 });
 
 test("immediate closure and early finish remain distinct and keyboard accessible", async ({ page }) => {
-  await page.getByRole("button", { name: "Rutina", exact: true }).click();
+  await page.getByRole("button", { name: "Crear rutina", exact: true }).click();
+  await page.getByText("Usar una plantilla o editar circuitos").click();
+  page.once("dialog", dialog => void dialog.accept());
+  await page.getByRole("button", { name: "Abrir editor de plantillas" }).click();
   await page.getByLabel("Calentamiento", { exact: true }).uncheck();
   await page.getByRole("button", { name: "Iniciar rutina" }).click();
   await page.getByRole("button", { name: "Ajustes", exact: true }).click();
