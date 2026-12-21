@@ -4,14 +4,15 @@ import { trainingReadonlyFixture } from "../training-readonly-fixture.mjs";
 
 let fixture: Awaited<ReturnType<typeof trainingReadonlyFixture>>;
 test.beforeAll(async () => {
-  process.env.TRAINING_TIMER_NODE_STORAGE_ENABLED = "true";
-  process.env.TRAINING_TIMER_DIARY_ENABLED = "true";
-  fixture = await trainingReadonlyFixture();
+  fixture = await trainingReadonlyFixture({ timerStorage: true, timerDiary: true });
 });
 test.afterAll(async () => { await fixture?.close(); });
 test.beforeEach(async ({ context, page }) => {
   await context.addCookies(fixture.cookies);
+  const ready = Promise.all(["routines", "checkpoint"].map(kind => page.waitForResponse(response =>
+    response.url().includes("/api/training/timer/node/" + kind) && response.request().method() === "GET")));
   await page.goto(fixture.server.origin + "/entrenamiento?seccion=temporizador");
+  await ready;
 });
 test("review a partial session, register and update next-day notes from diary", async ({ page }) => {
   await page.getByLabel("Preparación (segundos)").fill("0");

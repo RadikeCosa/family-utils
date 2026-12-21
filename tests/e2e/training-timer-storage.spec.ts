@@ -4,8 +4,7 @@ import { trainingReadonlyFixture } from "../training-readonly-fixture.mjs";
 
 let fixture: Awaited<ReturnType<typeof trainingReadonlyFixture>>;
 test.beforeAll(async () => {
-  process.env.TRAINING_TIMER_NODE_STORAGE_ENABLED = "true";
-  fixture = await trainingReadonlyFixture();
+  fixture = await trainingReadonlyFixture({ timerStorage: true });
 });
 test.afterAll(async () => { await fixture?.close(); });
 test.beforeEach(async ({ context, page }) => {
