@@ -7,11 +7,13 @@ export function routinePreview(root: TimerGroup) {
   };
   const bike: Record<Intensity | "unspecified", number> = { easy: 0, moderate: 0, hard: 0, unspecified: 0 };
   const equipment = new Set<string>();
+  let includedSideWindows = 0;
   const circuits = new Map<string, { id: string; name: string; rounds: number; durationMs: number; perRound: number[] }>();
   for (const item of timeline) {
     categories[stepTimeCategory(item.step)] += item.endMs - item.startMs;
     if (item.step.activity === "bike") bike[item.step.intensity ?? "unspecified"] += item.endMs - item.startMs;
     if (item.step.details?.material) equipment.add(item.step.details.material);
+    if (item.step.kind === "work" && item.step.details?.side === "each") includedSideWindows++;
     const group = item.groups?.find(g => g.role === "circuit");
     if (!group) continue;
     const entry = circuits.get(group.id) ?? { id: group.id, name: group.name ?? group.id,
@@ -43,5 +45,13 @@ export function routinePreview(root: TimerGroup) {
   };
   inspect(root);
   return { totalMs: timeline.at(-1)!.endMs, categories, bike, equipment: [...equipment],
-    circuits: [...circuits.values()], warnings: [...new Set(warnings)] };
+    circuits: [...circuits.values()], includedSideWindows, warnings: [...new Set(warnings)] };
+}
+
+export function routineClock(ms: number): string {
+  const seconds = Math.ceil(Math.max(0, ms) / 1000);
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor(seconds / 60) % 60;
+  const remainder = String(seconds % 60).padStart(2, "0");
+  return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${remainder}` : `${minutes}:${remainder}`;
 }

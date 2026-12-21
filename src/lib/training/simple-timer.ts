@@ -1,7 +1,7 @@
 export type StepTimeCategory = "station" | "scheduledRest" | "includedChange" | "additionalTransition" | "windowRemainder";
 export type StepKind = "preparation" | "work" | "rest" | "transition";
 export type Intensity = "easy" | "moderate" | "hard";
-export type Side = "left" | "right" | "alternating" | "bilateral";
+export type Side = "left" | "right" | "alternating" | "bilateral" | "each";
 export type FixedSide = Extract<Side, "left" | "right">;
 export type NumericRange = { min: number; max: number };
 export type StepDetails = {
@@ -46,7 +46,7 @@ export type TimerEvent =
   | { type: "phaseChanged"; timestamp: number; from: TimelineStep | null; to: TimelineStep }
   | { type: "countdown"; timestamp: number; seconds: 3 | 2 | 1 };
 export type TimerSnapshot = {
-  status: TimerStatus; position: TimerPosition | null; current: TimelineStep | null;
+  status: TimerStatus; routine: boolean; position: TimerPosition | null; current: TimelineStep | null;
   next: TimelineStep | null; nextWork: TimelineStep | null; remainingMs: number; elapsedMs: number; totalMs: number;
   round: number; rounds: number;
 };
@@ -90,7 +90,7 @@ export function validateStepMetadata(step: TimerStep): void {
   };
   range(details?.targetRepetitions, 1);
   range(details?.effortReserve, 0);
-  if (details?.side && !["left", "right", "alternating", "bilateral"].includes(details.side))
+  if (details?.side && !["left", "right", "alternating", "bilateral", "each"].includes(details.side))
     throw new Error("Lado inválido.");
   if (step.completion && (step.kind !== "work" || !["timed", "repetitions"].includes(step.completion)))
     throw new Error("La confirmación de repeticiones requiere un paso de trabajo.");
@@ -185,7 +185,7 @@ export function projectTimer(timeline: readonly TimelineStep[], log: TimerRun["l
   const index = status === "idle" || status === "finished" ? -1 : timeline.findIndex(step => elapsedMs < step.endMs);
   const original = index >= 0 ? timeline[index] : null;
   const current = original ? effectiveStep(original, log) : null;
-  return { status, position: original ? { timelineIndex: index, occurrenceId: original.occurrenceId, elapsedInStepMs: elapsedMs - original.startMs } : null,
+  return { status, routine: timeline[0].groups?.some(group => group.role === "routine") ?? false, position: original ? { timelineIndex: index, occurrenceId: original.occurrenceId, elapsedInStepMs: elapsedMs - original.startMs } : null,
     current, next: status === "finished" ? null : timeline[index + 1] ?? null,
     nextWork: status === "finished" ? null : timeline.slice(index + 1).find(step => step.step.kind === "work") ?? null,
     remainingMs: current ? current.endMs - elapsedMs : 0, elapsedMs, totalMs,

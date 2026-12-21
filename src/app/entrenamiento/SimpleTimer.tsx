@@ -1,10 +1,12 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   DEFAULT_TIMER_CONFIG, validateTimerConfig, type TimerConfig,
 } from "@/lib/training/simple-timer";
+import { routineClock } from "@/lib/training/timer-preview";
 import { focusClock } from "@/lib/training/focus-presentation";
 import StationEditor from "./StationEditor";
+import RoutineEditor from "./RoutineEditor";
 import { useSimpleTimer } from "./useSimpleTimer";
 import styles from "./simple-timer.module.css";
 
@@ -49,9 +51,11 @@ export default function SimpleTimer({ visible, onActiveChange }: {
   visible: boolean; onActiveChange: (active: boolean) => void;
 }) {
   const [fields, setFields] = useState(initial);
-  const [editor, setEditor] = useState(false);
+  const [mode, setMode] = useState<"simple" | "station" | "routine">("simple");
+  const [routineVisited, setRoutineVisited] = useState(false);
   const { snapshot, start, startNodes, confirm, pause, resume, reset, muted, toggleMute, testSound, audioUnavailable,
     voice, vibration, cueSupport, toggleVoice, toggleVibration } = useSimpleTimer(visible);
+  const startRoutine = useCallback((root: import("@/lib/training/simple-timer").TimerGroup) => startNodes([root]), [startNodes]);
   const config = configFrom(fields), errors = validateTimerConfig(config);
   const active = snapshot.status === "running" || snapshot.status === "paused";
   useEffect(() => { onActiveChange(active); }, [active, onActiveChange]);
@@ -62,10 +66,13 @@ export default function SimpleTimer({ visible, onActiveChange }: {
   return <section hidden={!visible} className={styles.root} aria-labelledby="simple-timer-title">
     <h2 id="simple-timer-title">Temporizador</h2>
     {snapshot.status === "idle" && <div className={styles.controls} aria-label="Modo de temporizador">
-      <button type="button" aria-pressed={!editor} onClick={() => setEditor(false)}>Simple</button>
-      <button type="button" aria-pressed={editor} onClick={() => setEditor(true)}>Estación</button>
+      <button type="button" aria-pressed={mode === "simple"} onClick={() => setMode("simple")}>Simple</button>
+      <button type="button" aria-pressed={mode === "station"} onClick={() => setMode("station")}>Estación</button>
+      <button type="button" aria-pressed={mode === "routine"} onClick={() => { setRoutineVisited(true); setMode("routine"); }}>Rutina</button>
     </div>}
-    {snapshot.status === "idle" && editor ? <StationEditor onStart={group => startNodes([group])} /> :
+    {routineVisited && <div hidden={snapshot.status !== "idle" || mode !== "routine"}><RoutineEditor onStart={startRoutine} /></div>}
+    {snapshot.status === "idle" && mode === "routine" ? null :
+    snapshot.status === "idle" && mode === "station" ? <StationEditor onStart={group => startNodes([group])} /> :
     snapshot.status === "idle" ? <form onSubmit={event => {
       event.preventDefault();
       if (!Object.keys(errors).length) start(config);
@@ -91,10 +98,20 @@ export default function SimpleTimer({ visible, onActiveChange }: {
         {phaseLabel}{snapshot.status === "paused" && " · En pausa"}
       </div>
       <div className={styles.clock} role="timer" aria-label="Tiempo restante" aria-live="off">{focusClock(snapshot.remainingMs)}</div>
-      <p>Ronda {Math.max(1, snapshot.round)} / {snapshot.rounds}</p>
+      {snapshot.routine ? <>
+        {(() => {
+          const circuit = snapshot.current?.groups?.find(group => group.role === "circuit");
+          const station = snapshot.current?.groups?.find(group => group.role === "station");
+          return <>
+            {circuit && <p>Circuito {circuit.siblingIndex}/{circuit.siblingCount} · {circuit.name} · Vuelta {circuit.round}/{circuit.rounds}</p>}
+            {station && <p>Estación {station.siblingIndex}/{station.siblingCount} · {station.name}</p>}
+          </>;
+        })()}
+        <p>Restante total: {routineClock(snapshot.totalMs - snapshot.elapsedMs)}</p>
+      </> : <p>Ronda {Math.max(1, snapshot.round)} / {snapshot.rounds}</p>}
       {snapshot.current && (() => {
         const step = snapshot.current.step, details = step.details;
-        const sides = { left: "Izquierdo", right: "Derecho", alternating: "Alternado", bilateral: "Bilateral" };
+        const sides = { left: "Izquierdo", right: "Derecho", alternating: "Alternado", bilateral: "Bilateral", each: "Por lados" };
         const intensities = { easy: "Suave", moderate: "Moderado", hard: "Intenso" };
         return <>
           {details?.blockName && <p>{details.blockName}</p>}

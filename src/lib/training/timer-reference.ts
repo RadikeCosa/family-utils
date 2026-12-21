@@ -29,7 +29,7 @@ function withAlternative(group: TimerGroup, exercise: string, equipment: string[
   const duration = compileTimeline([group]).at(-1)!.endMs / 1000;
   const first = compileTimeline([group])[0].step;
   const alternative = station(group.id, first.details?.blockName ?? group.name ?? "", exercise, duration, side);
-  return { ...group, alternatives: [{ node: alternative, objective: "Mismo patrón de movimiento",
+  return { ...group, alternatives: [{ node: alternative, objective: first.details?.blockName ?? "Movimiento",
     equipment, toleranceNote: "Si molesta el apoyo, considerar esta alternativa." }] };
 }
 const thursdayBike: [number, Intensity][] = [[30, "easy"], [30, "moderate"], [15, "hard"],
@@ -81,11 +81,11 @@ export function thursdayRoutine(): TimerGroup {
   const row = (i: number): TimerNode[] => referenceAlternatives([
     bike("bike-1", thursdayBike),
     station("core", "Core", core[i % 3], 90, i % 3 === 1 ? "alternating" : "bilateral"),
-    station("hip", "Cadera / gemelos", hip[i % 3], 90, i % 3 === 2 ? "bilateral" : "alternating"),
+    station("hip", "Cadera / gemelos", hip[i % 3], 90, i % 3 === 2 ? "bilateral" : "each"),
     station("legs", "Cuádriceps / isquios", legs[i % 3], 60),
     bike("bike-2", thursdayBike),
     station("upper", "Espalda / hombros", upper[i % 3], 60),
-    station("arms", "Bíceps / tríceps / muñecas", arms[i % 3], 90, i % 3 === 0 ? "bilateral" : "alternating"),
+    station("arms", "Bíceps / tríceps / muñecas", arms[i % 3], 90, i % 3 === 0 ? "bilateral" : "each"),
     coordination(coord[i % 3]),
   ]);
   const result = routine("thursday", "Jueves", row(0), 6, 870);
@@ -105,7 +105,7 @@ export function strengthARoutine(): TimerGroup {
   const ids = ["core", "hip", "legs", "upper", "arms", "coordination"];
   const row = (i: number): TimerNode[] => referenceAlternatives([
     bike("bike-1", forceBike),
-    ...rows[i].slice(0, 3).map((name, j) => station(ids[j], blocks[j], name, 90, j === 1 && i !== 1 ? "alternating" : "bilateral")),
+    ...rows[i].slice(0, 3).map((name, j) => station(ids[j], blocks[j], name, 90, j === 1 && i !== 1 ? "each" : "bilateral")),
     bike("bike-2", forceBike),
     ...rows[i].slice(3, 5).map((name, j) => station(ids[j + 3], blocks[j + 3], name, 90)),
     coordination(rows[i][5]),
@@ -114,4 +114,15 @@ export function strengthARoutine(): TimerGroup {
   const circuit = result.children[1] as TimerGroup;
   applyRows(circuit, Array.from({ length: 5 }, (_, index) => row(index)));
   return result;
+}
+
+export function bikeOnlyRoutine(): TimerGroup {
+  return { type: "group", id: "bike-only", name: "Bici sola", role: "routine", repeats: 1,
+    children: [bike("bike", thursdayBike)] };
+}
+export function shortRoutine(): TimerGroup {
+  return { type: "group", id: "short", name: "Sesión corta", role: "routine", repeats: 1,
+    children: [section("warmup", "Calentamiento", [step("march", "Marcha", 300, "preparation")]),
+      station("core", "Core", "Bird dog", 90, "alternating"),
+      section("cooldown", "Cierre", [step("cool", "Marcha suave", 180)])] };
 }
