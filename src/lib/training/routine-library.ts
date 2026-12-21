@@ -30,25 +30,25 @@ export function libraryExercise(raw: unknown, complete = true): TimerExercise {
   return { id, name: libraryText(exercise.name, "Ejercicio", 120, complete), description: libraryText(exercise.description, "Descripción", 2000, complete), stages: exerciseStages(exercise.stages, complete), alternativeIds };
 }
 export function libraryConfig(raw: unknown, complete = true): RoutineTimerConfig {
-  const config = object(raw); onlyKeys(config, ["schemaVersion", "id", "name", "warmup", "circuits", "cooldown"]);
+  const config = object(raw); onlyKeys(config, ["schemaVersion", "id", "name", "guidance", "warmup", "circuits", "cooldown"]);
   if (config.schemaVersion !== 2) throw new TrainingValidationError("Versión de rutina inválida.");
   function circuit(raw: unknown): RoutineCircuit {
     const value = object(raw); onlyKeys(value, ["id", "name", "blocks", "rounds"]);
-    return { id: libraryId(value.id), name: libraryText(value.name, "Circuito", 120, complete), blocks: list(value.blocks, 50).map(raw => {
+    return { id: libraryId(value.id), name: libraryText(value.name, "Circuito", 120, complete), blocks: list(value.blocks, 150).map(raw => {
       const block = object(raw); onlyKeys(block, ["id", "name", "kind", "durationSeconds"]);
       if (block.kind !== "work" && block.kind !== "rest") throw new TrainingValidationError("Tipo de bloque inválido.");
       return { id: libraryId(block.id), name: libraryText(block.name, "Bloque", 80, complete), kind: block.kind, durationSeconds: integer(block.durationSeconds, "Segundos", 3600, complete ? 1 : 0) };
     }), rounds: list(value.rounds, 100).map(raw => {
       const round = object(raw); onlyKeys(round, ["id", "selections"]);
       const selections = object(round.selections);
-      if (Object.keys(selections).length > 50) throw new TrainingValidationError("Demasiadas selecciones.");
+      if (Object.keys(selections).length > 150) throw new TrainingValidationError("Demasiadas selecciones.");
       return { id: libraryId(round.id), selections: Object.fromEntries(Object.entries(selections).map(([id, raw]) => {
         libraryId(id); const selection = object(raw); onlyKeys(selection, ["exercise", "stages"]);
         return [id, { exercise: libraryExercise(selection.exercise, complete), stages: exerciseStages(selection.stages, complete) }];
       })) };
     }) };
   }
-  const parsed: RoutineTimerConfig = { schemaVersion: 2, id: libraryId(config.id), name: libraryText(config.name, "Rutina", 120, complete), warmup: config.warmup === null ? null : circuit(config.warmup), circuits: list(config.circuits, 50).map(circuit), cooldown: config.cooldown === null ? null : circuit(config.cooldown) };
+  const parsed: RoutineTimerConfig = { schemaVersion: 2, ...(config.guidance !== undefined ? { guidance: libraryText(config.guidance, "Indicaciones", 8000, false) } : {}), id: libraryId(config.id), name: libraryText(config.name, "Rutina", 120, complete), warmup: config.warmup === null ? null : circuit(config.warmup), circuits: list(config.circuits, 50).map(circuit), cooldown: config.cooldown === null ? null : circuit(config.cooldown) };
   if (complete) { const errors = validateRoutine(parsed); if (errors.length) throw new TrainingValidationError(formatRoutineError(errors[0])); }
   return parsed;
 }
@@ -71,4 +71,4 @@ export function personalNotes(value: unknown, config: RoutineTimerConfig): Perso
 export type LibraryRoutine = { id: string; config: RoutineTimerConfig; version: number; deletedAt: string | null };
 export type LibraryExercise = { id: string; exercise: TimerExercise; version: number; deletedAt: string | null };
 export type RoutineLibraryState = { scope: string; writable: boolean; editorEnabled?: boolean; routines: LibraryRoutine[]; exercises: LibraryExercise[]; notes: { routineId: string; version: number; notes: PersonalRoutineNote[] }[]; draft: { config: RoutineTimerConfig; sourceId: string | null; sourceVersion?: number | null; version: number } | null; recent: { id: string; config: RoutineTimerConfig; createdAt: string }[] };
-export type RoutineRegistration = { sessionId: string; date: string; elapsedMs: number; effort: number | null };
+export type RoutineRegistration = { sessionId: string; date: string; elapsedMs: number; effort: number | null; note?: string };

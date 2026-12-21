@@ -7,7 +7,7 @@ export type RoutineSelection = { exercise: TimerExercise; stages: ExerciseStage[
 export type RoutineBlock = { id: string; name: string; kind: "work" | "rest"; durationSeconds: number };
 export type RoutineRound = { id: string; selections: Record<string, RoutineSelection> };
 export type RoutineCircuit = { id: string; name: string; blocks: RoutineBlock[]; rounds: RoutineRound[] };
-export type RoutineTimerConfig = { schemaVersion: 2; id: string; name: string; warmup: RoutineCircuit | null; circuits: RoutineCircuit[]; cooldown: RoutineCircuit | null };
+export type RoutineTimerConfig = { schemaVersion: 2; id: string; name: string; guidance?: string; warmup: RoutineCircuit | null; circuits: RoutineCircuit[]; cooldown: RoutineCircuit | null };
 export type RoutineValidation = { circuit: string; round: number; block: string; exercise: string; message: string };
 export type RoutinePhase = BlockPhase & {
   section: "warmup" | "circuit" | "cooldown"; circuitId: string; circuitName: string; rounds: number;
@@ -28,7 +28,7 @@ export function validateRoutine(config: RoutineTimerConfig): RoutineValidation[]
   const add = (circuit: string, round: number, block: string, exercise: string, message: string) => errors.push({ circuit, round, block, exercise, message });
   if (config.schemaVersion !== 2 || !config.id || !config.name.trim()) add("Rutina", 0, "", "", "Completá el nombre de la rutina.");
   const parts = sections(config);
-  if (!parts.length || parts.reduce((n, { circuit }) => n + circuit.blocks.length, 0) > 50) add("Rutina", 0, "", "", "Agregá entre 1 y 50 bloques en total.");
+  if (!parts.length || parts.reduce((n, { circuit }) => n + circuit.blocks.length, 0) > 150) add("Rutina", 0, "", "", "Agregá entre 1 y 150 bloques en total.");
   let total = 0, hasWork = false;
   const circuitIds = new Set<string>();
   for (const { circuit, section } of parts) {

@@ -1,0 +1,15 @@
+.workspace { display:grid; gap:1rem; max-width:850px; margin:1.5rem auto; }
+.workspace button,.workspace input,.workspace select,.workspace textarea { font:inherit; min-height:44px; border:1px solid #b7c3cb; border-radius:10px; padding:.6rem .8rem; }
+.workspace button { cursor:pointer; background:var(--surface, #fff); color:inherit; }
+.workspace button[aria-pressed=true],.workspace .focus button { background:#176b67; color:white; }
+.workspace button:disabled { opacity:.55; cursor:default; }
+.workspace label { display:grid; gap:.35rem; margin:.5rem 0; }
+.workspace textarea { min-height:120px; }
+.workspace fieldset,.item { border:1px solid #b7c3cb; border-radius:14px; padding:1rem; margin:0; }
+.item h3,.item p { margin:.35rem 0; }
+.row { display:flex; align-items:center; flex-wrap:wrap; gap:.6rem; }
+.row h2 { margin-right:auto; }
+.focus { background:#12232b; color:#fff; padding:clamp(1rem,5vw,3rem); border-radius:20px; text-align:center; display:grid; gap:1rem; }
+.clock { font-size:clamp(4rem,18vw,9rem); font-variant-numeric:tabular-nums; line-height:1.1; }
+.focus progress { width:100%; accent-color:#56c9ba; }
+.error { color:#a32323; }

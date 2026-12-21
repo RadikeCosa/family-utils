@@ -128,7 +128,7 @@ export function appCatalog(c: Capabilities): AppDefinition[] {
               { label: c.trainingDiary ? "Diario" : "Mis rutinas", href: "/entrenamiento" },
               ...(!c.trainingDiary ? [{ label: "Historial", href: "/entrenamiento?seccion=historial" }] : []),
               ...(c.trainingDiary ? [{ label: "Resumen", href: "/entrenamiento?seccion=resumen" }] : []),
-              ...(c.trainingDiary ? [{ label: "Temporizador", href: "/entrenamiento?seccion=temporizador" }] : []),
+              ...(c.trainingDiary ? [{ label: "Entrenar", href: "/entrenamiento?seccion=entrenar" }] : []),
             ],
           },
         ]
