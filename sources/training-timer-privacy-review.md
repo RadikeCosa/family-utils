@@ -67,3 +67,14 @@ documento. Se revisaron los archivos nuevos y las pruebas usan escenarios
 sintéticos. La revisión textual requiere una nueva revisión humana antes de
 cualquier publicación. Las comprobaciones en dispositivos y la decisión sobre
 RIR continúan pendientes. No se realizó push.
+
+## Revisión de almacenamiento y recuperación
+
+Se revisaron el diff completo y los parches, mensajes y nombres de archivos
+del historial exclusivo. Las búsquedas de representaciones del registro
+original no encontraron datos personales. Una coincidencia numérica parcial
+corresponde a un límite técnico de validación de enteros.
+
+Se revisaron también patrones de rutas, contactos, secretos y términos de
+salud. La revisión humana sigue siendo necesaria antes de publicar.
+No se realizó push.
