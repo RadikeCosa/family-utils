@@ -32,9 +32,14 @@ CREATE TABLE "training_timer_node_versions" (
 	CONSTRAINT "timer_node_version_name" CHECK (char_length(btrim("training_timer_node_versions"."name")) BETWEEN 1 AND 120)
 );
 --> statement-breakpoint
-ALTER TABLE "training_timer_node_checkpoints" ADD CONSTRAINT "training_timer_node_checkpoints_owner_member_id_family_id_members_id_family_id_fk" FOREIGN KEY ("owner_member_id","family_id") REFERENCES "public"."members"("id","family_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "training_timer_node_routines" ADD CONSTRAINT "training_timer_node_routines_family_id_families_id_fk" FOREIGN KEY ("family_id") REFERENCES "public"."families"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "training_timer_node_versions" ADD CONSTRAINT "training_timer_node_versions_routine_id_family_id_training_timer_node_routines_id_family_id_fk" FOREIGN KEY ("routine_id","family_id") REFERENCES "public"."training_timer_node_routines"("id","family_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-CREATE UNIQUE INDEX "timer_node_routine_identity" ON "training_timer_node_routines" USING btree ("id","family_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "timer_node_version_identity" ON "training_timer_node_versions" USING btree ("routine_id","family_id","version");--> statement-breakpoint
+CREATE UNIQUE INDEX "timer_node_routine_identity" ON "training_timer_node_routines" USING btree ("id","family_id");
+--> statement-breakpoint
+ALTER TABLE "training_timer_node_checkpoints" ADD CONSTRAINT "training_timer_node_checkpoints_owner_member_id_family_id_members_id_family_id_fk" FOREIGN KEY ("owner_member_id","family_id") REFERENCES "public"."members"("id","family_id") ON DELETE no action ON UPDATE no action;
+--> statement-breakpoint
+ALTER TABLE "training_timer_node_routines" ADD CONSTRAINT "training_timer_node_routines_family_id_families_id_fk" FOREIGN KEY ("family_id") REFERENCES "public"."families"("id") ON DELETE no action ON UPDATE no action;
+--> statement-breakpoint
+ALTER TABLE "training_timer_node_versions" ADD CONSTRAINT "training_timer_node_versions_routine_id_family_id_training_timer_node_routines_id_family_id_fk" FOREIGN KEY ("routine_id","family_id") REFERENCES "public"."training_timer_node_routines"("id","family_id") ON DELETE no action ON UPDATE no action;
+--> statement-breakpoint
+CREATE UNIQUE INDEX "timer_node_version_identity" ON "training_timer_node_versions" USING btree ("routine_id","family_id","version");
+--> statement-breakpoint
 CREATE UNIQUE INDEX "timer_node_version_operation" ON "training_timer_node_versions" USING btree ("family_id","operation_id");

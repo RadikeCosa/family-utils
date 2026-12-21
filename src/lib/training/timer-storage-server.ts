@@ -4,11 +4,20 @@ import { getPool } from "@/db";
 import { navigationKey } from "@/lib/navigation/storage";
 import { trainingDiaryEnabled, trainingTimerNodeStorageEnabled } from "./config";
 import { actorFor, activeActor, errorResponse, fail, response, trainingUnavailable } from "./server";
-import { CHECKPOINT_BYTES, ROUTINE_BYTES, parseCheckpoint, parseRoutineNodes, routineName, storageId, storageVersion,
+import { CHECKPOINT_BYTES, ROUTINE_BYTES, parseCheckpoint as decodeCheckpoint, parseRoutineNodes as decodeNodes,
+  routineName as decodeName, storageId as decodeId, storageVersion as decodeVersion,
   type CheckpointInput, type StoredRoutine } from "./timer-storage-contract";
 import { object, onlyKeys, TrainingValidationError } from "./rules";
 
 const LEASE_SECONDS = 30;
+function validated<T>(decode: () => T): T {
+  try { return decode(); } catch { throw new TrainingValidationError("Los datos del temporizador son inválidos."); }
+}
+const parseCheckpoint = (value: unknown) => validated(() => decodeCheckpoint(value));
+const parseRoutineNodes = (value: unknown) => validated(() => decodeNodes(value));
+const routineName = (value: unknown) => validated(() => decodeName(value));
+const storageId = (value: unknown) => validated(() => decodeId(value));
+const storageVersion = (value: unknown, zero = false) => validated(() => decodeVersion(value, zero));
 function invalid(message = "Datos inválidos."): never { throw new TrainingValidationError(message); }
 async function body(request: Request): Promise<Record<string, unknown>> {
   const limit = CHECKPOINT_BYTES + 4096;
