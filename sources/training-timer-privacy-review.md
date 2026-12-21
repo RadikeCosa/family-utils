@@ -78,3 +78,15 @@ corresponde a un límite técnico de validación de enteros.
 Se revisaron también patrones de rutas, contactos, secretos y términos de
 salud. La revisión humana sigue siendo necesaria antes de publicar.
 No se realizó push.
+
+## Revisión de la fase 4
+
+Se revisaron el diff y los parches del historial local exclusivo. Las búsquedas
+de representaciones del registro original no identificaron datos personales.
+Las coincidencias numéricas parciales corresponden a constantes técnicas.
+En los cambios de esta fase no se encontraron rutas locales, correos ni secretos.
+Las pruebas usan perfiles y observaciones sintéticos. Los campos de molestias
+son entradas opcionales privadas del integrante.
+
+No se realizó push. La revisión humana previa a cualquier publicación sigue
+pendiente.
