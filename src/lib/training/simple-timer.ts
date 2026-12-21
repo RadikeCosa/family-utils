@@ -163,6 +163,7 @@ export function createTimer(timeline: readonly TimelineStep[], nodes?: readonly 
 /** Classify elapsed timeline time without double counting.
  * A confirmed window's remainder is windowRemainder within the station duration.
  * It is separate from scheduledRest, includedChange and additionalTransition.
+ * Manual rest extensions use manualRestExtension, separately from scheduled rest.
  * Manual pauses are events outside the advancing timeline, never step categories.
  * Without confirmation effective strength work remains unknown.
  */
@@ -294,6 +295,7 @@ export function resumeTimer(run: TimerRun, now: ClockSample): TimerEvent[] {
   return [emit(run, { type: "resumed", timestamp: now.wall })];
 }
 export function resetTimer(run: TimerRun, now: ClockSample): TimerEvent[] {
+  run.log = [];
   const event = emit(run, { type: "reset", timestamp: now.wall });
   run.status = "idle"; run.elapsedMs = 0; run.lastSample = null;
   return [event];

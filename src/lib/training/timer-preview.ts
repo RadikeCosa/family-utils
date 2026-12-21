@@ -3,7 +3,7 @@ import { compileTimeline, stepTimeCategory, type Intensity, type StepTimeCategor
 export function routinePreview(root: TimerGroup) {
   const timeline = compileTimeline([root]);
   const categories: Record<StepTimeCategory, number> = {
-    station: 0, scheduledRest: 0, includedChange: 0, additionalTransition: 0, windowRemainder: 0,
+    station: 0, scheduledRest: 0, includedChange: 0, additionalTransition: 0, windowRemainder: 0, manualRestExtension: 0,
   };
   const bike: Record<Intensity | "unspecified", number> = { easy: 0, moderate: 0, hard: 0, unspecified: 0 };
   const equipment = new Set<string>();
