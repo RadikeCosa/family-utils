@@ -29,6 +29,13 @@ POST entries con action=record-day admite fecha, tipo, actividad y referencia
 versionada al descanso a reemplazar cuando corresponda. Usa las claves de operación
 existentes. Los contratos anteriores siguen disponibles.
 
+## Temporizador en construcción
+
+La pestaña Temporizador y sus enlaces anteriores muestran «En construcción» con
+regreso al Diario. La ejecución, biblioteca, recuperación y observaciones del
+temporizador dejan de montarse en la interfaz. El Cronómetro sigue disponible.
+Se conservan las API, los datos y las migraciones existentes.
+
 ## Cronómetro deportivo
 
 La pestaña Cronómetro mide tiempo transcurrido y vueltas en el dispositivo.
@@ -46,6 +53,7 @@ Wake Lock activo y liberado, orientación horizontal y recarga durante la marcha
 
 # Diario personal de entrenamiento (contrato 3)
 
+> El Temporizador muestra «En construcción» también después de la transición.
 > Estado actual del reinicio: después de la transición, Diario muestra únicamente
 > el mes calendario en curso, en consulta. Resumen, Registrar
 > actividad, Anotar descanso y Planificar entrenamiento muestran «En construcción».

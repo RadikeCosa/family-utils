@@ -7,9 +7,8 @@ import { diaryRequest, type EntryPage, type EntryResponse } from "@/lib/training
 import { entryTitle, statusLabel, type DiaryContent } from "@/lib/training/diary";
 import { formatActivityDuration } from "@/lib/training/timing";
 import styles from "./activity-month.module.css";
-import TimerDiaryObservations from "./TimerDiaryObservations";
 
-export default function ActivityDayDetails({ date, lastYear, detailId, refresh, onOpen, onClose, onDetailDate, onUnavailable, timerDiaryScope }: { date: string; lastYear: string; detailId: string | null; refresh: number; onOpen: (id: string) => void; onClose: () => void; onDetailDate: (date: string) => void; onUnavailable: () => void; timerDiaryScope?: string }) {
+export default function ActivityDayDetails({ date, lastYear, detailId, refresh, onOpen, onClose, onDetailDate, onUnavailable }: { date: string; lastYear: string; detailId: string | null; refresh: number; onOpen: (id: string) => void; onClose: () => void; onDetailDate: (date: string) => void; onUnavailable: () => void }) {
   const [listReader] = useState(() => new LatestRead<EntryPage>()), [detailReader] = useState(() => new LatestRead<EntryResponse>());
   const list = useSyncExternalStore(listReader.subscribe, listReader.getSnapshot, listReader.getServerSnapshot);
   const detail = useSyncExternalStore(detailReader.subscribe, detailReader.getSnapshot, detailReader.getServerSnapshot);
@@ -37,7 +36,7 @@ export default function ActivityDayDetails({ date, lastYear, detailId, refresh, 
     <div className={styles.detailHeading}><h2 id="activity-day-title">{civilLabel(date)}</h2></div>
     {detailId && <section className={styles.entryDetail} aria-labelledby={item ? "entry-detail-title" : undefined} aria-label={item ? undefined : "Detalle de la anotación"}>
       <button type="button" onClick={onClose}>Cerrar detalle</button>
-      {detail.status === "loading" || detail.status === "idle" || detail.key !== detailId ? <p role="status">Cargando detalle…</p> : detail.status === "error" ? <div role="alert"><p>No se pudo consultar el detalle. {detail.error}</p><button type="button" onClick={() => void loadDetail()}>Reintentar detalle</button></div> : item ? <><h2 id="entry-detail-title" tabIndex={-1} ref={heading}>{entryTitle(item)}</h2><p>{civilLabel(item.date)} · {statusLabel(item)}</p><Content content={item.result ?? item.plan} />{timerDiaryScope && item.result && <TimerDiaryObservations key={item.id} entryId={item.id} scope={timerDiaryScope} />}{item.result !== null && item.plan !== null && <details><summary>Lo planificado</summary><Content content={item.plan} /></details>}</> : null}
+      {detail.status === "loading" || detail.status === "idle" || detail.key !== detailId ? <p role="status">Cargando detalle…</p> : detail.status === "error" ? <div role="alert"><p>No se pudo consultar el detalle. {detail.error}</p><button type="button" onClick={() => void loadDetail()}>Reintentar detalle</button></div> : item ? <><h2 id="entry-detail-title" tabIndex={-1} ref={heading}>{entryTitle(item)}</h2><p>{civilLabel(item.date)} · {statusLabel(item)}</p><Content content={item.result ?? item.plan} />{item.result !== null && item.plan !== null && <details><summary>Lo planificado</summary><Content content={item.plan} /></details>}</> : null}
     </section>}
     {loading && <p role="status">Cargando registros del día…</p>}
     {list.key === date && list.status === "error" && <div role="alert" className={styles.weekError}><p>{list.code === "LIST_CHANGED" ? "Los registros cambiaron. Recargá desde el principio para continuar." : `No se pudieron consultar los registros. ${list.error}`}</p><button type="button" onClick={() => void loadList()}>Recargar registros del día</button></div>}
