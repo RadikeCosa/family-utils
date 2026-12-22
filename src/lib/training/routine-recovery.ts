@@ -1,5 +1,5 @@
 import { diaryDate } from "./diary.ts";
-import { personalNotes, libraryId, type PersonalRoutineNote, type RoutineRegistration } from "./routine-library.ts";
+import { personalNotes, libraryId, exerciseStages, type PersonalRoutineNote, type RoutineRegistration } from "./routine-library.ts";
 import { createRoutineRun, routineSnapshot, validateRoutine, type RoutineSnapshot, type RoutineTimerConfig, type ExerciseStage, type RoutineCircuit } from "./routine-timer.ts";
 import { tickBlockRun, type BlockRun } from "./block-timer.ts";
 
@@ -14,7 +14,7 @@ type StorageReader = Pick<Storage, "getItem" | "removeItem">;
 type StorageWriter = Pick<Storage, "setItem">;
 function record(value: unknown): value is Record<string, unknown> { return value !== null && typeof value === "object" && !Array.isArray(value); }
 function stages(value: unknown): boolean {
-  return Array.isArray(value) && value.length <= 100 && value.every(stage => record(stage) && Number.isInteger(stage.durationSeconds) && typeof stage.instruction === "string" && stage.instruction.length <= 2000 && (stage.side === undefined || stage.side === "Derecho" || stage.side === "Izquierdo") && (stage.rest === undefined || typeof stage.rest === "boolean"));
+  try { exerciseStages(value); return true; } catch { return false; }
 }
 function validConfig(value: unknown): value is RoutineTimerConfig {
   if (!record(value) || value.schemaVersion !== 2 || typeof value.id !== "string" || typeof value.name !== "string" || !Array.isArray(value.circuits) || value.circuits.length > 50) return false;
@@ -34,7 +34,7 @@ function validConfig(value: unknown): value is RoutineTimerConfig {
   return validateRoutine(value as RoutineTimerConfig).length === 0;
 }
 function cleanConfig(config: RoutineTimerConfig): RoutineTimerConfig {
-  const cleanStages = (value: ExerciseStage[]) => value.map(stage => ({ durationSeconds: stage.durationSeconds, instruction: stage.instruction, ...(stage.side ? { side: stage.side } : {}), ...(stage.rest === undefined ? {} : { rest: stage.rest }) }));
+  const cleanStages = (value: ExerciseStage[]) => exerciseStages(value);
   const cleanCircuit = (circuit: RoutineCircuit): RoutineCircuit => ({
     id: circuit.id, name: circuit.name,
     blocks: circuit.blocks.map(block => ({ id: block.id, name: block.name, kind: block.kind, durationSeconds: block.durationSeconds })),
@@ -43,7 +43,7 @@ function cleanConfig(config: RoutineTimerConfig): RoutineTimerConfig {
       stages: cleanStages(selection.stages),
     }])) })),
   });
-  return { schemaVersion: 2, id: config.id, name: config.name, warmup: config.warmup ? cleanCircuit(config.warmup) : null, circuits: config.circuits.map(cleanCircuit), cooldown: config.cooldown ? cleanCircuit(config.cooldown) : null };
+  return { schemaVersion: 2, id: config.id, name: config.name, ...(config.guidance !== undefined ? { guidance: config.guidance } : {}), warmup: config.warmup ? cleanCircuit(config.warmup) : null, circuits: config.circuits.map(cleanCircuit), cooldown: config.cooldown ? cleanCircuit(config.cooldown) : null };
 }
 export function clearRoutineRecovery(storage?: Pick<Storage, "removeItem">) {
   try { (storage ?? window.localStorage).removeItem(ROUTINE_RECOVERY_KEY); } catch { /* The UI reports storage failure when starting a session. */ }

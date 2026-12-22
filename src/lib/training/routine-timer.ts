@@ -1,7 +1,13 @@
 import { BLOCK_TIMER_MAX_TOTAL_MS, createPhaseRun, tickBlockRun, type BlockPhase, type BlockRun, type BlockSnapshot } from "./block-timer.ts";
 
 export type RoutineSide = "Derecho" | "Izquierdo";
-export type ExerciseStage = { durationSeconds: number; instruction: string; side?: RoutineSide; rest?: boolean };
+export type PhasePresentation = {
+  type?: "preparation" | "work" | "transition" | "rest" | "side-change" | "recovery";
+  label?: string; action?: string; intensity?: string;
+  effortTarget?: { value: number; qualifier: "target" | "maximum" };
+  equipment?: string; load?: { value: number; unit: "kg" | "lb" };
+};
+export type ExerciseStage = { durationSeconds: number; instruction: string; side?: RoutineSide; rest?: boolean; presentation?: PhasePresentation };
 export type TimerExercise = { id: string; name: string; description: string; stages: ExerciseStage[]; alternativeIds: string[] };
 export type RoutineSelection = { exercise: TimerExercise; stages: ExerciseStage[] };
 export type RoutineBlock = { id: string; name: string; kind: "work" | "rest"; durationSeconds: number };
@@ -13,6 +19,7 @@ export type RoutinePhase = BlockPhase & {
   section: "warmup" | "circuit" | "cooldown"; circuitId: string; circuitName: string; rounds: number;
   roundId: string; blockId: string; exerciseId: string | null; description: string; instruction: string;
   blockStartMs: number; blockDurationMs: number; stageIndex: number;
+  presentation?: PhasePresentation;
 };
 export type RoutineSnapshot = BlockSnapshot & { phase: RoutinePhase | null; blockRemainingMs: number };
 
@@ -94,6 +101,7 @@ export function generateRoutinePhases(config: RoutineTimerConfig): RoutinePhase[
         exerciseId: block.kind === "rest" ? null : selection.exercise.id,
         description: block.kind === "rest" ? "El descanso está incluido en la rutina." : selection.exercise.description,
         instruction: step.instruction, blockStartMs, blockDurationMs: block.durationSeconds * 1000, stageIndex,
+        ...(step.presentation ? { presentation: step.presentation } : {}),
       };
       phases.push(phase); cursor += phase.durationMs;
     }

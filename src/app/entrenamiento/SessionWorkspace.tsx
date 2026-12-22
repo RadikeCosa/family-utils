@@ -1,11 +1,16 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { routineLibraryCall } from "@/lib/training/routine-library-client";
 import type { RoutineLibraryState } from "@/lib/training/routine-library";
 import { blankSession, category, CATEGORIES, importSession, exportSession } from "@/lib/training/session-workspace";
 import { createRoutineRun, tickRoutineRun, validateRoutine, type RoutineTimerConfig, type TimerExercise } from "@/lib/training/routine-timer";
 import { pauseBlockRun, resumeBlockRun, type BlockRun } from "@/lib/training/block-timer";
 import styles from "./session-workspace.module.css";
+import FocusScreen from "./FocusScreen";
+import PhaseFields from "./PhaseFields";
+import { routineScreen } from "@/lib/training/routine-presentation";
+import { focusClock } from "@/lib/training/focus-presentation";
+import { generateRoutinePhases } from "@/lib/training/routine-timer";
 
 const uid = () => crypto.randomUUID();
 const duration = (ms: number) => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
@@ -21,6 +26,8 @@ export default function SessionWorkspace({ scope, today, writable }: { scope: st
   const [preview, setPreview] = useState<RoutineTimerConfig | null>(null);
   const [runConfig, setRunConfig] = useState<RoutineTimerConfig | null>(null);
   const [snapshot, setSnapshot] = useState<ReturnType<typeof tickRoutineRun> | null>(null);
+  const phases = useMemo(() => runConfig ? generateRoutinePhases(runConfig) : [], [runConfig]);
+  const screen = useMemo(() => routineScreen(phases, snapshot?.phaseIndex ?? 0, snapshot?.paused ?? false), [phases, snapshot?.phaseIndex, snapshot?.paused]);
   const [note, setNote] = useState("");
   const [summary, setSummary] = useState(false), [effort, setEffort] = useState("");
   const [recovery, setRecovery] = useState<{ config: RoutineTimerConfig; id: string; elapsed: number } | null>(null);
@@ -104,9 +111,9 @@ export default function SessionWorkspace({ scope, today, writable }: { scope: st
     const a = document.createElement("a"); a.href = url; a.download = name + ".json"; a.click(); URL.revokeObjectURL(url);
   }
   const visible = catalog.filter(x => (!filter || category(x.id) === filter) && `${x.id} ${x.exercise.name} ${x.exercise.description}`.toLowerCase().includes(query.toLowerCase()));
-  return <section className={styles.workspace}>
+  return <section className={styles.workspace} data-focus-mode={runConfig && !summary ? "true" : undefined}>
     {error && <p role="alert" className={styles.error}>{error}</p>}
-    {runConfig && snapshot ? <div className={styles.focus}>
+    {runConfig && snapshot ? <div className={summary ? styles.focus : undefined}>
       {summary ? <>
         <h2>Resumen del entrenamiento</h2><strong className={styles.clock}>{duration(snapshot.elapsedMs)}</strong>
         <p>Tiempo de sesión · {duration(total(runConfig) * 1000)} previstos</p>
@@ -115,15 +122,15 @@ export default function SessionWorkspace({ scope, today, writable }: { scope: st
         <label>Notas privadas (opcional)<textarea maxLength={2000} value={note} onChange={e => setNote(e.target.value)} /></label>
         <button disabled={busy || !writable || snapshot.elapsedMs < 1000} onClick={() => void action(async () => { await call({ action: "register", sessionId: sessionId.current, date: today, elapsedMs: Math.floor(snapshot.elapsedMs), effort: effort ? Number(effort) : null, ...(note.trim() ? { note: note.trim() } : {}) }); closeRun(); })}>Guardar en Diario</button>
         <button onClick={closeRun}>Descartar</button>
-      </> : <>
-        <p>{snapshot.phase?.circuitName} · Vuelta {snapshot.phase?.round} de {snapshot.phase?.rounds}</p>
-        <progress value={snapshot.elapsedMs} max={snapshot.totalMs} />
-        <h2>{snapshot.phase?.movement}</h2><p>{snapshot.phase?.kind === "rest" ? "DESCANSO" : "TRABAJO"} {snapshot.phase?.side}</p>
-        <strong className={styles.clock}>{duration(snapshot.remainingMs)}</strong>
-        <p>{snapshot.phase?.instruction || snapshot.phase?.description}</p><p>Después · {snapshot.phase?.nextName ?? "Fin"}</p>
-        <button onClick={() => { if (!run.current) return; const s = run.current.paused ? resumeBlockRun(run.current, performance.now()) : pauseBlockRun(run.current, performance.now(), Date.now()); setSnapshot({ ...snapshot, ...s, phase: snapshot.phase }); }}>{snapshot.paused ? "Reanudar" : "Pausar"}</button>
-        <button onClick={stop}>Finalizar</button>
-      </>}
+      </> : <FocusScreen {...screen}
+        progress={snapshot.totalMs ? snapshot.elapsedMs / snapshot.totalMs : 0}
+        intervalProgress={snapshot.phase ? snapshot.phaseElapsedMs / snapshot.phase.durationMs : 0}
+        urgent={!snapshot.paused && snapshot.remainingMs <= 3000}
+        time={focusClock(snapshot.remainingMs)}
+        total={`Sesión · ${focusClock(snapshot.elapsedMs)} / ${focusClock(snapshot.totalMs)} · Restan ${focusClock(snapshot.totalMs - snapshot.elapsedMs)}`}
+        script={<ol>{phases.map((p,i) => <li key={i} aria-current={i === snapshot.phaseIndex ? "step" : undefined}>{p.presentation?.label || p.movement} · {focusClock(p.durationMs)}</li>)}</ol>}
+        controls={<><button onClick={() => { if (!run.current) return; const s = run.current.paused ? resumeBlockRun(run.current, performance.now()) : pauseBlockRun(run.current, performance.now(), Date.now()); setSnapshot({ ...snapshot, ...s, phase: snapshot.phase }); }}>{snapshot.paused ? "Reanudar" : "Pausar"}</button><button onClick={stop}>Finalizar</button></>}
+      />}
     </div> : edit ? <>
       <div className={styles.row}><button onClick={() => setEdit(null)}>Volver</button><h2>Editor de sesión</h2><button disabled={busy || !writable || !!validateRoutine(edit).length} onClick={() => void action(async () => { await call({ action: "saveRoutine", config: edit, version }); setEdit(null); })}>Guardar</button></div>
       <label>Nombre<input value={edit.name} maxLength={120} onChange={e => update(c => { c.name = e.target.value; })} /></label>
@@ -139,6 +146,7 @@ export default function SessionWorkspace({ scope, today, writable }: { scope: st
             {r.selections[b.id]?.stages.map((stage, m) => <div key={m}>
               <label>Segundos<input type="number" min="1" value={stage.durationSeconds} onChange={e => update(c => { const p = c.circuits[i]; p.rounds[k].selections[b.id].stages[m].durationSeconds = Number(e.target.value); p.blocks[j].durationSeconds = p.rounds[k].selections[b.id].stages.reduce((n,s) => n+s.durationSeconds,0); })} /></label>
               <label>Indicación<input value={stage.instruction} onChange={e => update(c => { c.circuits[i].rounds[k].selections[b.id].stages[m].instruction = e.target.value; })} /></label>
+              <PhaseFields stage={stage} onChange={value => update(c => { c.circuits[i].rounds[k].selections[b.id].stages[m] = value; })} />
               <button onClick={() => update(c => { const p = c.circuits[i]; const stages = p.rounds[k].selections[b.id].stages; stages.splice(m,1); if (stages.length) p.blocks[j].durationSeconds = stages.reduce((n,s) => n+s.durationSeconds,0); })}>Quitar fase</button>
             </div>)}
             <button onClick={() => update(c => { const p = c.circuits[i]; const stages = p.rounds[k].selections[b.id].stages; if (!stages.length) stages.push({ durationSeconds: p.blocks[j].durationSeconds, instruction: "Trabajo" }); stages.push({ durationSeconds: 15, instruction: "Pausa", rest: true }); p.blocks[j].durationSeconds = stages.reduce((n,s) => n+s.durationSeconds,0); })}>＋ Fase de pausa</button>

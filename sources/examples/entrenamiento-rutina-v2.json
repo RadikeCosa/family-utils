@@ -1,0 +1,208 @@
+{
+  "schemaVersion": 2,
+  "id": "ejemplo",
+  "name": "Ejemplo de fases",
+  "warmup": null,
+  "circuits": [
+    {
+      "id": "c0",
+      "name": "Circuito de ejemplo",
+      "blocks": [
+        {
+          "id": "b0",
+          "name": "Bici fija",
+          "kind": "work",
+          "durationSeconds": 40
+        },
+        {
+          "id": "b1",
+          "name": "Curl de bíceps",
+          "kind": "work",
+          "durationSeconds": 30
+        },
+        {
+          "id": "b2",
+          "name": "Marcha combinada",
+          "kind": "work",
+          "durationSeconds": 60
+        },
+        {
+          "id": "b3",
+          "name": "Abdominales combinados",
+          "kind": "work",
+          "durationSeconds": 40
+        },
+        {
+          "id": "b4",
+          "name": "Tríceps unilateral",
+          "kind": "work",
+          "durationSeconds": 40
+        }
+      ],
+      "rounds": [
+        {
+          "id": "r0",
+          "selections": {
+            "b0": {
+              "exercise": {
+                "id": "e0",
+                "name": "Bici fija",
+                "description": "Ejercicio de ejemplo.",
+                "stages": [],
+                "alternativeIds": []
+              },
+              "stages": [
+                {
+                  "durationSeconds": 20,
+                  "instruction": "Pedaleo controlado.",
+                  "presentation": {
+                    "type": "work",
+                    "intensity": "Ágil",
+                    "effortTarget": {
+                      "value": 7,
+                      "qualifier": "maximum"
+                    }
+                  }
+                },
+                {
+                  "durationSeconds": 20,
+                  "instruction": "Seguí pedaleando.",
+                  "presentation": {
+                    "type": "recovery",
+                    "intensity": "Recuperación activa"
+                  }
+                }
+              ]
+            },
+            "b1": {
+              "exercise": {
+                "id": "e1",
+                "name": "Curl de bíceps",
+                "description": "Ejercicio de ejemplo.",
+                "stages": [],
+                "alternativeIds": []
+              },
+              "stages": [
+                {
+                  "durationSeconds": 30,
+                  "instruction": "Codos junto al cuerpo.",
+                  "presentation": {
+                    "type": "work",
+                    "equipment": "Mancuernas",
+                    "load": {
+                      "value": 7,
+                      "unit": "kg"
+                    }
+                  }
+                }
+              ]
+            },
+            "b2": {
+              "exercise": {
+                "id": "e2",
+                "name": "Marcha combinada",
+                "description": "Ejercicio de ejemplo.",
+                "stages": [],
+                "alternativeIds": []
+              },
+              "stages": [
+                {
+                  "durationSeconds": 10,
+                  "instruction": "Prepará el espacio.",
+                  "presentation": {
+                    "type": "preparation"
+                  }
+                },
+                {
+                  "durationSeconds": 20,
+                  "instruction": "Sin rebotes.",
+                  "presentation": {
+                    "type": "work",
+                    "action": "Rodillas arriba"
+                  }
+                },
+                {
+                  "durationSeconds": 20,
+                  "instruction": "Sin rebotes.",
+                  "presentation": {
+                    "type": "work",
+                    "action": "Talones a la cola"
+                  }
+                },
+                {
+                  "durationSeconds": 10,
+                  "instruction": "Acomodá el material.",
+                  "presentation": {
+                    "type": "transition"
+                  }
+                }
+              ]
+            },
+            "b3": {
+              "exercise": {
+                "id": "e3",
+                "name": "Abdominales combinados",
+                "description": "Ejercicio de ejemplo.",
+                "stages": [],
+                "alternativeIds": []
+              },
+              "stages": [
+                {
+                  "durationSeconds": 20,
+                  "instruction": "Movimiento controlado.",
+                  "presentation": {
+                    "type": "work",
+                    "action": "Crunch"
+                  }
+                },
+                {
+                  "durationSeconds": 20,
+                  "instruction": "Movimiento controlado.",
+                  "presentation": {
+                    "type": "work",
+                    "action": "Dead bug"
+                  }
+                }
+              ]
+            },
+            "b4": {
+              "exercise": {
+                "id": "e4",
+                "name": "Tríceps unilateral",
+                "description": "Ejercicio de ejemplo.",
+                "stages": [],
+                "alternativeIds": []
+              },
+              "stages": [
+                {
+                  "durationSeconds": 18,
+                  "instruction": "Controlá el movimiento.",
+                  "side": "Derecho",
+                  "presentation": {
+                    "type": "work"
+                  }
+                },
+                {
+                  "durationSeconds": 4,
+                  "instruction": "Cambiá de lado.",
+                  "presentation": {
+                    "type": "side-change"
+                  }
+                },
+                {
+                  "durationSeconds": 18,
+                  "instruction": "Controlá el movimiento.",
+                  "side": "Izquierdo",
+                  "presentation": {
+                    "type": "work"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "cooldown": null
+}
