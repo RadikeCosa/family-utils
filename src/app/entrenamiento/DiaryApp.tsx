@@ -52,9 +52,9 @@ export default function DiaryApp({ initialContext, memberName, scope }: { initia
   function navigate(next: string | null) { updateNavigation({ seccion: next, detalle: null }, "push"); }
   function returnToDiary() { navigate(null); requestAnimationFrame(() => heading.current?.focus()); }
   return <main data-app-frame className={styles.page}>
-    <header data-legacy-chrome className={styles.header}><Link href="/" className={styles.back}>← Aplicaciones</Link><span className={styles.private}>Espacio personal</span></header>
+    <header data-training-chrome data-legacy-chrome className={styles.header}><Link href="/" className={styles.back}>← Aplicaciones</Link><span className={styles.private}>Espacio personal</span></header>
     <div data-page-heading className={styles.hero}><p className={styles.eyebrow}>UN DÍA A LA VEZ</p><h1 tabIndex={-1} ref={heading}>Entrenamiento</h1><p>{memberName}, tu actividad día por día.</p></div>
-    <nav className={styles.tabs} aria-label="Entrenamiento"><button type="button" aria-current={!timer && !summary ? "page" : undefined} onClick={() => navigate(null)}>Diario</button><button type="button" aria-current={summary ? "page" : undefined} onClick={() => navigate("resumen")}>Resumen</button><button type="button" aria-current={timer ? "page" : undefined} onClick={() => navigate("entrenar")}>Entrenar</button></nav>
+    <nav data-training-chrome className={styles.tabs} aria-label="Entrenamiento"><button type="button" aria-current={!timer && !summary ? "page" : undefined} onClick={() => navigate(null)}>Diario</button><button type="button" aria-current={summary ? "page" : undefined} onClick={() => navigate("resumen")}>Resumen</button><button type="button" aria-current={timer ? "page" : undefined} onClick={() => navigate("entrenar")}>Entrenar</button></nav>
     {!initialContext.writable && <p className={styles.muted}>Modo de consulta. Tus registros se conservan.</p>}
     {notice && <p role="status" className={styles.notice}>{notice}</p>}
     {timer && initialContext.libraryEnabled ? <SessionWorkspace scope={scope} today={today} writable={initialContext.writable} /> : summary ? <TrainingConstruction title="Resumen" onBack={returnToDiary} /> : timer ? <TrainingConstruction title="Entrenar" onBack={returnToDiary} /> : <>

@@ -1,9 +1,21 @@
-import type { TimerExercise, RoutineTimerConfig, RoutineCircuit, ExerciseStage } from "./routine-timer.ts";
+import type { TimerExercise, RoutineTimerConfig, RoutineCircuit, ExerciseStage, PhasePresentation } from "./routine-timer.ts";
 import { libraryConfig } from "./routine-library.ts";
 
 export const CATEGORIES: Record<string, string> = { ZM: "Zona media", AG: "Fuerza antigravitatoria", TR: "Tracción", EM: "Empuje", D: "Dinámicos sin impacto", CO: "Coordinación", EQ: "Equilibrio y control", PI: "Piernas y cadera", ES: "Escápula y hombro", BR: "Brazos y antebrazo", BI: "Bicicleta" };
 export function category(id: string) { return CATEGORIES[id.match(/^[A-Z]+(?=\d)/)?.[0] ?? ""] ?? "Otros"; }
 const normalize = (s: string) => s.toLocaleLowerCase("es").normalize("NFD").replace(/\p{M}/gu, "").trim();
+function importedPresentation(label: string, exercise: string): PhasePresentation {
+  const key = normalize(label);
+  const types: Record<string, PhasePresentation["type"]> = {
+    preparacion: "preparation", trabajo: "work", transicion: "transition",
+    pausa: "rest", descanso: "rest", "cambio de lado": "side-change", "pausa y cambio": "side-change",
+    "recuperacion activa": "recovery",
+  };
+  const type = types[key];
+  const bike = /^bici(?:cleta)?(?:\s|$)/.test(normalize(exercise));
+  return { label, ...(type ? { type } : {}), ...(bike && (!type || type === "recovery") ? { intensity: label } : {}),
+    ...(!bike && !type && !["derecho", "derecha", "izquierdo", "izquierda"].includes(key) ? { action: label } : {}) };
+}
 export function blankSession(id: string): RoutineTimerConfig {
   return { schemaVersion: 2, id, name: "Nueva sesión", warmup: null, circuits: [], cooldown: null };
 }
@@ -29,7 +41,14 @@ export function importSession(raw: unknown, catalog: TimerExercise[], id: string
       if (rest) return;
       const found = catalog.find(e => e.id === station.codigo || normalize(e.name) === normalize(title));
       const exercise: TimerExercise = found ? { ...found, description: station.indicacion || found.description } : { id: `${id.slice(0, 75)}-e${n}-${i}`, name: title.slice(0, 120), description: station.indicacion || title, stages: [], alternativeIds: [] };
-      const stages: ExerciseStage[] = (station.fases ?? []).map(f => ({ durationSeconds: f.segundos, instruction: [f.fase, station.indicacion].filter(Boolean).join(" · "), ...(/^(Pausa|Descanso)/i.test(f.fase) ? { rest: true } : {}), ...(f.fase === "Derecha" ? { side: "Derecho" as const } : f.fase === "Izquierda" ? { side: "Izquierdo" as const } : {}) }));
+      const stages: ExerciseStage[] = (station.fases ?? []).map(f => {
+        if (typeof f.fase !== "string" || !f.fase.trim()) throw new Error("Fase inválida.");
+        const side = normalize(f.fase);
+        return { durationSeconds: f.segundos, instruction: station.indicacion || f.fase,
+          presentation: importedPresentation(f.fase, title),
+          ...(/^(Pausa|Descanso)/i.test(f.fase) ? { rest: true } : {}),
+          ...(side === "derecho" || side === "derecha" ? { side: "Derecho" as const } : side === "izquierdo" || side === "izquierda" ? { side: "Izquierdo" as const } : {}) };
+      });
       selections[blockId] = { exercise: structuredClone(exercise), stages };
     });
     for (let r = 0; r < rounds; r++) circuit.rounds.push({ id: `r${r}`, selections: structuredClone(selections) });

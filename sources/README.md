@@ -25,6 +25,8 @@ contradicen, explicitar la diferencia y acordar cualquier cambio de producto.
 | Champions | [Índice Champions](champions/README.md) | [Tabla y agenda](champions/2026-10-20-tabla-y-agenda.md), alcance fechado |
 | UFC | [Base documentada como publicada](ufc/base-publicada.md) | [Puntajes e integración](ufc/puntajes-pendientes.md), confirmar pendientes contra código y pruebas |
 
+Formato de intercambio de Entrenamiento · [Contrato JSON de rutinas](contrato-json-rutinas-entrenamiento.md).
+
 ## Procedimientos operativos
 
 - [Guía de agentes](../AGENTS.md): acuerdos permanentes de trabajo.
