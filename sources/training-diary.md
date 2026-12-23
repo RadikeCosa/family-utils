@@ -486,6 +486,15 @@ de los cambios de 3 s quedan sujetos a prueba manual en dispositivo real.
 
 ## Presentación del modo foco
 
+En la ejecución de rutinas, la pantalla de foco usa fondos oscuros por etapa
+e intensidad, texto principal blanco y un acento claro para reloj, etapa y
+progreso. Siguiente y los controles tienen superficies propias. El ejercicio
+conserva el contraste aunque la plataforma aplique estilos globales a los
+encabezados. El libreto desplaza el paso actual dentro de su panel sin mover
+el foco del teclado. Las pruebas de contraste de esta pantalla verifican
+al menos 7:1 para texto principal y acento sobre el fondo, y 3:1 para los
+indicadores sobre su pista.
+
 HIIT, Fuerza y Por bloques comparten presentación solo en ejecución y pausa.
 No cambia configuración, resumen, API, persistencia, permisos, audio, tiempos,
 secuencias ni cómputo del diario. HIIT conserva su vista al salir del foco.

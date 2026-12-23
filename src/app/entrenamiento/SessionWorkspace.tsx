@@ -123,6 +123,7 @@ export default function SessionWorkspace({ scope, today, writable }: { scope: st
         <button disabled={busy || !writable || snapshot.elapsedMs < 1000} onClick={() => void action(async () => { await call({ action: "register", sessionId: sessionId.current, date: today, elapsedMs: Math.floor(snapshot.elapsedMs), effort: effort ? Number(effort) : null, ...(note.trim() ? { note: note.trim() } : {}) }); closeRun(); })}>Guardar en Diario</button>
         <button onClick={closeRun}>Descartar</button>
       </> : <FocusScreen {...screen}
+        currentStep={snapshot.phaseIndex}
         progress={snapshot.totalMs ? snapshot.elapsedMs / snapshot.totalMs : 0}
         intervalProgress={snapshot.phase ? snapshot.phaseElapsedMs / snapshot.phase.durationMs : 0}
         urgent={!snapshot.paused && snapshot.remainingMs <= 3000}
