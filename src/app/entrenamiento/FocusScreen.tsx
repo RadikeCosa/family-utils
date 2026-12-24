@@ -8,13 +8,14 @@ const fullscreenAvailable = () => document.fullscreenEnabled;
 const unavailable = () => false;
 
 export type FocusStage = "work" | "rest" | "preparation" | "paused";
-export default function FocusScreen({ stage, context, progress, total, movement, side, time, instruction, next, following, nextInstruction, hideNext, controls, script, tone, stageLabel, details, effort, intervalProgress, urgent }: {
+export default function FocusScreen({ stage, context, progress, total, movement, side, time, instruction, next, following, nextInstruction, hideNext, controls, script, tone, stageLabel, details, effort, intervalProgress, urgent, currentStep }: {
   stage: FocusStage; context: string; progress?: number; total?: string;
   movement: string; side?: string; time: string; instruction?: string;
   next?: string; following?: string; nextInstruction?: string; hideNext?: boolean; controls: ReactNode; script?: ReactNode;
-  tone?: RoutineTone; stageLabel?: string; details?: string; effort?: string; intervalProgress?: number; urgent?: boolean;
+  tone?: RoutineTone; stageLabel?: string; details?: string; effort?: string; intervalProgress?: number; urgent?: boolean; currentStep?: number;
 }) {
   const root = useRef<HTMLElement>(null);
+  const scriptPanel = useRef<HTMLDivElement>(null);
   const available = useSyncExternalStore(subscribe, fullscreenAvailable, unavailable);
   const [showScript, setShowScript] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -23,6 +24,15 @@ export default function FocusScreen({ stage, context, progress, total, movement,
     document.addEventListener("fullscreenchange", update);
     return () => document.removeEventListener("fullscreenchange", update);
   }, []);
+  useEffect(() => {
+    const panel = scriptPanel.current;
+    const current = panel?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (!panel || !current) return;
+    const panelBounds = panel.getBoundingClientRect();
+    const itemBounds = current.getBoundingClientRect();
+    if (itemBounds.top < panelBounds.top) panel.scrollTop -= panelBounds.top - itemBounds.top;
+    else if (itemBounds.bottom > panelBounds.bottom) panel.scrollTop += itemBounds.bottom - panelBounds.bottom;
+  }, [showScript, currentStep]);
   async function toggleFullscreen() {
     try {
       if (document.fullscreenElement === root.current) await document.exitFullscreen();
@@ -44,7 +54,7 @@ export default function FocusScreen({ stage, context, progress, total, movement,
           <p className={styles.stage}>{stage === "paused" ? "En pausa" : stageLabel ?? ({ work: "Trabajo", rest: "Descanso", preparation: "Preparación", paused: "En pausa" })[stage]}</p>
           <h2>{movement}</h2>
           {side && <p className={styles.side}>{side}</p>}
-          <strong className={styles.clock} aria-label="Tiempo">{time}</strong>
+          <strong className={styles.clock} role="timer" aria-live="off" aria-label="Tiempo restante">{time}</strong>
           {intervalProgress !== undefined && <progress className={styles.intervalProgress} value={intervalProgress} max={1} aria-label="Progreso del intervalo" />}
           {(details || effort) && <p className={styles.details}>{[details, effort].filter(Boolean).join(" · ")}</p>}
           {instruction && <p className={styles.instruction}>{instruction}</p>}
@@ -57,7 +67,7 @@ export default function FocusScreen({ stage, context, progress, total, movement,
         </div>}
         <footer className={styles.controls}>{total && <span>{total}</span>}{controls}</footer>
       </div>
-      {script && showScript && <div className={styles.script}>{script}</div>}
+      {script && showScript && <div ref={scriptPanel} className={styles.script}>{script}</div>}
     </div>
   </section>;
 }
