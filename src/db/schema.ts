@@ -1436,3 +1436,23 @@ export const trainingTimerDiaryLinks = pgTable("training_timer_diary_links", {
   check("timer_diary_link_version", sql`${t.version}>0`),
   check("timer_diary_source_pair", sql`(${t.sourceId} IS NULL AND ${t.sourceVersion} IS NULL) OR (${t.sourceId} IS NOT NULL AND ${t.sourceVersion}>0)`),
 ]);
+
+export const readingProfiles = pgTable("reading_profiles", {
+  memberId: uuid("member_id").primaryKey(),
+  familyId: uuid("family_id").notNull(),
+  book: text("book").notNull(),
+  version: integer("version").notNull().default(1),
+}, t => [foreignKey({ columns: [t.memberId, t.familyId], foreignColumns: [members.id, members.familyId] }).onDelete("cascade")]);
+export const readingDays = pgTable("reading_days", {
+  memberId: uuid("member_id").notNull(),
+  familyId: uuid("family_id").notNull(),
+  day: date("day").notNull(),
+  minutes: integer("minutes").notNull(),
+  book: text("book").notNull(),
+  version: integer("version").notNull().default(1),
+}, t => [
+  uniqueIndex("reading_days_member_day_unique").on(t.memberId,t.day),
+  index("reading_days_family_idx").on(t.familyId),
+  foreignKey({ columns: [t.memberId,t.familyId], foreignColumns: [members.id,members.familyId] }).onDelete("cascade"),
+  check("reading_days_minutes_check", sql`${t.minutes}=0 OR (${t.minutes} BETWEEN 15 AND 180 AND ${t.minutes}%5=0)`),
+]);

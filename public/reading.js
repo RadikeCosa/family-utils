@@ -1,0 +1,70 @@
+(() => {
+const root=document.getElementById("reading-root");
+if(!root)return;
+if(!document.querySelector('link[href="/reading.css"]')){const l=document.createElement("link");l.rel="stylesheet";l.href="/reading.css";document.head.append(l);}
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/reading-sw.js").catch(()=>{});
+const dbp=new Promise((resolve,reject)=>{const r=indexedDB.open("family-reading",1);r.onupgradeneeded=()=>r.result.createObjectStore("state");r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+async function store(key,value){const db=await dbp;return new Promise((resolve,reject)=>{const tx=db.transaction("state",value===undefined?"readonly":"readwrite");const s=tx.objectStore("state");const r=value===undefined?s.get(key):s.put(value,key);tx.oncomplete=()=>resolve(r.result);tx.onerror=()=>reject(tx.error);});}
+let scope=root.dataset.scope||localStorage.getItem("reading-active"), snapshot=null, pending=[], busy=false, message="", year="", selected="";
+function el(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;}
+function button(text,fn){const b=el("button",text);b.type="button";b.onclick=fn;return b;}
+function field(label,input){const l=el("label",label);l.append(input);return l;}
+function level(m){return !m?0:m<=15?1:m<=30?2:m<=60?3:4;}
+async function persist(){await store(scope,{snapshot,pending});}
+function render(){
+root.replaceChildren(el("h1","Lectura familiar"));
+if(!snapshot){root.append(el("p","Abrí Lectura con conexión para preparar el acceso sin conexión."));return;}
+const me=snapshot.readers.find(r=>r.memberId===snapshot.memberId);
+if(!me)return;
+const status=el("p",message||(pending.length?"Cambios pendientes de sincronización":""),"reading-muted");status.setAttribute("role","status");root.append(status);
+const card=el("section",null,"reading-card");card.append(el("h2","Mi lectura"));
+const form=el("form"), book=el("input");book.value=me.book;book.maxLength=200;book.placeholder="Nombre del libro";
+const save=el("button","Guardar libro");save.type="submit";form.append(field("Libro actual",book),save);
+form.onsubmit=e=>{e.preventDefault();enqueue({kind:"book",book:book.value.trim(),version:me.version});};card.append(form);
+const date=el("input");date.type="date";date.max=snapshot.today;date.value=selected||snapshot.today;
+const minutes=el("select");for(let i=15;i<=180;i+=5){const o=el("option",i+" min");o.value=i;minutes.append(o);}
+function fill(){const d=me.days.find(d=>d.date===date.value);minutes.value=String(d?.minutes||15);}
+fill();date.onchange=()=>{selected=date.value;fill();};
+const record=el("form");record.append(field("Día",date),field("Tiempo leído",minutes));
+const submit=el("button","Registrar lectura");submit.type="submit";record.append(submit,button("No leí",()=>saveDay(0)));
+function saveDay(m){if(!date.value||date.value>snapshot.today|| (m&&!me.book)){message="Guardá un libro y elegí una fecha válida.";render();return;}const d=me.days.find(d=>d.date===date.value);selected=date.value;enqueue({kind:"day",date:date.value,minutes:m,book:m?me.book:"",version:d?.version||0});}
+record.onsubmit=e=>{e.preventDefault();saveDay(Number(minutes.value));};card.append(record);root.append(card);
+year=year||snapshot.today.slice(0,4);
+const ys=el("select");const years=new Set([snapshot.today.slice(0,4),String(Number(snapshot.today.slice(0,4))-1),...snapshot.readers.flatMap(r=>r.days.map(d=>d.date.slice(0,4)))]);for(const y of [...years].sort().reverse()){const o=el("option",y);o.value=y;ys.append(o);}ys.value=year;ys.onchange=()=>{year=ys.value;render();};root.append(field("Año",ys));
+for(const r of [me,...snapshot.readers.filter(r=>r!==me)]){
+const section=el("section",null,"reading-card");section.append(el("h2",r===me?"Mi actividad":r.name),el("p",r.book||"Sin libro actual"));
+const days=r.days.filter(d=>d.date.startsWith(year)), total=days.reduce((a,d)=>a+d.minutes,0);
+section.append(el("p",r.days.some(d=>d.date===snapshot.today)?(r.days.find(d=>d.date===snapshot.today).minutes ? "Hoy · "+r.days.find(d=>d.date===snapshot.today).minutes+" min" : "Hoy · No leyó"):"Hoy · Sin registrar"));
+section.append(el("p",days.filter(d=>d.minutes>0).length+" días · "+total+" min"));
+const scroll=el("div",null,"reading-scroll"), grid=el("div",null,"reading-grid");
+const start=new Date(year+"-01-01T12:00:00Z");start.setUTCDate(start.getUTCDate()-((start.getUTCDay()+6)%7));
+for(let i=0;i<371;i++){const d=new Date(start);d.setUTCDate(d.getUTCDate()+i);const key=d.toISOString().slice(0,10);const entry=days.find(x=>x.date===key);
+const cell=el("span",null,"reading-cell");cell.dataset.level=level(entry?.minutes);cell.title=key+" · "+(entry?entry.minutes+" min":"Sin registro");cell.setAttribute("aria-label",cell.title);
+if(key.startsWith(year)&&key<=snapshot.today&&r===me){cell.className="reading-cell";const b=button("",()=>{selected=key;render();root.querySelector('input[type="date"]').focus();});b.className="reading-cell";b.dataset.level=level(entry?.minutes);b.title=cell.title;b.setAttribute("aria-label",cell.title);grid.append(b);}else grid.append(cell);}
+scroll.append(grid);section.append(scroll);root.append(section);
+}
+}
+function apply(op){const me=snapshot.readers.find(r=>r.memberId===snapshot.memberId);if(op.kind==="book"){me.book=op.book;me.version=op.version+1;}else{me.days=me.days.filter(d=>d.date!==op.date);me.days.push({date:op.date,minutes:op.minutes,book:op.book,version:op.version+1});}}
+let saving=Promise.resolve();
+function enqueue(op){saving=saving.then(async()=>{pending.push(op);apply(op);await persist();message="";render();void sync();}).catch(()=>{message="No se pudo guardar en este dispositivo.";render();});}
+async function sync(){
+if(busy||!scope||!navigator.onLine)return;
+busy=true;
+try{
+const res=await fetch("/api/reading",{cache:"no-store"});if(!res.ok)throw Error();const remote=await res.json();if(remote.scope!==scope){message="Iniciá sesión con el perfil correspondiente.";render();return;}
+while(pending.length){
+const op=pending[0];const response=await fetch("/api/reading",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...op,scope})});
+if(response.status===409){
+const latest=await (await fetch("/api/reading",{cache:"no-store"})).json();if(latest.scope!==scope)throw Error();Object.assign(remote,latest);
+const current=remote.readers.find(r=>r.memberId===remote.memberId);const value=op.kind==="book"?current:current.days.find(d=>d.date===op.date);
+if(value&&value.version===op.version+1&&value.book===op.book&&(op.kind==="book"||value.minutes===op.minutes)){pending.shift();await store(scope,{snapshot,pending});continue;}
+message="Hay un conflicto con otro dispositivo. Revisá los cambios pendientes.";render();const box=el("section",null,"reading-card");box.append(el("p","Servidor: "+JSON.stringify(value||null)),el("p","Este dispositivo: "+JSON.stringify(op)),button("Conservar servidor",async()=>{pending.shift();snapshot=remote;await persist();await sync();}),button("Conservar este dispositivo",async()=>{op.version=value?.version||0;snapshot=remote;apply(op);await persist();await sync();}));root.prepend(box);return;
+}
+if(!response.ok)throw Error();pending.shift();await store(scope,{snapshot,pending});
+}
+const fresh=await (await fetch("/api/reading",{cache:"no-store"})).json();if(fresh.scope!==scope)throw Error();snapshot=fresh;for(const op of pending)apply(op);message="";await persist();render();
+}catch{message=pending.length?"Guardado en este dispositivo. Se sincronizará al recuperar conexión.":"Sin conexión.";render();}finally{busy=false;}
+}
+(async()=>{try{if(!scope){render();return;}const cached=await store(scope);if(cached){snapshot=cached.snapshot;pending=cached.pending||[];}if(root.dataset.scope)localStorage.setItem("reading-active",scope);render();await sync();}catch{root.append(el("p","No se pudo abrir el almacenamiento local."));}})();
+window.addEventListener("online",sync);document.addEventListener("visibilitychange",()=>{if(!document.hidden)void sync();});
+})();

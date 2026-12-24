@@ -7,6 +7,7 @@ export type AppId =
   | "library"
   | "gallery"
   | "sports"
+  | "reading"
   | "training"
   | "weather"
   | "kitchen"
@@ -117,6 +118,7 @@ export function appCatalog(c: Capabilities): AppDefinition[] {
           },
         ]
       : []),
+    { id: "reading", name: "Lectura", href: "/lectura", accent: "mint", sections: [] },
     ...(c.training
       ? [
           {
