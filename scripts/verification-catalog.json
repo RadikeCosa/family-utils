@@ -12,6 +12,7 @@
   "sharedUiPrefixes": ["src/app/", "src/components/"],
   "domains": {
 
+    "lectura": {"paths":["src/app/lectura/","src/app/api/reading/","src/lib/reading/","public/reading"],"dependsOn":[],"nodeTests":["src/lib/reading/rules.test.ts"],"routeTests":[],"browser":[]},
     "tasks": {
       "paths": ["src/app/tareas/", "src/app/api/tasks/", "src/lib/tasks/"],
       "dependsOn": [],

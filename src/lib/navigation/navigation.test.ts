@@ -63,6 +63,7 @@ test("catalog order and disabled capabilities", () => {
       "shopping",
       "library",
       "sports",
+      "reading",
       "training",
       "kitchen",
       "family",

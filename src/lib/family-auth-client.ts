@@ -13,7 +13,10 @@ export function createAuthClient() {
           notifyTrainingIdentity(null);
           const cleanupNavigation = captureNavigationCleanup();
           return target.signOut(...args).then((result) => {
-            if (!result.error) cleanupNavigation();
+            if (!result.error) {
+              cleanupNavigation();
+              try { localStorage.removeItem("reading-active"); } catch { /* Storage unavailable. */ }
+            }
             return result;
           });
         };
