@@ -29,23 +29,21 @@ POST entries con action=record-day admite fecha, tipo, actividad y referencia
 versionada al descanso a reemplazar cuando corresponda. Usa las claves de operación
 existentes. Los contratos anteriores siguen disponibles.
 
-## Cronómetro deportivo
+## Temporizador en construcción
 
-La pestaña Cronómetro mide tiempo transcurrido y vueltas en el dispositivo.
-Iniciar, pausar, continuar y reiniciar con confirmación. Las vueltas muestran
-parcial y total, con extremos desde dos vueltas y desempate por primera ocurrencia.
-El límite es 99:59:59.99 y 999 vueltas. La vuelta actual queda separada.
-El estado y la preferencia de pantalla se guardan localmente por familia e integrante.
-Al volver se calcula el tiempo con marcas temporales del dispositivo. Las pestañas
-se sincronizan mediante storage y prevalece la última escritura. Un estado inválido
-se descarta. Wake Lock se solicita durante la marcha con la vista visible y se libera
-al salir o pausar. Su disponibilidad depende del navegador.
+La pestaña Temporizador y sus enlaces anteriores muestran «En construcción» con
+regreso al Diario. La ejecución, biblioteca, recuperación y observaciones del
+temporizador dejan de montarse en la interfaz. El Cronómetro se retira de la navegación.
+Se conservan las API, los datos y las migraciones existentes.
 
-La validación en iPhone físico queda pendiente para bloqueo y regreso, cambio de app,
-Wake Lock activo y liberado, orientación horizontal y recarga durante la marcha.
+## Cronómetro retirado
+
+La pestaña y sus enlaces dejan de abrir el Cronómetro. Temporizador muestra
+«En construcción». Los registros del Diario se conservan.
 
 # Diario personal de entrenamiento (contrato 3)
 
+> El Temporizador muestra «En construcción» también después de la transición.
 > Estado actual del reinicio: después de la transición, Diario muestra únicamente
 > el mes calendario en curso, en consulta. Resumen, Registrar
 > actividad, Anotar descanso y Planificar entrenamiento muestran «En construcción».
@@ -488,6 +486,15 @@ de los cambios de 3 s quedan sujetos a prueba manual en dispositivo real.
 
 ## Presentación del modo foco
 
+En la ejecución de rutinas, la pantalla de foco usa fondos oscuros por etapa
+e intensidad, texto principal blanco y un acento claro para reloj, etapa y
+progreso. Siguiente y los controles tienen superficies propias. El ejercicio
+conserva el contraste aunque la plataforma aplique estilos globales a los
+encabezados. El libreto desplaza el paso actual dentro de su panel sin mover
+el foco del teclado. Las pruebas de contraste de esta pantalla verifican
+al menos 7:1 para texto principal y acento sobre el fondo, y 3:1 para los
+indicadores sobre su pista.
+
 HIIT, Fuerza y Por bloques comparten presentación solo en ejecución y pausa.
 No cambia configuración, resumen, API, persistencia, permisos, audio, tiempos,
 secuencias ni cómputo del diario. HIIT conserva su vista al salir del foco.
@@ -760,3 +767,97 @@ El [corte 3 de UX/UI de Fuerza](training-routine-timer.md#uxui-de-fuerza--corte-
 separa la lectura de instrucciones del reloj y ordena el resumen de sesión. No
 modifica tiempos, datos del diario, notas privadas ni protección contra registros
 duplicados. Su presencia no acredita publicación ni activación.
+
+## Temporizador simple
+
+La pestaña Temporizador reutiliza la visibilidad existente de Entrenamiento.
+Configura trabajo y descanso de hasta 60 minutos, 1–100 rondas y preparación
+de 0–60 segundos. El total, incluida la preparación, no supera cuatro horas.
+El descanso final se omite. La sesión continúa en memoria al cambiar de sección.
+Reiniciar con progreso requiere confirmación. FIN permanece hasta reiniciar.
+No se escribe en el Diario ni en almacenamiento del navegador.
+
+Un compilador transforma pasos y grupos repetidos, con parches por estación y vuelta,
+en una línea de tiempo con offsets. El motor consume esa línea y conserva un
+registro en memoria de eventos de inicio, pausa, reanudación, final de paso,
+cambio de fase, fin y reinicio. Los pasos omitidos no se registran como realizados.
+La recompilación conserva el prefijo ejecutado y la posición del paso actual.
+
+Con muestras visibles separadas hasta 2 s se usa el reloj monotónico.
+Ante ocultamiento o un hueco mayor se usa el avance civil positivo, limitado
+a la duración restante. Un salto civil hacia atrás se reancla inmediatamente.
+Los cambios manuales del reloj durante un hueco largo pueden alterar el avance.
+Al restaurar un estado serializado se reancla el reloj civil. No hay recuperación
+automática en esta fase. Se omiten avisos de audio atrasados.
+
+Web Audio se activa desde Iniciar, Reanudar o Probar sonido. Se puede silenciar.
+El modo silencio de iOS puede impedir escuchar avisos. El bloqueo de pantalla
+se solicita durante ejecución visible y se vuelve a solicitar al recuperar
+visibilidad. El sistema puede rechazarlo. No se garantiza audio en segundo plano.
+
+La salida de la página intenta confirmar el descarte mediante enlaces y
+navegación cancelable del navegador. Cierre y recarga usan beforeunload
+cuando el navegador lo permite. App Router carece de beforePopState.
+Sin navegación cancelable, Atrás puede abandonar la página sin confirmación.
+Los cambios internos de sección conservan la sesión.
+
+### Estaciones del temporizador
+
+El editor local permite iniciar una estación con plantillas de bici, tiempo fijo,
+repeticiones, lados e intervalos. Produce grupos del árbol común y no guarda
+configuraciones ni sesiones. Bloque y ejercicio se identifican por separado.
+RIR indica repeticiones en reserva y se expresa como rango de enteros no negativos.
+La intensidad prescrita se muestra como suave, moderada o intensa.
+
+Al confirmar repeticiones, el resto se clasifica como sobrante de ventana hasta
+el límite original. En el primer lado se conserva el cambio programado. Se ignoran
+confirmaciones durante pausa, preparación o pasos sin repetición. El registro en
+memoria conserva el instante de confirmación, el tiempo consumido y el restante.
+El tiempo efectivo de fuerza queda desconocido sin confirmación. El sobrante de
+ventana pertenece a la estación y se distingue del descanso programado,
+los cambios incluidos, las transiciones adicionales y las pausas manuales.
+
+La voz y la vibración son opcionales. La voz prefiere es-AR y luego español
+disponible. Se interrumpe antes de la cuenta final de tres segundos. En pasos
+cortos se usa solo la señal de cambio. Los avisos atrasados se descartan.
+Safari de iOS puede carecer de vibración y limitar la reproducción de audio.
+Las comprobaciones físicas siguen en [el registro de dispositivos](training-timer-device-checks.md).
+
+### Rutinas en memoria
+
+Las plantillas Jueves, Fuerza A, bici sola y sesión corta producen árboles
+del modelo común. El editor permite modificar estaciones por vuelta, desde
+una vuelta o en todas. Los parches se aplican por identificador de estación.
+El descanso final se omite exclusivamente mediante `finalRestId`.
+Seleccionar menos vueltas crea una copia de ejecución y conserva la plantilla.
+
+La vista previa se calcula desde la línea compilada. Distingue bici por
+intensidad, equipo, descansos y transiciones. Las alternativas se eligen
+manualmente y muestran diferencias de duración y lado. La pantalla de ejecución
+muestra circuito, vuelta, estación y tiempo total restante.
+
+El editor conserva el borrador en la página. No guarda, recupera ni registra
+sesiones. Los tiempos internos de cambios sin duración especificada en la
+referencia permanecen dentro de la ventana. Las verificaciones físicas y la
+decisión sobre RIR siguen pendientes en el [registro](training-timer-device-checks.md).
+
+## Entrenar · sesiones guiadas
+
+La sección Entrenar ofrece sesiones familiares y una biblioteca de ejercicios.
+La navegación anterior de Temporizador y Cronómetro queda retirada de esta
+presentación. El reloj se utiliza dentro de una sesión iniciada explícitamente.
+La biblioteca v2 y su API conservan los contratos de almacenamiento existentes.
+La sección requiere las capacidades de biblioteca y entrenamiento por intervalos
+habilitadas en el servidor. Guardar requiere el Diario habilitado.
+
+La acción Incorporar catálogo inicial agrega fichas sin sobrescribir ediciones
+existentes. Los códigos de categoría identifican las variantes del catálogo.
+Los ejercicios y sesiones son familiares. Las ejecuciones, notas y registros
+del Diario pertenecen al integrante.
+
+El editor admite bloques, vueltas y fases. Importar acepta el formato de
+estaciones con tiempos y el formato abreviado con bloques y códigos. Exportar
+produce el formato v2 reutilizable. El reloj guarda un punto de recuperación
+local vinculado al perfil y ofrece recuperarlo en pausa. El registro al
+finalizar requiere confirmación y utiliza una identidad de sesión para evitar
+duplicados. La duración registrada corresponde al avance del reloj.

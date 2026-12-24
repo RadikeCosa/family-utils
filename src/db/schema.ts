@@ -1388,3 +1388,71 @@ export const trainingRoutineSessions = pgTable("training_routine_sessions", {
   creationHash: text("creation_hash").notNull(), registration: jsonb("registration").$type<import("@/lib/training/routine-library").RoutineRegistration>(),
   entryId: uuid("entry_id"), createdAt: createdAt(),
 }, t => [foreignKey({ columns: [t.ownerMemberId, t.familyId], foreignColumns: [members.id, members.familyId] }), foreignKey({ columns: [t.sourceId, t.familyId], foreignColumns: [trainingRoutineLibrary.id, trainingRoutineLibrary.familyId] }), foreignKey({ columns: [t.entryId, t.ownerMemberId, t.familyId], foreignColumns: [trainingEntries.id, trainingEntries.ownerMemberId, trainingEntries.familyId] }).onDelete("restrict"), index("training_routine_sessions_recent").on(t.ownerMemberId, t.familyId, t.createdAt.desc())]);
+
+// TimerNode routines have their own contract. Existing routine libraries remain unchanged.
+export const timerNodeRoutines = pgTable("training_timer_node_routines", {
+  id: uuid("id").primaryKey(), familyId: uuid("family_id").notNull().references(() => families.id),
+  version: integer("version").notNull().default(1), createdAt: createdAt(), updatedAt: updatedAt(),
+}, t => [uniqueIndex("timer_node_routine_identity").on(t.id, t.familyId), check("timer_node_routine_version", sql`${t.version}>0`)]);
+export const timerNodeVersions = pgTable("training_timer_node_versions", {
+  routineId: uuid("routine_id").notNull(), familyId: uuid("family_id").notNull(),
+  version: integer("version").notNull(), name: text("name").notNull(),
+  nodes: jsonb("nodes").$type<import("@/lib/training/simple-timer").TimerNode[]>().notNull(),
+  operationId: uuid("operation_id").notNull(), createdAt: createdAt(),
+}, t => [uniqueIndex("timer_node_version_identity").on(t.routineId, t.familyId, t.version),
+  uniqueIndex("timer_node_version_operation").on(t.familyId, t.operationId),
+  foreignKey({ columns: [t.routineId, t.familyId], foreignColumns: [timerNodeRoutines.id, timerNodeRoutines.familyId] }),
+  check("timer_node_version_number", sql`${t.version}>0`), check("timer_node_version_name", sql`char_length(btrim(${t.name})) BETWEEN 1 AND 120`)]);
+export const timerNodeCheckpoints = pgTable("training_timer_node_checkpoints", {
+  ownerMemberId: uuid("owner_member_id").primaryKey(), familyId: uuid("family_id").notNull(),
+  sessionId: uuid("session_id").notNull(), version: integer("version").notNull(),
+  checkpoint: jsonb("checkpoint").$type<import("@/lib/training/timer-storage-contract").CheckpointInput>().notNull(),
+  holderId: uuid("holder_id"), leaseUntil: timestamp("lease_until", { withTimezone: true }),
+  updatedAt: updatedAt(),
+}, t => [foreignKey({ columns: [t.ownerMemberId, t.familyId], foreignColumns: [members.id, members.familyId] }),
+  check("timer_node_checkpoint_version", sql`${t.version}>0`),
+  check("timer_node_checkpoint_lease", sql`(${t.holderId} IS NULL) = (${t.leaseUntil} IS NULL)`)]);
+
+export const timerNodeSessions = pgTable("training_timer_node_sessions", {
+  id: uuid("id").primaryKey(), ownerMemberId: uuid("owner_member_id").notNull(), familyId: uuid("family_id").notNull(),
+  checkpoint: jsonb("checkpoint").$type<import("@/lib/training/timer-storage-contract").CheckpointInput>().notNull(),
+  completedAt: timestamp("completed_at", { withTimezone: true }).notNull().defaultNow(),
+}, t => [foreignKey({ columns: [t.ownerMemberId, t.familyId], foreignColumns: [members.id, members.familyId] }),
+  index("timer_node_sessions_owner").on(t.ownerMemberId, t.familyId, t.completedAt.desc())]);
+
+// Private link between a frozen timer session and its single diary entry.
+export const trainingTimerDiaryLinks = pgTable("training_timer_diary_links", {
+  sessionId: uuid("session_id").primaryKey(), familyId: uuid("family_id").notNull(),
+  ownerMemberId: uuid("owner_member_id").notNull(), entryId: uuid("entry_id").notNull(),
+  sourceId: uuid("source_id"), sourceVersion: integer("source_version"),
+  review: jsonb("review").$type<import("@/lib/training/timer-diary-contract").TimerDiaryReview>().notNull(),
+  summary: jsonb("summary").$type<import("@/lib/training/timer-diary-summary").SessionSummary>().notNull(),
+  version: integer("version").notNull().default(1), createdAt: createdAt(), updatedAt: updatedAt(),
+}, t => [
+  foreignKey({ columns: [t.ownerMemberId, t.familyId], foreignColumns: [members.id, members.familyId] }),
+  foreignKey({ columns: [t.entryId, t.ownerMemberId, t.familyId], foreignColumns: [trainingEntries.id, trainingEntries.ownerMemberId, trainingEntries.familyId] }).onDelete("restrict"),
+  uniqueIndex("timer_diary_entry_unique").on(t.entryId),
+  index("timer_diary_compare_idx").on(t.ownerMemberId, t.familyId, t.sourceId, t.sourceVersion, t.createdAt.desc()),
+  check("timer_diary_link_version", sql`${t.version}>0`),
+  check("timer_diary_source_pair", sql`(${t.sourceId} IS NULL AND ${t.sourceVersion} IS NULL) OR (${t.sourceId} IS NOT NULL AND ${t.sourceVersion}>0)`),
+]);
+
+export const readingProfiles = pgTable("reading_profiles", {
+  memberId: uuid("member_id").primaryKey(),
+  familyId: uuid("family_id").notNull(),
+  book: text("book").notNull(),
+  version: integer("version").notNull().default(1),
+}, t => [foreignKey({ columns: [t.memberId, t.familyId], foreignColumns: [members.id, members.familyId] }).onDelete("cascade")]);
+export const readingDays = pgTable("reading_days", {
+  memberId: uuid("member_id").notNull(),
+  familyId: uuid("family_id").notNull(),
+  day: date("day").notNull(),
+  minutes: integer("minutes").notNull(),
+  book: text("book").notNull(),
+  version: integer("version").notNull().default(1),
+}, t => [
+  uniqueIndex("reading_days_member_day_unique").on(t.memberId,t.day),
+  index("reading_days_family_idx").on(t.familyId),
+  foreignKey({ columns: [t.memberId,t.familyId], foreignColumns: [members.id,members.familyId] }).onDelete("cascade"),
+  check("reading_days_minutes_check", sql`${t.minutes}=0 OR (${t.minutes} BETWEEN 15 AND 180 AND ${t.minutes}%5=0)`),
+]);

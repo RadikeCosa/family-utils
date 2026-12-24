@@ -17,6 +17,7 @@ contradicen, explicitar la diferencia y acordar cualquier cambio de producto.
 | Cinemateca | [Cinemateca familiar](cinemateca-familiar.md) | [Datos](cinemateca-datos.md), [géneros](cinemateca-generos.md), [pares](cinemateca-pares.md), [ficha y vistas](cinemateca-ficha-vistas.md), [Cine con Cami](cinemateca-cami.md) |
 | Clima | [Pronóstico cotidiano](clima.md) | [Entregas y registro operativo](clima-entregas.md) |
 | Cocina | [Conversor](kitchen-converter.md) | Datos, precisión y verificación en el mismo documento |
+| Lectura | [Lectura familiar](lectura.md) | Registro compartido y sincronización sin conexión |
 | Entrenamiento | [Diario, contrato 3](training-diary.md) | [Contrato anterior](training.md); conservar compatibilidad y transición explícita |
 | Navegación y presentación | [Experiencia unificada](unified-experience.md) | Activación, sistema visual y recorridos compartidos |
 | Deportes | [Funcionamiento y UX/UI](deportes-ux-ui.md) | [Alcance implementado](deportes-plan.md), [entregas](deportes-entregas.md) |
@@ -24,6 +25,8 @@ contradicen, explicitar la diferencia y acordar cualquier cambio de producto.
 | River | [Formación y resultado](river-matchday.md) | [Clausura 2026](river-clausura-2026.md), reglas específicas de esa temporada |
 | Champions | [Índice Champions](champions/README.md) | [Tabla y agenda](champions/2026-10-20-tabla-y-agenda.md), alcance fechado |
 | UFC | [Base documentada como publicada](ufc/base-publicada.md) | [Puntajes e integración](ufc/puntajes-pendientes.md), confirmar pendientes contra código y pruebas |
+
+Formato de intercambio de Entrenamiento · [Contrato JSON de rutinas](contrato-json-rutinas-entrenamiento.md).
 
 ## Procedimientos operativos
 
@@ -49,6 +52,8 @@ activar trabajo automáticamente ni sustituir un contrato posterior.
 - [Rediseño de Biblioteca](family-library-redesign.md).
 - [Temporizador de rutinas](training-routine-timer.md): plan A–D aprobado; ejecución y biblioteca
   en A/B, editor de un circuito en preparación en C. Prueba real en teléfono pendiente.
+- [Biblioteca y recuperación del temporizador](training-timer-storage.md): contrato de la fase 3C.
+- [Diario del temporizador](training-timer-diary.md): resumen, registro y comparación de la fase 4.
 - [Temporizador único](training-timer-unification.md): maquetas aprobadas e implementación
   local por fases; ver estado de comprobaciones y pendientes antes de publicar.
 - [Validación de Biblioteca en iPhone](family-library-ios-validation.md).

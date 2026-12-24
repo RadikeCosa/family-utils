@@ -498,6 +498,34 @@
       "when": 1797366835492,
       "tag": "0080_training_routine_editor",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797820377194,
+      "tag": "0081_training_timer_node_storage",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797821482186,
+      "tag": "0082_training_timer_node_sessions",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797846699647,
+      "tag": "0083_training_timer_diary_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1798137540520,
+      "tag": "0084_lectura",
+      "breakpoints": true
     }
   ]
 }

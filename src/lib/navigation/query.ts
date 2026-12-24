@@ -24,7 +24,7 @@ const keys: Record<string, string[]> = {
   family: [],
 };
 const enums: Record<string, string[]> = {
-  seccion: ["historial", "temporizador", "resumen", "cronometro"],
+  seccion: ["historial", "entrenar", "resumen"],
   periodo: ["4-semanas", "semana", "mes", "todo"],
   medidaSerie: ["dias", "sesiones", "tiempo"],
   estado: ["completed", "archived"],
@@ -61,10 +61,6 @@ export function normalizeNavigationSearch(
     const value = input.get(key);
     if (!value) continue;
     if (enums[key] && !enums[key].includes(value)) continue;
-    if (key === "seccion" && value === "cronometro" &&
-      (app.id !== "training" || !app.sections.some(section =>
-        new URL(section.href, "https://family.invalid").searchParams.get("seccion") === value
-      ))) continue;
     if (
       key === "sport" &&
       !app.sections.some(

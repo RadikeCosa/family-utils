@@ -1,18 +1,25 @@
 import { BLOCK_TIMER_MAX_TOTAL_MS, createPhaseRun, tickBlockRun, type BlockPhase, type BlockRun, type BlockSnapshot } from "./block-timer.ts";
 
 export type RoutineSide = "Derecho" | "Izquierdo";
-export type ExerciseStage = { durationSeconds: number; instruction: string; side?: RoutineSide; rest?: boolean };
+export type PhasePresentation = {
+  type?: "preparation" | "work" | "transition" | "rest" | "side-change" | "recovery";
+  label?: string; action?: string; intensity?: string;
+  effortTarget?: { value: number; qualifier: "target" | "maximum" };
+  equipment?: string; load?: { value: number; unit: "kg" | "lb" };
+};
+export type ExerciseStage = { durationSeconds: number; instruction: string; side?: RoutineSide; rest?: boolean; presentation?: PhasePresentation };
 export type TimerExercise = { id: string; name: string; description: string; stages: ExerciseStage[]; alternativeIds: string[] };
 export type RoutineSelection = { exercise: TimerExercise; stages: ExerciseStage[] };
 export type RoutineBlock = { id: string; name: string; kind: "work" | "rest"; durationSeconds: number };
 export type RoutineRound = { id: string; selections: Record<string, RoutineSelection> };
 export type RoutineCircuit = { id: string; name: string; blocks: RoutineBlock[]; rounds: RoutineRound[] };
-export type RoutineTimerConfig = { schemaVersion: 2; id: string; name: string; warmup: RoutineCircuit | null; circuits: RoutineCircuit[]; cooldown: RoutineCircuit | null };
+export type RoutineTimerConfig = { schemaVersion: 2; id: string; name: string; guidance?: string; warmup: RoutineCircuit | null; circuits: RoutineCircuit[]; cooldown: RoutineCircuit | null };
 export type RoutineValidation = { circuit: string; round: number; block: string; exercise: string; message: string };
 export type RoutinePhase = BlockPhase & {
   section: "warmup" | "circuit" | "cooldown"; circuitId: string; circuitName: string; rounds: number;
   roundId: string; blockId: string; exerciseId: string | null; description: string; instruction: string;
   blockStartMs: number; blockDurationMs: number; stageIndex: number;
+  presentation?: PhasePresentation;
 };
 export type RoutineSnapshot = BlockSnapshot & { phase: RoutinePhase | null; blockRemainingMs: number };
 
@@ -28,7 +35,7 @@ export function validateRoutine(config: RoutineTimerConfig): RoutineValidation[]
   const add = (circuit: string, round: number, block: string, exercise: string, message: string) => errors.push({ circuit, round, block, exercise, message });
   if (config.schemaVersion !== 2 || !config.id || !config.name.trim()) add("Rutina", 0, "", "", "Completá el nombre de la rutina.");
   const parts = sections(config);
-  if (!parts.length || parts.reduce((n, { circuit }) => n + circuit.blocks.length, 0) > 50) add("Rutina", 0, "", "", "Agregá entre 1 y 50 bloques en total.");
+  if (!parts.length || parts.reduce((n, { circuit }) => n + circuit.blocks.length, 0) > 150) add("Rutina", 0, "", "", "Agregá entre 1 y 150 bloques en total.");
   let total = 0, hasWork = false;
   const circuitIds = new Set<string>();
   for (const { circuit, section } of parts) {
@@ -94,6 +101,7 @@ export function generateRoutinePhases(config: RoutineTimerConfig): RoutinePhase[
         exerciseId: block.kind === "rest" ? null : selection.exercise.id,
         description: block.kind === "rest" ? "El descanso está incluido en la rutina." : selection.exercise.description,
         instruction: step.instruction, blockStartMs, blockDurationMs: block.durationSeconds * 1000, stageIndex,
+        ...(step.presentation ? { presentation: step.presentation } : {}),
       };
       phases.push(phase); cursor += phase.durationMs;
     }

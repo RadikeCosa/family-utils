@@ -1,0 +1,9 @@
+# Lectura familiar
+
+Cada integrante mantiene un libro actual y un registro por día. «No leí» guarda cero minutos. Los demás registros admiten 15 a 180 minutos en pasos de cinco. El título se conserva con el registro. Todos los integrantes activos consultan la actividad familiar y solo modifican la propia.
+
+La ruta /lectura requiere sesión. GET /api/reading devuelve el estado familiar y POST guarda libro o día con la versión esperada. El servidor valida pertenencia y fecha civil familiar. Una versión desactualizada produce un conflicto.
+
+Después de abrir Lectura con conexión, el navegador guarda una copia y operaciones pendientes en IndexedDB. El service worker ofrece una pantalla de Lectura al abrir Inicio o Lectura sin red. La sincronización se intenta al abrir, recuperar conexión o volver al primer plano. Los conflictos permiten conservar el valor remoto o local. Cerrar sesión retira el acceso offline activo. La conservación depende del almacenamiento del dispositivo.
+
+La migración 0084 es aditiva. Recuperar código compatible conserva tablas y registros.

@@ -65,7 +65,11 @@ test("month displays duration, paginates and respects disabled registration", as
   await page.getByRole("button", { name: "Cerrar detalle", exact: true }).click();
   await expect(page.getByRole("button", { name: /Registrar actividad|Anotar descanso|Planificar entrenamiento/ })).toHaveCount(0);
   const nav = page.getByRole("navigation", { name: "Entrenamiento", exact: true });
-  for (const name of ["Temporizador", "Resumen"]) {
+  await nav.getByRole("button", { name: "Entrenar", exact: true }).click();
+  await expect(page.locator("#construction-title")).toHaveText("Entrenar");
+  await expect(page.getByText("EN CONSTRUCCIÓN", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Iniciar", exact: true })).toHaveCount(0);
+  for (const name of ["Resumen"]) {
     await nav.getByRole("button", { name, exact: true }).click();
     await expect(page.locator("#construction-title")).toHaveText(name);
     await expect(page.getByRole("region", { name: "Mapa anual de actividad" })).toHaveCount(0);
@@ -145,8 +149,11 @@ test("legacy links, keyboard dates, future days and archived details never expos
   await page.goForward(); await expect(dates.nth(1)).toHaveAttribute("aria-pressed", "true");
   const future = page.locator("button[data-future=true]");
   if (await future.count()) { await expect(future.first()).toHaveAttribute("aria-label", /futuro/); await future.first().click(); await expect(future.first()).toHaveAttribute("aria-pressed", "true"); }
-  await open(page, "?seccion=temporizador&detalle=00000000-0000-4000-8000-000000000000");
-  await expect(page.locator("#construction-title")).toHaveText("Temporizador");
+  await open(page, "?seccion=entrenar&detalle=00000000-0000-4000-8000-000000000000");
+  await expect(page.getByRole("heading", { name: "Entrenar", exact: true })).toBeVisible();
   await expect(page).not.toHaveURL(/detalle=/);
-  await expect(page.getByRole("button", { name: /Iniciar|Guardar|Pausar|Editar/ })).toHaveCount(0);
+  await expect(page.locator("#construction-title")).toHaveText("Entrenar");
+  await expect(page.getByText("EN CONSTRUCCIÓN", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Iniciar", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Guardar|Editar/ })).toHaveCount(0);
 });
