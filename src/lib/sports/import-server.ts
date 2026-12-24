@@ -622,12 +622,12 @@ async function importIndividual(actor: Actor, bundle: SingleRiverImport | Single
     if (preview) {
       const card = bundle.event.kind === "ufc_card" ? await singleUfcCardChanges(tx, actor.familyId, bundle.event) : undefined;
       await tx.query("ROLLBACK");
-      return Response.json({ valid:true, token:signReview(review), card, summary:{riverMatches:bundle.event.kind === "football_match" ? 1 : 0, ufcCards:bundle.event.kind === "ufc_card" ? 1 : 0, ufcFights:related.length}, event:{title:bundle.event.payload.title, before:current?.event_date ?? null, after:bundle.event.payload.eventDate} }, {headers:{"Cache-Control":"no-store"}});
+      return Response.json({ valid:true, token:signReview(review), card, warnings:bundle.event.kind === "ufc_card" && (bundle.event.source.validation as Record<string, unknown> | undefined)?.independentCrossCheck !== "passed" ? ["La verificación independiente está pendiente."] : [], summary:{riverMatches:bundle.event.kind === "football_match" ? 1 : 0, ufcCards:bundle.event.kind === "ufc_card" ? 1 : 0, ufcFights:bundle.event.kind === "ufc_card" ? bundle.event.payload.fights.length : 0}, event:{title:bundle.event.payload.title, action:current ? "Actualizar" : "Crear", before:current?.event_date ?? null, after:bundle.event.payload.eventDate} }, {headers:{"Cache-Control":"no-store"}});
     }
     try { checkReview(body.token, review); } catch { fail(409, "Los datos cambiaron. Volvé a revisar la vista previa."); }
     if (bundle.status === "example") fail(400, "El ejemplo contiene datos ficticios.");
     const result = await findOrInsertEvent(tx, actor.familyId, actor.memberId, bundle.event, bundle);
-    await tx.query(`INSERT INTO audit_events(family_id,actor_member_id,entity_type,entity_id,action,"after") VALUES($1,$2,'sports_import',$3,'individual_imported',$4::jsonb)`, [actor.familyId,actor.memberId,result.id,JSON.stringify({checkedAt:bundle.checkedAt,source:bundle.event.source})]);
+    await tx.query(`INSERT INTO audit_events(family_id,actor_member_id,entity_type,entity_id,action,"after") VALUES($1,$2,'sports_import',$3,'individual_imported',$4::jsonb)`, [actor.familyId,actor.memberId,result.id,JSON.stringify({checkedAt:bundle.checkedAt,source:bundle.event.source,action:result.action})]);
     await tx.query("COMMIT");
     return Response.json({imported:true, result}, {headers:{"Cache-Control":"no-store"}});
   } catch (error) { await tx.query("ROLLBACK"); throw error; } finally { tx.release(); }

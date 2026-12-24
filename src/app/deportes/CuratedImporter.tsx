@@ -120,8 +120,9 @@ export default function CuratedImporter({
           <strong>Vista previa · todavía no se guardó</strong>
           {kind === "agenda" ? (
             <>
-            {preview.event ? <p>{String((preview.event as Record<string, unknown>).title)}</p> : null}
+            {preview.event ? <p>{String((preview.event as Record<string, unknown>).action ?? "Evento")} · {String((preview.event as Record<string, unknown>).title)} · {String((preview.event as Record<string, unknown>).after)}</p> : null}
             {preview.card ? <UfcImportPreview card={preview.card as UfcCardChanges} /> : null}
+            {Array.isArray(preview.warnings) && preview.warnings.map((warning: string) => <p key={warning}>{warning}</p>)}
             <p>
               {String(
                 (preview.summary as Record<string, unknown>)?.riverMatches ?? 0,

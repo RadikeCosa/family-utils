@@ -34,7 +34,7 @@ export async function GET(request: Request) {
     } else {
       const fights = (await getPool().query(`SELECT first_fighter AS "firstFighter",second_fighter AS "secondFighter",bout_block AS "boutBlock",is_main_event AS "isMainEvent" FROM sports_fights WHERE family_id=$1 AND event_id=$2 AND removed_at IS NULL ORDER BY bout_order,id`, [actor.familyId,eventId])).rows;
       const early = local(row.early_preliminaries_starts_at), prelim = local(row.preliminary_starts_at), main = local(row.main_card_starts_at);
-      event = { kind:"ufc_card", sourceProvider:"ufc_official", externalReference:row.external_reference ?? "", title:row.title, eventDate:row.day, earlyPreliminariesDate:early?.date, earlyPreliminariesTime:early?.time, preliminaryDate:prelim?.date, preliminaryTime:prelim?.time, mainCardDate:main?.date, mainCardTime:main?.time, fights, source:{...source, validation:{officialCardComplete:false, officialFightCount:fights.length}} };
+      event = { kind:"ufc_card", sourceProvider:"ufc_official", externalReference:row.external_reference ?? "", title:row.title, eventDate:row.day, venue:row.venue, city:row.city, country:row.country, eventType:row.event_type, earlyPreliminariesDate:early?.date, earlyPreliminariesTime:early?.time, preliminaryDate:prelim?.date, preliminaryTime:prelim?.time, mainCardDate:main?.date, mainCardTime:main?.time, fights, source:{...source, validation:{officialCardComplete:false, officialFightCount:fights.length}} };
     }
     return Response.json({schemaVersion:1, importMode:kind === "river-match" ? "single_river_match" : "single_ufc_card", status:"example", checkedAt:now, timezone:"America/Argentina/Buenos_Aires",event}, {headers:{"Cache-Control":"no-store"}});
   }

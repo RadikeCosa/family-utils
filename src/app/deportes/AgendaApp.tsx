@@ -486,7 +486,7 @@ export default function AgendaApp({ initial }: { initial: SportsPageData }) {
             <details className={styles.adminGroup}>
               <summary>Agenda · cargas y resultados</summary>
               <CuratedImporter key={`agenda:${sport}`} sport={sport === "ufc" ? "ufc" : "river"} selectedId={selected?.id} />
-              {initial.features?.results && <CuratedImporter key={`results:${sport}:${selected?.id ?? ""}`} kind="results" sport={sport === "ufc" ? "ufc" : "river"} selectedId={selected?.id} />}
+              {initial.features?.results && selected && <CuratedImporter key={`results:${sport}:${selected.id}`} kind="results" sport={sport === "ufc" ? "ufc" : "river"} selectedId={selected.id} />}
             </details>
             <details className={styles.adminGroup}>
               <summary>Semana y visibilidad</summary>

@@ -281,3 +281,9 @@ actual. Si cambia el estado revisado, hay que generar otra vista previa.
 Las plantillas descargadas son ejemplos que deben completarse con datos
 verificados antes de importar. Los endpoints y formatos anteriores siguen
 disponibles en el servidor; la interfaz habitual ofrece cargas individuales.
+
+Para cargar resultados de River o UFC se debe seleccionar primero el evento.
+La vista previa indica si se crea o actualiza una agenda y muestra las
+advertencias de verificación de UFC. Las plantillas contextuales incluyen
+ubicación y horarios disponibles. Antes de confirmar, completar la fuente y
+verificar los datos de la plantilla.
