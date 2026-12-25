@@ -110,6 +110,13 @@ export async function importSportsResults(request: Request) {
       );
     const bundle = parseResultsBundle(body.bundle);
     if (!bundle) reject(400, "El archivo de resultados no es válido.");
+    if (body.reviewed === true) {
+      const selected = body.selectedId;
+      const sport = body.sport;
+      if (typeof selected !== "string" || bundle.events.length !== 1 || bundle.events[0].eventId !== selected || !["river","ufc"].includes(String(sport)))
+        reject(400, "El archivo no coincide con el evento seleccionado.");
+      if ((sport === "ufc") !== !!bundle.events[0].fights) reject(400, "El archivo corresponde a otro deporte.");
+    }
     const states: Record<string, string> = {};
     const events: unknown[] = [];
     const errors: Array<{ eventId: string; error: string }> = [];
@@ -185,7 +192,7 @@ export async function importSportsResults(request: Request) {
             ],
           );
         }
-        await tx.query("COMMIT");
+        await tx.query(body.mode === "preview" ? "ROLLBACK" : "COMMIT");
         events.push(current.preview);
       } catch (error) {
         await tx.query("ROLLBACK");
@@ -229,9 +236,11 @@ export async function resultsTemplate(request: Request) {
     return Response.json({ error: "No encontrado." }, { status: 404 });
   try {
     const actor = await sportsActor(request, true);
+    const selected = new URL(request.url).searchParams.get("event");
+    if (selected && !/^[0-9a-f-]{36}$/i.test(selected)) reject(400, "Evento inválido.");
     const { rows } = await getPool().query(
-      "SELECT id,title,first_participant,second_participant,event_date,kind FROM sports_events WHERE family_id=$1 AND ((kind='football_match' AND football_category='river') OR (kind='ufc_card' AND $2)) AND hidden=false ORDER BY event_date DESC,id LIMIT 20",
-      [actor.familyId, sportsFeatures().ufc],
+      "SELECT id,title,first_participant,second_participant,event_date,kind FROM sports_events WHERE family_id=$1 AND ((kind='football_match' AND football_category='river') OR (kind='ufc_card' AND $2)) AND hidden=false AND ($3::uuid IS NULL OR id=$3) ORDER BY event_date DESC,id LIMIT 20",
+      [actor.familyId, sportsFeatures().ufc, selected],
     );
     const bundle: ResultsBundle = {
       version: 1,

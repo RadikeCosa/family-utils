@@ -221,11 +221,12 @@ test("agenda: all events, independent drafts, templates and mobile accessibility
   await expect(page.getByLabel("Escribí un comentario")).toHaveValue("Mi borrador del primer partido");
   await page.getByText("Administrar", { exact: true }).click();
   await page.getByText("Agenda · cargas y resultados", { exact: true }).click();
+  await page.getByText("Ayuda de formato", { exact: true }).first().click();
   await page
     .getByRole("button", { name: "Ver ejemplo", exact: true })
     .first()
     .click();
-  await expect(page.getByText("Formato de referencia")).toBeVisible();
+  await expect(page.locator("pre").first()).toBeVisible();
   const template = await api.get("/api/sports/templates");
   expect(template.status()).toBe(200);
   await pool.query(
@@ -1052,12 +1053,12 @@ test("one UFC card: file, text, preview and confirmation", async ({ page }) => {
   await page.getByText("Administrar", { exact: true }).click();
   await page.getByText("Agenda · cargas y resultados", { exact: true }).click();
   const importer = page.locator("section").filter({ has: page.getByRole("heading", { name: "Actualizar agenda", exact: true }) }).last();
-  await expect(importer.getByRole("button", { name: "Descargar plantilla de una cartelera UFC" })).toBeVisible();
+  await expect(importer.getByRole("link", { name: "Descargar plantilla" })).toBeVisible();
   await importer.getByLabel("Archivo JSON").setInputFiles({ name: "ufc.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(single)) });
-  await importer.getByRole("button", { name: "Validar y revisar" }).click();
   await expect(importer.getByRole("heading", { name: single.event.title })).toBeVisible();
   await expect(importer.getByText("Se agregan: 2")).toBeVisible();
   expect((await pool.query("SELECT count(*)::int n FROM sports_events WHERE family_id=$1 AND kind='ufc_card'", [familyId])).rows[0].n).toBe(0);
+  await importer.getByText("Pegar JSON", { exact: true }).click();
   await importer.getByLabel("Contenido JSON").fill("{}");
   await expect(importer.getByRole("button", { name: "Confirmar importación" })).toHaveCount(0);
   await importer.getByRole("button", { name: "Validar y revisar" }).click();

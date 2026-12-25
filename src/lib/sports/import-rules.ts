@@ -1,4 +1,4 @@
-import { footballEventInput, isSportsDate, sportsNowDay, ufcCardInput, type FootballEventInput, type UfcCardInput } from "./rules.ts";
+import { footballEventInput, isRiverMatch, isSportsDate, sportsNowDay, ufcCardInput, type FootballEventInput, type UfcCardInput } from "./rules.ts";
 
 export type CuratedProvider = "espn" | "ufc_official";
 export type CuratedSource = {
@@ -33,7 +33,7 @@ function safeSourceUrl(value: unknown) {
   if (typeof value !== "string") return false;
   try {
     const url = new URL(value);
-    return url.protocol === "https:" && allowedHosts.has(url.hostname);
+    return url.protocol === "https:" && !url.username && !url.password && allowedHosts.has(url.hostname);
   } catch {
     return false;
   }
@@ -52,6 +52,29 @@ function validCoverage(value: unknown, today: string): value is { from: string; 
 
 function pairKey(first: string, second: string) {
   return [first, second].map(name => name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]/g, "")).sort().join("|");
+}
+
+export type SingleRiverImport = {
+  schemaVersion: 1; importMode: "single_river_match"; status: string; checkedAt: string;
+  timezone: "America/Argentina/Buenos_Aires"; event: CuratedFootballEvent;
+};
+
+export function parseSingleRiverImport(value: unknown, now = new Date()): { ok: true; bundle: SingleRiverImport } | { ok: false; error: string } {
+  const invalid = () => ({ ok: false as const, error: "El archivo no tiene un formato válido para un partido de River." });
+  if (!record(value) || value.schemaVersion !== 1 || value.importMode !== "single_river_match" ||
+      value.timezone !== "America/Argentina/Buenos_Aires" || !validInstant(value.checkedAt, now) ||
+      !["curated", "example"].includes(String(value.status)) || !record(value.event) ||
+      Object.hasOwn(value, "events") || Object.hasOwn(value, "curation")) return invalid();
+  const raw = value.event;
+  if (raw.kind !== "football_match" || (raw.footballCategory != null && raw.footballCategory !== "river") ||
+      raw.sourceProvider !== "espn" || typeof raw.externalReference !== "string" || !/^\d{1,40}$/.test(raw.externalReference) ||
+      !record(raw.source) || !safeSourceUrl(raw.source.primary) || !validInstant(raw.source.checkedAt, now)) return invalid();
+  const payload = footballEventInput(raw);
+  if (!payload || !isRiverMatch(payload.firstParticipant, payload.secondParticipant) || !payload.eventDate || payload.status !== "scheduled") return invalid();
+  return { ok: true, bundle: { schemaVersion: 1, importMode: "single_river_match", status: String(value.status),
+    checkedAt: String(value.checkedAt), timezone: "America/Argentina/Buenos_Aires",
+    event: { kind: "football_match", sourceProvider: "espn", externalReference: raw.externalReference,
+      source: raw.source as CuratedSource, payload } } };
 }
 
 export type SingleUfcCardImport = {

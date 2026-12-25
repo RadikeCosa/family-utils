@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { UfcCardChanges } from "@/lib/sports/import-rules";
+import ImportFileInput from "./ImportFileInput";
 import UfcImportPreview from "./UfcImportPreview";
 import styles from "./agenda.module.css";
 const MAX_BYTES = 900_000;
@@ -17,57 +18,29 @@ function resultLabel(value: unknown): string {
   return "Sin resultado";
 }
 export default function CuratedImporter({
-  kind = "agenda",
+  kind = "agenda", sport = "river", selectedId,
 }: {
-  kind?: "agenda" | "results";
+  kind?: "agenda" | "results"; sport?: "river" | "ufc"; selectedId?: string;
 }) {
   const router = useRouter();
+  const [example, setExample] = useState("");
+  const [updateSelected, setUpdateSelected] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [preview, setPreview] = useState<Record<string, unknown> | null>(null);
-  const [example, setExample] = useState("");
-  async function template(action: "view" | "copy" | "download", singleCard = false) {
-    try {
-      const response = await fetch(
-        `/api/sports/templates?kind=${singleCard ? "ufc-card" : kind}${action !== "download" ? "&example=true" : ""}`,
-        { cache: "no-store" },
-      );
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error);
-      const content = JSON.stringify(data, null, 2);
-      if (action === "view") setExample(content);
-      if (action === "copy") {
-        await navigator.clipboard.writeText(content);
-        setMessage("Ejemplo copiado.");
-      }
-      if (action === "download") {
-        const url = URL.createObjectURL(
-          new Blob([content], { type: "application/json" }),
-        );
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `deportes-${singleCard ? "ufc-card" : kind}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-      }
-    } catch (reason) {
-      setError(
-        reason instanceof Error
-          ? reason.message
-          : "No se pudo obtener el ejemplo.",
-      );
-    }
-  }
-  async function submit(mode: "preview" | "import") {
+  const [savedPreview, setPreview] = useState<Record<string, unknown> | null>(null);
+  const [previewContext, setPreviewContext] = useState<string | undefined>();
+  const preview = previewContext === selectedId ? savedPreview : null;
+  async function submit(mode: "preview" | "import", content = text) {
     setBusy(true);
     setError("");
     setMessage("");
     try {
-      if (new TextEncoder().encode(text).length > MAX_BYTES)
+      if (new TextEncoder().encode(content).length > MAX_BYTES)
         throw new Error("El archivo supera 900 KB.");
-      const bundle: unknown = JSON.parse(text);
+      const bundle: unknown = JSON.parse(content);
+      if (kind === "agenda" && (!bundle || typeof bundle !== "object" || !("importMode" in bundle) || bundle.importMode !== (sport === "river" ? "single_river_match" : "single_ufc_card"))) throw new Error("El archivo corresponde a otro deporte o formato.");
       const response = await fetch(
         kind === "agenda" ? "/api/sports/import" : "/api/sports/results/import",
         {
@@ -75,14 +48,18 @@ export default function CuratedImporter({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             mode,
-            bundle,
+            bundle, reviewed: true, selectedId: kind === "results" || updateSelected ? selectedId : undefined, sport,
             ...(preview?.token ? { token: preview.token } : {}),
           }),
         },
       );
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Revisá el archivo.");
-      if (mode === "preview") setPreview(data);
+      if (mode === "preview") {
+        if (data.errors?.length) throw new Error(data.errors.map((item: { error: string }) => item.error).join(" · "));
+        setPreviewContext(selectedId);
+        setPreview(data);
+      }
       else {
         setPreview(null);
         setMessage(
@@ -104,62 +81,22 @@ export default function CuratedImporter({
   return (
     <section className={styles.importer}>
       <h3>{kind === "agenda" ? "Actualizar agenda" : "Cargar resultados"}</h3>
-      <p>
-        Pedile al chat que complete el formato con datos verificados y sus
-        fuentes. Revisá la vista previa antes de confirmar. Podés cargar una sola cartelera UFC con su formato individual. Los ejemplos de
-        agenda contienen datos ficticios.
-      </p>
+      <p>Elegí el archivo de {sport === "river" ? "River" : "UFC"} y revisá los cambios antes de confirmar.</p>
+      {kind === "agenda" && selectedId && <label><input type="checkbox" checked={updateSelected} onChange={e => { setUpdateSelected(e.target.checked); setPreview(null); }} /> Actualizar el evento seleccionado</label>}
       <div className={styles.actions}>
-        <button type="button" onClick={() => void template("view")}>
-          Ver ejemplo
-        </button>
-        <button type="button" onClick={() => void template("copy")}>
-          Copiar ejemplo
-        </button>
-        <button type="button" onClick={() => void template("download")}>
-          Descargar plantilla
-        </button>
-        {kind === "agenda" && <button type="button" onClick={() => void template("download", true)}>Descargar plantilla de una cartelera UFC</button>}
+        <a href={kind === "results" ? `/api/sports/templates?kind=results&event=${selectedId ?? ""}` : `/api/sports/templates?kind=${sport === "river" ? "river-match" : "ufc-card"}${updateSelected && selectedId ? "&event=" + selectedId : ""}`} download>Descargar plantilla</a>
       </div>
-      {example && (
-        <details open>
-          <summary>Formato de referencia</summary>
-          <pre tabIndex={0} className={styles.example}>
-            {example}
-          </pre>
-        </details>
-      )}
-      <label>
-        Archivo JSON
-        <input
-          type="file"
-          accept=".json,application/json"
-          disabled={busy}
-          onChange={async (event) => {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            if (file.size > MAX_BYTES) {
-              setError("El archivo supera 900 KB.");
-              return;
-            }
-            setText(await file.text());
-            setPreview(null);
-            setError("");
-          }}
-        />
-      </label>
-      <label>
-        Contenido JSON
-        <textarea
-          rows={6}
-          value={text}
-          disabled={busy}
-          onChange={(event) => {
-            setText(event.target.value);
-            setPreview(null);
-          }}
-        />
-      </label>
+      <details><summary>Ayuda de formato</summary>
+        <button type="button" onClick={async () => {
+          try {
+            const r = await fetch(`/api/sports/templates?kind=${kind === "results" ? "results" : sport === "river" ? "river-match" : "ufc-card"}&example=true`);
+            if (!r.ok) throw new Error("No se pudo cargar el ejemplo.");
+            setExample(JSON.stringify(await r.json(), null, 2));
+          } catch { setError("No se pudo cargar el ejemplo."); }
+        }}>Ver ejemplo</button>
+        {example && <pre tabIndex={0} className={styles.example}>{example}</pre>}
+      </details>
+      <ImportFileInput text={text} disabled={busy} onChange={value => { setText(value); setPreview(null); setError(""); }} onReview={value => void submit("preview", value)} />
       <div className={styles.actions}>
         <button
           type="button"
@@ -183,7 +120,9 @@ export default function CuratedImporter({
           <strong>Vista previa · todavía no se guardó</strong>
           {kind === "agenda" ? (
             <>
+            {preview.event ? <p>{String((preview.event as Record<string, unknown>).action ?? "Evento")} · {String((preview.event as Record<string, unknown>).title)} · {String((preview.event as Record<string, unknown>).after)}</p> : null}
             {preview.card ? <UfcImportPreview card={preview.card as UfcCardChanges} /> : null}
+            {Array.isArray(preview.warnings) && preview.warnings.map((warning: string) => <p key={warning}>{warning}</p>)}
             <p>
               {String(
                 (preview.summary as Record<string, unknown>)?.riverMatches ?? 0,

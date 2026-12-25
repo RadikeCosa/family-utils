@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { parseSportsCuratedBundle, parseSingleUfcCardImport, sportsBundleSummary } from "./import-rules.ts";
+import { parseSportsCuratedBundle, parseSingleRiverImport, parseSingleUfcCardImport, sportsBundleSummary } from "./import-rules.ts";
 
 const snapshot = JSON.parse(readFileSync(new URL("../../../sources/deportes-carga-2026-10-15.json", import.meta.url), "utf8")) as Record<string, unknown>;
 const checkedAt = new Date(String(snapshot.checkedAt));
@@ -82,4 +82,18 @@ test("single UFC import requires only a complete card and rejects ambiguous or i
     mutate(changed);
     assert.equal(parseSingleUfcCardImport(changed, now).ok, false);
   }
+});
+
+
+test("individual River requires a River match and rejects combined files", () => {
+  const event = { kind: "football_match", sourceProvider: "espn", externalReference: "123456",
+    title: "River Plate vs Equipo B", competition: "Liga", firstParticipant: "River Plate",
+    secondParticipant: "Equipo B", eventDate: "2026-10-21", startTime: "20:00", status: "scheduled",
+    source: { primary: "https://www.espn.com/", checkedAt: checkedAt.toISOString() } };
+  const bundle = { schemaVersion: 1, importMode: "single_river_match", status: "curated",
+    checkedAt: checkedAt.toISOString(), timezone: "America/Argentina/Buenos_Aires", event };
+  assert.equal(parseSingleRiverImport(bundle, checkedAt).ok, true);
+  assert.equal(parseSingleRiverImport({ ...bundle, events: [] }, checkedAt).ok, false);
+  assert.equal(parseSingleRiverImport({ ...bundle, event: { ...event, firstParticipant: "Equipo C" } }, checkedAt).ok, false);
+  assert.equal(parseSingleRiverImport({ ...bundle, event: { ...event, source: { ...event.source, primary: "https://user@www.espn.com/" } } }, checkedAt).ok, false);
 });

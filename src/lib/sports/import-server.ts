@@ -1,3 +1,4 @@
+import { signReview, checkReview, reviewHash } from "./import-review";
 import { sportsFeatures } from "./config";
 import { freezeClosedBlocks, type UfcEventRow } from "./predictions-server";
 import type { PoolClient } from "pg";
@@ -5,7 +6,7 @@ import { getPool } from "@/db";
 import { getMemberContext } from "@/lib/auth/context";
 import { sportsNowDay, sportsWeek } from "./rules";
 import { normalizeSportsAlias } from "./sync-rules";
-import { parseSportsCuratedBundle, parseSingleUfcCardImport, sportsBundleSummary, type SingleUfcCardImport, type CuratedUfcEvent, type UfcCardChanges, type CuratedEvent, type SportsCuratedBundle } from "./import-rules";
+import { parseSportsCuratedBundle, parseSingleRiverImport, parseSingleUfcCardImport, type SingleRiverImport, sportsBundleSummary, type SingleUfcCardImport, type CuratedUfcEvent, type UfcCardChanges, type CuratedEvent, type SportsCuratedBundle } from "./import-rules";
 
 type Actor = { familyId: string; memberId: string; authUser: { id: string } };
 type EventRow = Record<string, unknown> & {
@@ -603,6 +604,35 @@ async function singleUfcCardChanges(tx: PoolClient, familyId: string, item: Cura
   return changes;
 }
 
+async function importIndividual(actor: Actor, bundle: SingleRiverImport | SingleUfcCardImport, raw: unknown, body: Record<string, unknown>) {
+  const tx = await getPool().connect();
+  const preview = body.mode === "preview";
+  try {
+    await tx.query(preview ? "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY" : "BEGIN");
+    const member = await tx.query("SELECT m.id FROM members m JOIN member_devices d ON d.member_id=m.id WHERE m.id=$1 AND m.family_id=$2 AND d.auth_user_id=$3 AND m.role='administrator' AND m.archived_at IS NULL AND d.revoked_at IS NULL" + (preview ? "" : " FOR SHARE OF m,d"), [actor.memberId, actor.familyId, actor.authUser.id]);
+    if (!member.rows.length) fail(403, "Tu acceso cambió.");
+    if (!preview) await tx.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", [`sports-curated:${actor.familyId}:${bundle.event.kind}`]);
+    const current = await resolveCuratedEvent(tx, actor.familyId, bundle.event, sportsFeatures().ufc, !preview);
+    const related = current ? (await tx.query("SELECT * FROM sports_fights WHERE family_id=$1 AND event_id=$2 ORDER BY id", [actor.familyId,current.id])).rows : [];
+    const results = current ? (await tx.query("SELECT * FROM sports_football_results WHERE family_id=$1 AND event_id=$2", [actor.familyId,current.id])).rows : [];
+    const fightResults = current && bundle.event.kind === "ufc_card" ? (await tx.query("SELECT * FROM sports_fight_results WHERE family_id=$1 AND event_id=$2 ORDER BY fight_id", [actor.familyId,current.id])).rows : [];
+    const selected = typeof body.selectedId === "string" ? body.selectedId : null;
+    if (selected && current?.id !== selected) fail(409, "El evento no coincide con la selección.");
+    const review = { family: actor.familyId, member: actor.memberId, file: reviewHash(raw), state: reviewHash({ current: current ?? null, related, results, fightResults }), context: bundle.importMode + ":" + (selected ?? "") };
+    if (preview) {
+      const card = bundle.event.kind === "ufc_card" ? await singleUfcCardChanges(tx, actor.familyId, bundle.event) : undefined;
+      await tx.query("ROLLBACK");
+      return Response.json({ valid:true, token:signReview(review), card, warnings:bundle.event.kind === "ufc_card" && (bundle.event.source.validation as Record<string, unknown> | undefined)?.independentCrossCheck !== "passed" ? ["La verificación independiente está pendiente."] : [], summary:{riverMatches:bundle.event.kind === "football_match" ? 1 : 0, ufcCards:bundle.event.kind === "ufc_card" ? 1 : 0, ufcFights:bundle.event.kind === "ufc_card" ? bundle.event.payload.fights.length : 0}, event:{title:bundle.event.payload.title, action:current ? "Actualizar" : "Crear", before:current?.event_date ?? null, after:bundle.event.payload.eventDate} }, {headers:{"Cache-Control":"no-store"}});
+    }
+    try { checkReview(body.token, review); } catch { fail(409, "Los datos cambiaron. Volvé a revisar la vista previa."); }
+    if (bundle.status === "example") fail(400, "El ejemplo contiene datos ficticios.");
+    const result = await findOrInsertEvent(tx, actor.familyId, actor.memberId, bundle.event, bundle);
+    await tx.query(`INSERT INTO audit_events(family_id,actor_member_id,entity_type,entity_id,action,"after") VALUES($1,$2,'sports_import',$3,'individual_imported',$4::jsonb)`, [actor.familyId,actor.memberId,result.id,JSON.stringify({checkedAt:bundle.checkedAt,source:bundle.event.source,action:result.action})]);
+    await tx.query("COMMIT");
+    return Response.json({imported:true, result}, {headers:{"Cache-Control":"no-store"}});
+  } catch (error) { await tx.query("ROLLBACK"); throw error; } finally { tx.release(); }
+}
+
 async function importSingleUfcCard(actor: Actor, bundle: SingleUfcCardImport, preview: boolean) {
   const tx = await getPool().connect();
   try {
@@ -639,6 +669,11 @@ export async function importSportsBundle(request: Request) {
     try { body = JSON.parse(rawBody); } catch { body = null; }
     if (!record(body) || (body.mode !== "preview" && body.mode !== "import") || !record(body.bundle)) fail(400, "Enviá un archivo JSON curado válido.");
     const requestBody = body as Record<string, unknown>;
+    if (record(requestBody.bundle) && (requestBody.bundle.importMode === "single_river_match" || requestBody.bundle.importMode === "single_ufc_card") && (requestBody.reviewed === true || requestBody.bundle.importMode === "single_river_match")) {
+      const parsed = requestBody.bundle.importMode === "single_river_match" ? parseSingleRiverImport(requestBody.bundle) : parseSingleUfcCardImport(requestBody.bundle);
+      if (parsed.ok === false) throw new ImportError(400, parsed.error);
+      return await importIndividual(actor, parsed.bundle, requestBody.bundle, requestBody);
+    }
     if (record(requestBody.bundle) && requestBody.bundle.importMode === "single_ufc_card") {
       const single = parseSingleUfcCardImport(requestBody.bundle);
       if (!single.ok) throw new ImportError(400, single.error);

@@ -5,7 +5,7 @@ import {
   ufcRanking,
   fightDeadline,
   freezeClosedBlocks,
-  refreshUfcClose,
+  type UfcEventRow,
   type UfcResultRow,
 } from "./predictions-server";
 import { closedAt } from "./prediction-rules";
@@ -38,7 +38,7 @@ export async function inspectUfcResults(
     [entry.eventId, familyId],
   );
   if (!event) reject(400, "No encontramos esa cartelera en la familia.");
-  const refreshed = await refreshUfcClose(tx, familyId, event.id);
+  const refreshed = event as UfcEventRow;
   const snapshot = await ufcSnapshot(tx, familyId, refreshed, null);
   const after = [...snapshot.results];
   const fights = [];
