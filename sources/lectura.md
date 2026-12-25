@@ -7,3 +7,7 @@ La ruta /lectura requiere sesión. GET /api/reading devuelve el estado familiar 
 Después de abrir Lectura con conexión, el navegador guarda una copia y operaciones pendientes en IndexedDB. El service worker ofrece una pantalla de Lectura al abrir Inicio o Lectura sin red. La sincronización se intenta al abrir, recuperar conexión o volver al primer plano. Los conflictos permiten conservar el valor remoto o local. Cerrar sesión retira el acceso offline activo. La conservación depende del almacenamiento del dispositivo.
 
 La migración 0084 es aditiva. Recuperar código compatible conserva tablas y registros.
+
+La biblioteca permite varios libros en curso y marcar libros terminados o retomarlos. Se conserva un registro por fecha. La edición histórica recupera el título original. Hoy se calcula con la zona horaria familiar al abrir y al cambiar de día.
+
+La migración 0085 agrega una colección vacía al perfil. Los títulos existentes se incorporan a la vista sin modificar los registros diarios. Las operaciones pendientes antiguas siguen aceptadas.

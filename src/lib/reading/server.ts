@@ -1,7 +1,7 @@
 import { getPool } from "@/db";
 import { getMemberContext } from "@/lib/auth/context";
 import { dayInZone } from "@/lib/calendar/civil";
-import { validDay, validMinutes, type Reader, type ReadingDay } from "./rules";
+import { validDay, validMinutes, type ReadingDay } from "./rules";
 
 export async function readingHandler(request: Request) {
   const actor = await getMemberContext(request.headers);
@@ -9,13 +9,13 @@ export async function readingHandler(request: Request) {
   const today = dayInZone(new Date(), actor.familyTimeZone);
   const pool = getPool();
   if (request.method === "GET") {
-    const { rows } = await pool.query(`SELECT m.id, m.name, coalesce(r.book,'') AS book, coalesce(r.version,0) AS version
+    const { rows } = await pool.query(`SELECT m.id, m.name, coalesce(r.book,'') AS book, coalesce(r.books,'[]'::jsonb) AS books, coalesce(r.version,0) AS version
       FROM members m LEFT JOIN reading_profiles r ON r.member_id=m.id AND r.family_id=m.family_id
       WHERE m.family_id=$1 AND m.archived_at IS NULL ORDER BY m.name`, [actor.familyId]);
     const { rows: entries } = await pool.query(`SELECT member_id, day::text AS date, minutes, book, version FROM reading_days WHERE family_id=$1 ORDER BY day`, [actor.familyId]);
-    const readers: Reader[] = rows.map(r => ({ memberId: r.id, name: r.name, book: r.book, version: r.version,
+    const readers = rows.map(r => ({ memberId: r.id, name: r.name, book: r.book, books: r.books, version: r.version,
       days: entries.filter(e => e.member_id === r.id).map(({ date, minutes, book, version }): ReadingDay => ({ date, minutes, book, version })) }));
-    return Response.json({ scope: `family-navigation:v1:${actor.familyId}:${actor.memberId}`, memberId: actor.memberId, today, readers }, { headers: { "Cache-Control": "no-store" } });
+    return Response.json({ scope: `family-navigation:v1:${actor.familyId}:${actor.memberId}`, memberId: actor.memberId, today, timeZone: actor.familyTimeZone, readers }, { headers: { "Cache-Control": "no-store" } });
   }
   let body;
   try { body = await request.json(); } catch { return Response.json({ error: "Solicitud inválida." }, { status: 400 }); }
@@ -25,7 +25,16 @@ export async function readingHandler(request: Request) {
   const book = typeof body.book === "string" ? body.book.trim() : null;
   if (book === null || book.length > 200) return Response.json({ error: "Libro inválido." }, { status: 400 });
   let result;
-  if (body.kind === "book") {
+  if (body.kind === "library") {
+    const books = body.books;
+    if (!Array.isArray(books) || books.length > 200 || books.some(b => !b || typeof b.title !== "string" || !b.title.trim() || b.title.length > 200 || typeof b.finished !== "boolean")
+      || new Set(books.map(b => b.title.trim())).size !== books.length || (book && !books.some(b => b.title === book && !b.finished)))
+      return Response.json({ error: "Biblioteca inválida." }, { status: 400 });
+    const args = [actor.familyId, actor.memberId, book, JSON.stringify(books)];
+    result = body.version === 0
+      ? await pool.query(`INSERT INTO reading_profiles(family_id,member_id,book,books,version) VALUES($1,$2,$3,$4::jsonb,1) ON CONFLICT(member_id) DO NOTHING RETURNING version`, args)
+      : await pool.query(`UPDATE reading_profiles SET book=$3,books=$4::jsonb,version=version+1 WHERE family_id=$1 AND member_id=$2 AND version=$5 RETURNING version`, [...args, body.version]);
+  } else if (body.kind === "book") {
     result = body.version === 0
       ? await pool.query(`INSERT INTO reading_profiles(family_id,member_id,book,version) VALUES($1,$2,$3,1) ON CONFLICT(member_id) DO NOTHING RETURNING version`, [actor.familyId, actor.memberId, book])
       : await pool.query(`UPDATE reading_profiles SET book=$3,version=version+1 WHERE family_id=$1 AND member_id=$2 AND version=$4 RETURNING version`, [actor.familyId, actor.memberId, book, body.version]);
