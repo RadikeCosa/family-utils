@@ -1441,6 +1441,7 @@ export const readingProfiles = pgTable("reading_profiles", {
   memberId: uuid("member_id").primaryKey(),
   familyId: uuid("family_id").notNull(),
   book: text("book").notNull(),
+  books: jsonb("books").$type<{ title: string; finished: boolean }[]>().notNull().default([]),
   version: integer("version").notNull().default(1),
 }, t => [foreignKey({ columns: [t.memberId, t.familyId], foreignColumns: [members.id, members.familyId] }).onDelete("cascade")]);
 export const readingDays = pgTable("reading_days", {

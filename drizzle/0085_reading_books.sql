@@ -1,0 +1,1 @@
+ALTER TABLE "reading_profiles" ADD COLUMN "books" jsonb DEFAULT '[]'::jsonb NOT NULL;
