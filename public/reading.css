@@ -6,3 +6,17 @@
 #reading-root .reading-cell.reading-future{background:transparent;border:1px dashed #aab9ac}
 #reading-root .reading-cell:focus-visible{position:relative;z-index:1}
 @media(max-width:600px){#reading-root{padding:10px}#reading-root .reading-card{padding:15px}#reading-root form{gap:8px}#reading-root select{max-width:100%}}
+
+#reading-root .reading-members{display:flex;gap:8px;overflow:auto;padding:8px 0}
+#reading-root .reading-members button{white-space:nowrap}
+#reading-root .reading-members button[aria-pressed="true"]{background:#215b3b;color:white}
+#reading-root .reading-chart{display:flex;gap:8px;align-items:start}
+#reading-root .reading-weekdays{display:grid;grid-template-rows:repeat(7,12px);gap:3px;padding-top:30px;font-size:10px}
+#reading-root .reading-scroll{min-width:0;flex:1}
+#reading-root .reading-chart-inner{width:max-content;position:relative}
+#reading-root .reading-months{display:grid;grid-auto-columns:12px;gap:3px;height:22px;font-size:10px}
+#reading-root .reading-months span{white-space:nowrap}
+#reading-root .reading-cell.reading-rest{background:repeating-linear-gradient(45deg,#e5eae2,#e5eae2 2px,#aab9ac 2px,#aab9ac 3px)}
+#reading-root .reading-cell.reading-today{outline:1px solid #315d40;outline-offset:1px}
+
+#reading-root .reading-cell[data-level="5"]{background:#123d29}

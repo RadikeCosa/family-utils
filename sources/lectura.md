@@ -11,3 +11,5 @@ La migración 0084 es aditiva. Recuperar código compatible conserva tablas y re
 La biblioteca permite varios libros en curso y marcar libros terminados o retomarlos. Se conserva un registro por fecha. La edición histórica recupera el título original. Hoy se calcula con la zona horaria familiar al abrir y al cambiar de día.
 
 La migración 0085 agrega una colección vacía al perfil. Los títulos existentes se incorporan a la vista sin modificar los registros diarios. Las operaciones pendientes antiguas siguen aceptadas.
+
+La actividad familiar comparte un gráfico con selector de integrante. El año y la posición horizontal se conservan al cambiar de perfil. Solo el perfil propio permite editar días.
