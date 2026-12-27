@@ -13,3 +13,5 @@ La biblioteca permite varios libros en curso y marcar libros terminados o retoma
 La migración 0085 agrega una colección vacía al perfil. Los títulos existentes se incorporan a la vista sin modificar los registros diarios. Las operaciones pendientes antiguas siguen aceptadas.
 
 La actividad familiar comparte un gráfico con selector de integrante. El año y la posición horizontal se conservan al cambiar de perfil. Solo el perfil propio permite editar días.
+
+El calendario presenta celdas compactas y una leyenda gráfica, con selección de día y navegación por flechas. El año se elige en la tarjeta familiar. El registro destaca hoy y ofrece duraciones rápidas junto al selector de cinco minutos. La biblioteca agrupa libros en curso y terminados. La actualización visual conserva los datos locales y las operaciones pendientes.
