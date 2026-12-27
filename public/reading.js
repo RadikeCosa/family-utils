@@ -5,11 +5,11 @@ if(!document.querySelector('link[href="/reading.css"]')){const l=document.create
 if("serviceWorker" in navigator)navigator.serviceWorker.register("/reading-sw.js").catch(()=>{});
 const dbp=new Promise((resolve,reject)=>{const r=indexedDB.open("family-reading",1);r.onupgradeneeded=()=>r.result.createObjectStore("state");r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
 async function store(key,value){const db=await dbp;return new Promise((resolve,reject)=>{const tx=db.transaction("state",value===undefined?"readonly":"readwrite");const s=tx.objectStore("state");const r=value===undefined?s.get(key):s.put(value,key);tx.oncomplete=()=>resolve(r.result);tx.onerror=()=>reject(tx.error);});}
-let scope=root.dataset.scope||localStorage.getItem("reading-active"), snapshot=null, pending=[], busy=false, message="", year="", selected="";
+let scope=root.dataset.scope||localStorage.getItem("reading-active"), snapshot=null, pending=[], busy=false, message="", year="", selected="", readerId="";
 function el(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;}
 function button(text,fn){const b=el("button",text);b.type="button";b.onclick=fn;return b;}
 function field(label,input){input.setAttribute("aria-label",label);const l=el("label",label);l.append(input);return l;}
-function level(m){return !m?0:m<=15?1:m<=30?2:m<=60?3:4;}
+function level(m){return !m?0:m<=15?1:m<=30?2:m<=60?3:m<=120?4:5;}
 setInterval(()=>{if(snapshot&&snapshot.today!==today()){selected="";render();}},30000);
 async function persist(){await store(scope,{snapshot,pending});}
 function civilToday(){return new Intl.DateTimeFormat("en-CA",{timeZone:snapshot?.timeZone||"America/Argentina/Buenos_Aires",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).reduce((a,p)=>(a[p.type]=p.value,a),{});}
@@ -47,21 +47,37 @@ function saveDay(m){if(!date.value||date.value>snapshot.today|| (m&&!bookSelect.
 fill();record.onsubmit=e=>{e.preventDefault();saveDay(Number(minutes.value));};card.append(record);root.append(card);
 year=year||snapshot.today.slice(0,4);
 const ys=el("select");const years=new Set([snapshot.today.slice(0,4),String(Number(snapshot.today.slice(0,4))-1),...snapshot.readers.flatMap(r=>r.days.map(d=>d.date.slice(0,4)))]);for(const y of [...years].sort().reverse()){const o=el("option",y);o.value=y;ys.append(o);}ys.value=year;ys.onchange=()=>{year=ys.value;render();};root.append(field("Año",ys));
-for(const r of [me,...snapshot.readers.filter(r=>r!==me)]){
-const section=el("section",null,"reading-card");section.append(el("h2",r===me?"Mi actividad":r.name),el("p",r.book||"Sin libro actual"));
+const readers=[me,...snapshot.readers.filter(r=>r!==me)];
+if(!readers.some(r=>r.memberId===readerId))readerId=me.memberId;
+const section=el("section",null,"reading-card");section.append(el("h2","Actividad de lectura"));
+const tabs=el("div",null,"reading-members");tabs.setAttribute("role","group");tabs.setAttribute("aria-label","Integrante");
+const content=el("div");let position=null;
+function draw(){
+const r=readers.find(x=>x.memberId===readerId)||me;
+tabs.replaceChildren();
+for(const person of readers){const tab=button(person===me?"Yo":person.name,()=>{position=content.querySelector(".reading-scroll")?.scrollLeft??null;readerId=person.memberId;chosen="";draw();});tab.setAttribute("aria-pressed",String(person.memberId===readerId));tabs.append(tab);}
+content.replaceChildren();
 const days=r.days.filter(d=>d.date.startsWith(year)), total=days.reduce((a,d)=>a+d.minutes,0);
-section.append(el("p",library(r).filter(b=>!b.finished).map(b=>b.title).join(" · ")));
-section.append(el("p",r.days.some(d=>d.date===snapshot.today)?(r.days.find(d=>d.date===snapshot.today).minutes ? "Hoy · "+r.days.find(d=>d.date===snapshot.today).minutes+" min" : "Hoy · No leyó"):"Hoy · Sin registrar"));
-section.append(el("p",days.filter(d=>d.minutes>0).length+" días · "+Math.floor(total/60)+" h "+(total%60)+" min"));
-const scroll=el("div",null,"reading-scroll"), grid=el("div",null,"reading-grid");
+content.append(el("h3",r===me?"Mi actividad":r.name),el("p",r.book||"Sin libro actual"),el("p",new Set(days.filter(d=>d.minutes>0).map(d=>d.date)).size+" días leídos · "+Math.floor(total/60)+" h "+total%60+" min"));
+const wrap=el("div",null,"reading-chart"), weekdays=el("div",null,"reading-weekdays");
+for(const day of ["L","M","X","J","V","S","D"])weekdays.append(el("span",day));
+const scroll=el("div",null,"reading-scroll"), inner=el("div",null,"reading-chart-inner"), months=el("div",null,"reading-months"), grid=el("div",null,"reading-grid");
 const detail=el("p","Elegí un día para ver su detalle.","reading-muted");detail.setAttribute("role","status");
 const start=new Date(year+"-01-01T12:00:00Z");start.setUTCDate(start.getUTCDate()-((start.getUTCDay()+6)%7));
-for(let i=0;i<371;i++){const d=new Date(start);d.setUTCDate(d.getUTCDate()+i);const key=d.toISOString().slice(0,10);const entry=days.find(x=>x.date===key);
-const cell=el("span",null,"reading-cell");cell.dataset.level=level(entry?.minutes);cell.title=key+" · "+(key>snapshot.today?"Futuro":entry?(entry.minutes?entry.book+" · "+entry.minutes+" min":"No leí"):"Sin registro");cell.setAttribute("aria-label",cell.title);
-if(key.startsWith(year)&&key<=snapshot.today&&r===me){cell.className="reading-cell";const b=button("",()=>{selected=key;render();root.querySelector('input[type="date"]').focus();});b.className="reading-cell";b.dataset.level=level(entry?.minutes);b.title=cell.title;b.setAttribute("aria-label",cell.title);grid.append(b);}else if(key.startsWith(year)&&key<=snapshot.today){const b=button("",()=>{detail.textContent=cell.title;});b.className="reading-cell";b.dataset.level=level(entry?.minutes);b.title=cell.title;b.setAttribute("aria-label",cell.title);grid.append(b);}else {cell.classList.add("reading-future");grid.append(cell);}}
-scroll.append(grid);section.append(scroll,detail);root.append(section);
-if(year===snapshot.today.slice(0,4))requestAnimationFrame(()=>{scroll.scrollLeft=scroll.scrollWidth;});
+const end=new Date(year+"-12-31T12:00:00Z"), count=Math.ceil((end-start)/86400000)+1;
+const monthNames=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+for(let m=0;m<12;m++){const first=new Date(Date.UTC(Number(year),m,1,12));const label=el("span",monthNames[m]);label.style.gridColumn=String(Math.floor((first-start)/604800000)+1);months.append(label);}
+for(let i=0;i<count;i++){const d=new Date(start);d.setUTCDate(d.getUTCDate()+i);const key=d.toISOString().slice(0,10), entry=days.find(x=>x.date===key);
+if(!key.startsWith(year)){grid.append(el("span","","reading-blank"));continue;}
+const label=key+" · "+(key>snapshot.today?"Futuro":entry?(entry.minutes?entry.book+" · "+entry.minutes+" min":"No leí"):"Sin registro");
+const cell=button("",()=>{detail.textContent=label;if(r===me&&key<=snapshot.today){detail.append(button("Editar día",()=>{selected=key;render();root.querySelector('input[type="date"]').focus();}));}});
+cell.className="reading-cell";cell.dataset.level=level(entry?.minutes);if(key>snapshot.today)cell.classList.add("reading-future");if(entry&&entry.minutes===0)cell.classList.add("reading-rest");if(key===snapshot.today)cell.classList.add("reading-today");cell.title=label;cell.setAttribute("aria-label",label);grid.append(cell);
 }
+inner.append(months,grid);scroll.append(inner);wrap.append(weekdays,scroll);content.append(wrap,detail);
+content.append(el("p","Sin registro · No leí · 15 min · 30 min · 60 min · 120 min · Más de 120 min","reading-muted"));
+requestAnimationFrame(()=>{if(position!==null)scroll.scrollLeft=position;else if(year===snapshot.today.slice(0,4)){const todayCell=grid.querySelector(".reading-today");if(todayCell)scroll.scrollLeft=todayCell.offsetLeft-grid.offsetLeft-scroll.clientWidth/2;}});
+}
+section.append(tabs,content);root.append(section);draw();
 }
 function apply(op){const me=snapshot.readers.find(r=>r.memberId===snapshot.memberId);if(op.kind==="book"||op.kind==="library"){if(op.books)me.books=op.books;me.book=op.book;me.version=op.version+1;}else{me.days=me.days.filter(d=>d.date!==op.date);me.days.push({date:op.date,minutes:op.minutes,book:op.book,version:op.version+1});}}
 let saving=Promise.resolve();
