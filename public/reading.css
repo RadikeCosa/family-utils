@@ -20,3 +20,33 @@
 #reading-root .reading-cell.reading-today{outline:1px solid #315d40;outline-offset:1px}
 
 #reading-root .reading-cell[data-level="5"]{background:#123d29}
+
+#reading-root .reading-chart-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#reading-root .reading-chart-head label{font-size:.8rem}
+#reading-root .reading-book{font-weight:600;overflow-wrap:anywhere}
+#reading-root .reading-chart{gap:8px}
+#reading-root .reading-chart-inner{display:grid;grid-template-rows:20px auto;gap:3px}
+#reading-root .reading-months{display:grid;grid-auto-columns:13px;gap:3px;height:20px;align-items:start}
+#reading-root .reading-grid{grid-template-rows:repeat(7,13px);grid-auto-columns:13px;gap:3px}
+#reading-root .reading-weekdays{grid-template-rows:repeat(7,13px);gap:3px;padding-top:31px;font-size:10px}
+#reading-root .reading-cell{width:13px!important;min-width:0!important;height:13px!important;min-height:0!important;padding:0!important;border:0;border-radius:50%;background:#e1e9df}
+#reading-root .reading-cell[data-level="1"],#reading-root .reading-legend i[data-level="1"]{background:#d4e6cc}
+#reading-root .reading-cell[data-level="2"],#reading-root .reading-legend i[data-level="2"]{background:#a9c99e}
+#reading-root .reading-cell[data-level="3"],#reading-root .reading-legend i[data-level="3"]{background:#789b70}
+#reading-root .reading-cell[data-level="4"],#reading-root .reading-legend i[data-level="4"]{background:#415b49}
+#reading-root .reading-legend i[data-level="5"]{background:#123d29}
+#reading-root .reading-cell.reading-future{background:transparent;border:1px dashed #aab9ac}
+#reading-root .reading-cell.reading-rest,#reading-root .reading-legend i[data-level="rest"]{background:repeating-linear-gradient(135deg,#859485 0 2px,#d6dfd3 2px 4px)}
+#reading-root .reading-cell.reading-today{outline:1px solid #987337;outline-offset:1px}
+#reading-root .reading-cell[aria-pressed="true"],#reading-root .reading-cell:focus-visible{outline:2px solid #987337;outline-offset:1px}
+#reading-root .reading-legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:.75rem;margin:10px 0}
+#reading-root .reading-legend span{display:inline-flex;align-items:center;gap:4px}
+#reading-root .reading-legend i{width:12px;height:12px;border-radius:50%;background:#e1e9df}
+#reading-root .reading-detail{border-top:1px solid #cddbd0;padding-top:10px}
+#reading-root .reading-detail p{margin:4px 0}
+#reading-root .reading-quick{display:flex;gap:6px;flex-wrap:wrap}
+#reading-root .reading-quick button[aria-pressed="true"]{background:#215b3b;color:white}
+#reading-root form{align-items:end}
+#reading-root label{min-width:0}
+#reading-root select,#reading-root input{max-width:100%}
+@media(max-width:600px){#reading-root form{flex-direction:column;align-items:stretch}#reading-root .reading-chart-head select{max-width:95px}}

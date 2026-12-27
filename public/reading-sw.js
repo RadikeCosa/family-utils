@@ -1,4 +1,4 @@
-const CACHE="family-reading-v3";
+const CACHE="family-reading-v4";
 const ASSETS=["/reading-offline.html","/reading.js","/reading.css"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));});
 self.addEventListener("activate",e=>{e.waitUntil(self.clients.claim());});
