@@ -35,3 +35,26 @@ test("all migrated CSS references have a root definition", () => {
   }
   visit("src");
 });
+
+test("River keeps explicit component foreground and background pairs readable", () => {
+  const river = css.split(':root[data-theme="river"]')[1];
+  const colors = new Map([...river.matchAll(/(--fu-[\w-]+):\s*#([\da-f]{6});/g)].map(m => [m[1], m[2]]));
+  const failures: string[] = [];
+  function visit(dir: string) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) visit(path);
+      else if (path.endsWith(".module.css")) {
+        for (const rule of readFileSync(path, "utf8").matchAll(/([^{}]+)\{([^{}]+)\}/g)) {
+          const foreground = rule[2].match(/(?:^|;)\s*color:\s*var\((--fu-[\w-]+)\)/)?.[1];
+          const background = rule[2].match(/(?:^|;)\s*background(?:-color)?:\s*var\((--fu-[\w-]+)\)/)?.[1];
+          const fg = foreground && colors.get(foreground);
+          const bg = background && colors.get(background);
+          if (fg && bg && contrast(fg, bg) < 4.5) failures.push(path + " " + rule[1].trim().slice(0, 60));
+        }
+      }
+    }
+  }
+  visit("src");
+  assert.deepEqual(failures, []);
+});
