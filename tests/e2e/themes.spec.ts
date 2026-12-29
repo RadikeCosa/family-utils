@@ -11,6 +11,8 @@ test("appearance follows the system and persists explicit choices", async ({ pag
   const tab = await context.newPage();
   await tab.goto("/");
   await expect(tab.locator("html")).toHaveAttribute("data-theme", "barbie");
+  await choose("River Plate");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "river");
   await choose("80s");
   await expect(tab.locator("html")).toHaveAttribute("data-theme", "synthwave");
   await page.reload();

@@ -20,3 +20,13 @@ deportivo conservan su significado propio.
 
 Las nuevas versiones de recursos offline requieren actualizar la caché del
 service worker sin modificar las bases IndexedDB de Lectura.
+
+## River Plate y selector
+
+River Plate usa superficies blancas, texto negro y acciones rojas. La banda
+diagonal aparece en la portada y en la muestra del selector. Los colores
+funcionales de error, éxito y advertencia conservan su significado.
+
+El selector está disponible en el encabezado compartido y en los encabezados
+públicos. En móvil presenta las opciones en una hoja inferior. La preferencia
+sigue guardándose por navegador y Lectura offline comparte el registro.
