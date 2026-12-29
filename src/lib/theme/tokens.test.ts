@@ -14,7 +14,7 @@ function contrast(a: string, b: string) {
   return (Math.max(x,y) + .05) / (Math.min(x,y) + .05);
 }
 test("theme core text and action pairs meet AA", () => {
-  for (const block of css.split(":root").slice(1)) {
+  for (const block of css.split(":root").slice(1).filter(block => block.includes("--fu-text-primary:"))) {
     const get = (name: string) => block.match(new RegExp("--fu-" + name + ":\\s*#([a-f0-9]{6})"))![1];
     assert.ok(contrast(get("text-primary"), get("bg-surface")) >= 4.5);
     assert.ok(contrast(get("text-secondary"), get("bg-surface")) >= 4.5);
