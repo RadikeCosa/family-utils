@@ -1,4 +1,4 @@
-.page { --kitchen-muted: #59675d; --kitchen-border: #7f8d82; --kitchen-tint: #e7f1e5; --kitchen-white: #fff; }
+.page { --kitchen-muted: var(--fu-text-59675d); --kitchen-border: var(--fu-border-control); --kitchen-tint: var(--fu-surface-e7f1e5); --kitchen-white: var(--fu-bg-elevated); }
 .content { max-width: 680px; margin: 48px auto; padding-bottom: env(safe-area-inset-bottom); }
 .intro { margin-bottom: 28px; }
 .intro h1 { margin: 0; font: 500 clamp(32px, 6vw, 44px)/1.15 Georgia, serif; letter-spacing: -1px; }
@@ -14,13 +14,13 @@
 .fields label { display: grid; gap: 8px; font-size: 14px; font-weight: 600; }
 .fields input, .fields select { width: 100%; min-width: 0; min-height: 48px; border: 1px solid var(--kitchen-border); border-radius: 8px; padding: 12px; font: inherit; font-size: 16px; color: var(--ink); background: var(--kitchen-white); }
 .fields input { font-size: 24px; }
-.fields input[aria-invalid="true"] { border-color: #a13b30; }
+.fields input[aria-invalid="true"] { border-color: var(--fu-border-a13b30); }
 .fractions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .fractions button { min-width: 48px; font-size: 20px; }
 .fractions span { font-size: 13px; color: var(--kitchen-muted); }
 .hint, .rounding, .footer, .details { font-size: 14px; color: var(--kitchen-muted); line-height: 1.6; }
 .hint { margin: 0; }
-.error { color: #a13b30; margin: 0; font-size: 14px; }
+.error { color: var(--fu-text-a13b30); margin: 0; font-size: 14px; }
 .unitRow { display: grid; grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); gap: 12px; align-items: end; margin: 8px 0; }
 .converter .swap { padding: 0; font-size: 26px; }
 .result { background: var(--kitchen-tint); border-radius: 12px; padding: 24px; margin-top: 24px; overflow-wrap: anywhere; }

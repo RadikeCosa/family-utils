@@ -50,3 +50,9 @@
 #reading-root label{min-width:0}
 #reading-root select,#reading-root input{max-width:100%}
 @media(max-width:600px){#reading-root form{flex-direction:column;align-items:stretch}#reading-root .reading-chart-head select{max-width:95px}}
+
+html, body { background: var(--fu-bg-page); color: var(--fu-text-primary); }
+#reading-root { color: var(--fu-text-primary); }
+#reading-root .reading-card { background: var(--fu-bg-surface); border-color: var(--fu-border-default); }
+#reading-root :is(button,input,select) { color: var(--fu-text-primary); background: var(--fu-bg-surface); border-color: var(--fu-border-default); }
+#reading-root button { background: var(--fu-bg-surface); }
