@@ -1,7 +1,7 @@
 .family {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid #dbddd8;
+  border-top: 1px solid var(--fu-border-dbddd8);
   font-size: 14px;
   font-weight: 400;
   line-height: 1.5;
@@ -15,7 +15,7 @@
   margin-bottom: 8px;
 }
 .heading > strong { font-size: 14px; }
-.heading > span, .family > p { color: #525e56; }
+.heading > span, .family > p { color: var(--fu-text-525e56); }
 .family > p { margin: 0; }
 .family .list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .family .row {
@@ -25,12 +25,12 @@
   justify-content: space-between;
   gap: 6px 12px;
   padding: 10px 12px;
-  border: 1px solid #dbddd8;
+  border: 1px solid var(--fu-border-dbddd8);
   border-radius: 8px;
-  background: #f6f5f0;
+  background: var(--fu-surface-f6f5f0);
   overflow-wrap: anywhere;
 }
 .pick { display: grid; gap: 2px; min-width: 0; flex: 1 1 140px; }
-.pick > span { color: #525e56; }
-.result { color: #525e56; font-size: 13px; }
-.correct { color: #24603c; font-weight: 700; }
+.pick > span { color: var(--fu-text-525e56); }
+.result { color: var(--fu-text-525e56); font-size: 13px; }
+.correct { color: var(--fu-text-24603c); font-weight: 700; }

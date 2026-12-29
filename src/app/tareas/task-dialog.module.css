@@ -17,5 +17,5 @@
 }
 
 .dialog [data-task-cancel] {
-  color: #56645a;
+  color: var(--fu-text-56645a);
 }
