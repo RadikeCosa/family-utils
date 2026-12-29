@@ -58,3 +58,18 @@ test("River keeps explicit component foreground and background pairs readable", 
   visit("src");
   assert.deepEqual(failures, []);
 });
+
+test("primary component buttons retain contrast and theme identity", () => {
+  for (const theme of ["light", "dark", "barbie", "synthwave", "river"]) {
+    const root = css.split(":root").slice(1).find(block => block.includes("--fu-text-primary:") && (theme === "light" ? block.startsWith(" {") : block.startsWith(`[data-theme="${theme}"]`)));
+    assert.ok(root, theme);
+    const color = (token: string) => root.match(new RegExp("--fu-" + token + ":\\s*#([a-f0-9]{6})"))?.[1];
+    const background = color("surface-415b49"), foreground = color("text-ffffff");
+    assert.ok(background && foreground, theme);
+    assert.ok(contrast(background, foreground) >= 4.5, theme);
+    if (theme === "barbie") {
+      const [red, green, blue] = background.match(/../g)!.map(channel => parseInt(channel, 16));
+      assert.ok(red > green * 1.5 && blue > green, "Barbie primary must be pink");
+    }
+  }
+});
