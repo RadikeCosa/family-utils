@@ -75,3 +75,7 @@
 .accessForm input,.profileEdit input,.profileEdit select,.profileForm input,.profileForm select,.signIn,.googleButton,.smallButton,.smallButtonSecondary { border-color: var(--fu-border-control); }
 .accessForm input::placeholder,.profileEdit input::placeholder,.profileForm input::placeholder { color: var(--fu-text-5f6c63); opacity: 1; }
 .page :is(a,button,input,select,textarea,summary):focus-visible { outline: 3px solid var(--fu-border-5b795f); outline-offset: 2px; }
+@media (max-width: 400px) {
+  .header { min-height: 66px; height: auto; gap: 4px; flex-wrap: wrap; }
+  .headerActions { gap: 4px; }
+}
