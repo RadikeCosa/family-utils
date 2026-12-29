@@ -1,0 +1,20 @@
+.selector { position: relative; width: fit-content; max-width: 100%; color: var(--fu-text-primary); font-size: 14px; }
+.trigger { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 5px 10px; border: 1px solid var(--fu-border-control); border-radius: 12px; background: var(--fu-bg-surface); cursor: pointer; list-style: none; }
+.trigger::-webkit-details-marker { display: none; }
+.icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: var(--fu-action-primary); }
+.title { display: grid; gap: 1px; font-weight: 650; line-height: 1.2; }
+.title small { font-size: 12px; font-weight: 400; color: var(--fu-text-secondary); }
+.chevron { margin-left: 8px; }
+.selector[open] .chevron { transform: rotate(180deg); }
+.options { display: grid; gap: 3px; min-width: 0; width: 206px; max-width: 100%; margin: 6px 0 0; padding: 6px; border: 1px solid var(--fu-border-control); border-radius: 14px; background: var(--fu-bg-surface); box-shadow: var(--fu-shadow-card); }
+.option { position: relative; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 5px 9px; border-radius: 9px; cursor: pointer; }
+.option:hover, .option[data-selected="true"] { background: var(--fu-bg-selected); }
+.option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.option:focus-within, .trigger:focus-visible { outline: 3px solid var(--fu-action-primary); outline-offset: 2px; }
+.swatch { display: block; flex: 0 0 23px; width: 23px; height: 23px; border: 1px solid var(--fu-border-control); border-radius: 50%; background: linear-gradient(135deg, #f6f5f0 50%, #415b49 50%); }
+.swatch[data-preview="system"] { background: linear-gradient(135deg, #f6f5f0 50%, #141a17 50%); }
+.swatch[data-preview="dark"] { background: linear-gradient(135deg, #141a17 50%, #9dceaa 50%); }
+.swatch[data-preview="barbie"] { background: linear-gradient(135deg, #fff0f7 50%, #c50068 50%); }
+.swatch[data-preview="synthwave"] { background: linear-gradient(135deg, #100b24 50%, #39f5e6 50%); }
+.check { margin-left: auto; color: var(--fu-text-primary); font-weight: 700; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

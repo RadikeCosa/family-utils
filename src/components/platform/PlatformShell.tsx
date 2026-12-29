@@ -1,4 +1,5 @@
 "use client";
+import ThemeSelector from "@/components/theme/ThemeSelector";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -290,6 +291,7 @@ export default function PlatformShell({
             </div>
           ))}
         </nav>
+        <ThemeSelector />
         <div className={styles.sidebarFoot}>
           <AppIcon id="family" />
           <span>{member.familyName}</span>

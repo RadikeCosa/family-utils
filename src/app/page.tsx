@@ -1,3 +1,4 @@
+import ThemeSelector from "@/components/theme/ThemeSelector";
 import { unifiedUIEnabled } from "@/lib/navigation/config";
 import AppIcon from "@/components/platform/AppIcon";
 import Experience from "@/components/platform/Experience";
@@ -19,7 +20,8 @@ function Home() {
         <Link className={styles.brand} href="/" aria-label="Family Utils, inicio"><span className={styles.mark}>f</span>family<span>utils</span></Link>
         <div className={styles.headerActions}><Link className={styles.installLink} href="/acceso#instalar">Instalar</Link><Link className={styles.signIn} href="/acceso">Entrar a mi familia</Link></div>
       </header>
-      <section className={styles.hero}>
+      <ThemeSelector />
+      <section className={styles.hero} data-theme-hero>
         <p className={styles.eyebrow}>UN ESPACIO PARA ESTAR EN EQUIPO</p>
         <h1>Lo cotidiano,<br /><em>más simple.</em></h1>
         <p className={styles.intro}>Aplicaciones útiles para organizar la vida familiar, en un solo lugar.</p>

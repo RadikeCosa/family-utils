@@ -1,5 +1,5 @@
-const CACHE="family-reading-v4";
-const ASSETS=["/reading-offline.html","/reading.js","/reading.css"];
+const CACHE="family-reading-v5";
+const ASSETS=["/reading-offline.html","/reading.js","/reading.css","/design/tokens.css","/design/theme.js","/design/offline-selector.js"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));});
 self.addEventListener("activate",e=>{e.waitUntil(self.clients.claim());});
 self.addEventListener("fetch",e=>{
