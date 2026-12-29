@@ -3,7 +3,8 @@
     { id: "light", label: "Claro", chrome: "#f6f5f0" },
     { id: "dark", label: "Oscuro", chrome: "#141a17" },
     { id: "barbie", label: "Barbie", chrome: "#fff0f7" },
-    { id: "synthwave", label: "80s", chrome: "#100b24" }
+    { id: "synthwave", label: "80s", chrome: "#100b24" },
+    { id: "river", label: "River Plate", chrome: "#f5f5f5" }
   ];
   var key = "family-utils.appearance.v1";
   var media = window.matchMedia("(prefers-color-scheme: dark)");
