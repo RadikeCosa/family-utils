@@ -18,9 +18,8 @@ function Home() {
     <main className={styles.page}>
       <header data-legacy-chrome className={styles.header}>
         <Link className={styles.brand} href="/" aria-label="Family Utils, inicio"><span className={styles.mark}>f</span>family<span>utils</span></Link>
-        <div className={styles.headerActions}><Link className={styles.installLink} href="/acceso#instalar">Instalar</Link><Link className={styles.signIn} href="/acceso">Entrar a mi familia</Link></div>
+        <div className={styles.headerActions}><ThemeSelector /><Link className={styles.installLink} href="/acceso#instalar">Instalar</Link><Link className={styles.signIn} href="/acceso">Entrar a mi familia</Link></div>
       </header>
-      <ThemeSelector />
       <section className={styles.hero} data-theme-hero>
         <p className={styles.eyebrow}>UN ESPACIO PARA ESTAR EN EQUIPO</p>
         <h1>Lo cotidiano,<br /><em>más simple.</em></h1>

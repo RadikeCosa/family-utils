@@ -129,10 +129,9 @@ export default function AccessPage() {
   const hasGoogleSession = !!session?.user && !sessionIsAnonymous && !!session.user.emailVerified;
   return (
     <main className={styles.page}>
-      <header data-legacy-chrome className={styles.header}><Link className={styles.brand} href="/"><span className={styles.mark}>f</span>family<span>utils</span></Link><Link className={styles.signIn} href="/">Volver al inicio</Link></header>
+      <header data-legacy-chrome className={styles.header}><Link className={styles.brand} href="/"><span className={styles.mark}>f</span>family<span>utils</span></Link><ThemeSelector /><Link className={styles.signIn} href="/">Volver al inicio</Link></header>
       <section className={styles.accessWrap}>
         <p className={styles.eyebrow}>TU ESPACIO FAMILIAR</p>
-        <ThemeSelector />
         <h1 className={styles.accessTitle}>Entrá a tu familia.</h1>
         <p className={styles.intro}>Si vas a usar Family Utils desde el teléfono, instalala primero y abrila desde el icono. Iniciá sesión desde esta pantalla, dentro de la app.</p>
         <div className={styles.accessCard}>

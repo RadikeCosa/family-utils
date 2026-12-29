@@ -291,7 +291,6 @@ export default function PlatformShell({
             </div>
           ))}
         </nav>
-        <ThemeSelector />
         <div className={styles.sidebarFoot}>
           <AppIcon id="family" />
           <span>{member.familyName}</span>
@@ -392,7 +391,8 @@ export default function PlatformShell({
               )}
             </nav>
             <span className={styles.mobileTitle}>{app.name}</span>
-            <details className={styles.profile}>
+            <ThemeSelector />
+            <details className={styles.profile} data-profile-menu onToggle={event => { if (event.currentTarget.open) document.querySelectorAll<HTMLDetailsElement>("details[data-theme-selector]").forEach(menu => { menu.open = false; }); }}>
               <summary aria-label={`Perfil de ${member.name}`}>
                 <span className={styles.avatar}>{member.name.slice(0, 1)}</span>
                 <span className={styles.profileName}>{member.name}</span>

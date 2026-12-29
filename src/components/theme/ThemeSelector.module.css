@@ -18,3 +18,24 @@
 .swatch[data-preview="synthwave"] { background: linear-gradient(135deg, #100b24 50%, #39f5e6 50%); }
 .check { margin-left: auto; color: var(--fu-text-primary); font-weight: 700; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.selector { flex: none; }
+.trigger { border-color: transparent; background: transparent; padding: 4px 8px; }
+.trigger:hover, .selector[open] .trigger { background: var(--fu-bg-selected); }
+.options { position: absolute; right: 0; top: 100%; z-index: 60; width: min(320px, calc(100vw - 32px)); max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; }
+.panelHeading { grid-column: 1 / -1; font-size: 16px; font-weight: 700; padding: 4px; }
+.option { flex-wrap: wrap; gap: 6px; border: 1px solid var(--fu-border-control); padding: 8px; }
+.option[data-selected="true"] { border-color: var(--fu-action-primary); }
+.swatch { flex: 0 0 100%; width: 100%; height: 32px; border-radius: 5px; }
+.swatch[data-preview="river"] { background: linear-gradient(135deg, #fff 40%, #d50029 40%, #d50029 58%, #fff 58%); }
+@media (max-width: 639px) {
+  .title, .chevron { display: none; }
+  .trigger { width: 44px; height: 44px; justify-content: center; padding: 0; }
+  .options { position: fixed; top: auto; bottom: 0; left: 0; right: 0; width: 100%; margin: 0; padding: 16px 16px max(16px, env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; max-height: 80dvh; overflow-y: auto; box-shadow: 0 -12px 40px #0003; }
+}
+.panelHeading { display: flex; align-items: center; justify-content: space-between; }
+.panelHeading button { width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: inherit; font-size: 24px; cursor: pointer; }
+.swatch { position: relative; overflow: hidden; }
+.swatch::after { content: ""; position: absolute; left: 8%; top: 20%; width: 32%; height: 58%; border-radius: 3px; background: #ffffff99; border: 1px solid #0003; }
+@media (max-width: 639px) {
+  .selector[open]::before { content: ""; position: fixed; inset: 0; background: #0006; z-index: 59; }
+}

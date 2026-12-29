@@ -14,7 +14,7 @@ declare global {
 
 function AppearanceIcon() {
   return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-    <circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" />
+    <path d="M12 3a9 9 0 1 0 0 18h1a2.5 2.5 0 0 0 1.7-4.3 1.5 1.5 0 0 1 1-2.7H18a3 3 0 0 0 3-3c0-4.5-4-8-9-8Z" /><circle cx="8" cy="10" r="1" /><circle cx="12" cy="7" r="1" /><circle cx="16" cy="10" r="1" />
   </svg>;
 }
 
@@ -42,19 +42,28 @@ export default function ThemeSelector() {
   const options = [{ id: "system", label: "Sistema" }, ...themes];
   const current = options.find(theme => theme.id === value)?.label ?? "Sistema";
   return (
-    <details className={styles.selector} ref={panel} onKeyDown={event => {
+    <details className={styles.selector} ref={panel} onClick={event => { if (event.target === event.currentTarget && panel.current) panel.current.open = false; }} data-theme-selector onToggle={() => { if (panel.current?.open) document.querySelectorAll<HTMLDetailsElement>("details[data-profile-menu]").forEach(menu => { menu.open = false; }); }} onKeyDown={event => {
       if (event.key === "Escape" && panel.current?.open) {
         event.preventDefault();
         panel.current.open = false;
         panel.current.querySelector("summary")?.focus();
       }
     }}>
-      <summary className={styles.trigger}>
+      <summary className={styles.trigger} aria-label={`Apariencia, tema actual ${current}`}>
         <span className={styles.icon}><AppearanceIcon /></span>
         <span className={styles.title}>Apariencia <small>{current}</small></span>
         <svg className={styles.chevron} viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
       </summary>
       <fieldset className={styles.options}>
+        <div className={styles.panelHeading}>
+          Apariencia
+          <button type="button" aria-label="Cerrar apariencia" onClick={() => {
+            if (panel.current) {
+              panel.current.open = false;
+              panel.current.querySelector("summary")?.focus();
+            }
+          }}>×</button>
+        </div>
         <legend className={styles.srOnly}>Tema de apariencia</legend>
         {options.map(({ id, label }) => (
           <label key={id} className={styles.option} data-selected={value === id}>
