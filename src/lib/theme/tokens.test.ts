@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+const css = readFileSync("public/design/tokens.css", "utf8");
+function luminance(hex: string) {
+  const channels = hex.match(/[\da-f]{2}/gi)!.map(v => parseInt(v, 16) / 255)
+    .map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+}
+function contrast(a: string, b: string) {
+  const x = luminance(a), y = luminance(b);
+  return (Math.max(x,y) + .05) / (Math.min(x,y) + .05);
+}
+test("theme core text and action pairs meet AA", () => {
+  for (const block of css.split(":root").slice(1)) {
+    const get = (name: string) => block.match(new RegExp("--fu-" + name + ":\\s*#([a-f0-9]{6})"))![1];
+    assert.ok(contrast(get("text-primary"), get("bg-surface")) >= 4.5);
+    assert.ok(contrast(get("text-secondary"), get("bg-surface")) >= 4.5);
+    assert.ok(contrast(get("action-primary"), get("action-on-primary")) >= 4.5);
+  }
+});
+test("all migrated CSS references have a root definition", () => {
+  const defined = new Set([...css.matchAll(/(--fu-[\w-]+):/g)].map(m => m[1]));
+  function visit(dir: string) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) visit(path);
+      else if (path.endsWith(".css")) {
+        for (const match of readFileSync(path, "utf8").matchAll(/var\((--fu-(?:text|surface|border|effect)-[\da-f]+)\)/g))
+          assert.ok(defined.has(match[1]), path + ": " + match[1]);
+      }
+    }
+  }
+  visit("src");
+});

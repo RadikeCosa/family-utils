@@ -27,6 +27,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {/* Shared with the offline Reading shell. */}
         {/* eslint-disable-next-line @next/next/no-css-tags */}
         <link rel="stylesheet" href="/design/tokens.css" />
+        {/* Initialize before paint. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        <script src="/design/theme.js" />
       </head>
       <body>{children}</body>
     </html>

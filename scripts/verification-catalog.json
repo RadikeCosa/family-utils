@@ -7,7 +7,7 @@
     "drizzle-deferred/", "package.json", "package-lock.json", "tsconfig.",
     "next.config.", "eslint.config.", "playwright.", ".nvmrc", ".npmrc",
     ".env.example", "docker-compose.yml", "middleware.", "src/app/layout.",
-    "src/app/globals.css"
+    "src/app/globals.css", "src/styles/", "src/lib/theme/", "public/design/"
   ],
   "sharedUiPrefixes": ["src/app/", "src/components/"],
   "domains": {
@@ -102,9 +102,10 @@
       "browser": []
     }
   },
-  "sharedNodeTests": ["src/lib/sharing/text.test.ts", "src/lib/navigation/navigation.test.ts", "tests/agent-tooling.test.mjs", "tests/verification-impact.test.mjs", "tests/preflight-publicacion.test.mjs", "tests/run-verification-suites.test.mjs", "tests/training-fast-policy.test.mjs", "tests/check-main-ci-evidence.test.mjs"],
+  "sharedNodeTests": ["src/lib/theme/tokens.test.ts", "src/lib/sharing/text.test.ts", "src/lib/navigation/navigation.test.ts", "tests/agent-tooling.test.mjs", "tests/verification-impact.test.mjs", "tests/preflight-publicacion.test.mjs", "tests/run-verification-suites.test.mjs", "tests/training-fast-policy.test.mjs", "tests/check-main-ci-evidence.test.mjs"],
   "sharedRouteTests": [],
   "sharedBrowser": [
+    {"kind":"default","files":["tests/e2e/themes.spec.ts"]},
     {"kind":"a11y","files":["tests/accessibility.spec.ts"]},
     {"kind":"unified","files":["tests/e2e/unified.spec.ts"]}
   ]
