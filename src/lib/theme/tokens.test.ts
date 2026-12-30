@@ -35,3 +35,41 @@ test("all migrated CSS references have a root definition", () => {
   }
   visit("src");
 });
+
+test("River keeps explicit component foreground and background pairs readable", () => {
+  const river = css.split(':root[data-theme="river"]')[1];
+  const colors = new Map([...river.matchAll(/(--fu-[\w-]+):\s*#([\da-f]{6});/g)].map(m => [m[1], m[2]]));
+  const failures: string[] = [];
+  function visit(dir: string) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) visit(path);
+      else if (path.endsWith(".module.css")) {
+        for (const rule of readFileSync(path, "utf8").matchAll(/([^{}]+)\{([^{}]+)\}/g)) {
+          const foreground = rule[2].match(/(?:^|;)\s*color:\s*var\((--fu-[\w-]+)\)/)?.[1];
+          const background = rule[2].match(/(?:^|;)\s*background(?:-color)?:\s*var\((--fu-[\w-]+)\)/)?.[1];
+          const fg = foreground && colors.get(foreground);
+          const bg = background && colors.get(background);
+          if (fg && bg && contrast(fg, bg) < 4.5) failures.push(path + " " + rule[1].trim().slice(0, 60));
+        }
+      }
+    }
+  }
+  visit("src");
+  assert.deepEqual(failures, []);
+});
+
+test("primary component buttons retain contrast and theme identity", () => {
+  for (const theme of ["light", "dark", "barbie", "synthwave", "river"]) {
+    const root = css.split(":root").slice(1).find(block => block.includes("--fu-text-primary:") && (theme === "light" ? block.startsWith(" {") : block.startsWith(`[data-theme="${theme}"]`)));
+    assert.ok(root, theme);
+    const color = (token: string) => root.match(new RegExp("--fu-" + token + ":\\s*#([a-f0-9]{6})"))?.[1];
+    const background = color("surface-415b49"), foreground = color("text-ffffff");
+    assert.ok(background && foreground, theme);
+    assert.ok(contrast(background, foreground) >= 4.5, theme);
+    if (theme === "barbie") {
+      const [red, green, blue] = background.match(/../g)!.map(channel => parseInt(channel, 16));
+      assert.ok(red > green * 1.5 && blue > green, "Barbie primary must be pink");
+    }
+  }
+});
