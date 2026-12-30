@@ -486,9 +486,12 @@ de los cambios de 3 s quedan sujetos a prueba manual en dispositivo real.
 
 ## Presentación del modo foco
 
-En la ejecución de rutinas, la pantalla de foco usa fondos oscuros por etapa
-e intensidad, texto principal blanco y un acento claro para reloj, etapa y
-progreso. Siguiente y los controles tienen superficies propias. El ejercicio
+En la ejecución de rutinas, la pantalla de foco usa una superficie oscura
+adaptada al tema activo. Cada tema define fondo, panel y acentos de etapa en
+los tokens centrales. El reloj y el ejercicio predominan, mientras que el
+paso actual y el tiempo restante de sesión aparecen junto a los controles.
+El tiempo transcurrido y la duración total se consultan en el libreto.
+Siguiente y los controles tienen superficies propias. El ejercicio
 conserva el contraste aunque la plataforma aplique estilos globales a los
 encabezados. El libreto desplaza el paso actual dentro de su panel sin mover
 el foco del teclado. Las pruebas de contraste de esta pantalla verifican

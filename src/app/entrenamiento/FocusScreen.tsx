@@ -8,8 +8,8 @@ const fullscreenAvailable = () => document.fullscreenEnabled;
 const unavailable = () => false;
 
 export type FocusStage = "work" | "rest" | "preparation" | "paused";
-export default function FocusScreen({ stage, context, progress, total, movement, side, time, instruction, next, following, nextInstruction, hideNext, controls, script, tone, stageLabel, details, effort, intervalProgress, urgent, currentStep }: {
-  stage: FocusStage; context: string; progress?: number; total?: string;
+export default function FocusScreen({ stage, context, progress, elapsed, remaining, totalDuration, movement, side, time, instruction, next, following, nextInstruction, hideNext, controls, script, tone, stageLabel, details, effort, intervalProgress, urgent, currentStep }: {
+  stage: FocusStage; context: string; progress?: number; elapsed?: string; remaining?: string; totalDuration?: string;
   movement: string; side?: string; time: string; instruction?: string;
   next?: string; following?: string; nextInstruction?: string; hideNext?: boolean; controls: ReactNode; script?: ReactNode;
   tone?: RoutineTone; stageLabel?: string; details?: string; effort?: string; intervalProgress?: number; urgent?: boolean; currentStep?: number;
@@ -65,9 +65,12 @@ export default function FocusScreen({ stage, context, progress, total, movement,
           {nextInstruction && <p>{nextInstruction}</p>}
           {following && <p>Luego · {following}</p>}
         </div>}
-        <footer className={styles.controls}>{total && <span>{total}</span>}{controls}</footer>
+        <footer className={styles.controls}>
+          {remaining && <div className={styles.sessionMeta}><span>Tiempo restante de sesión</span><strong>{remaining}</strong></div>}
+          <div className={styles.controlActions}>{controls}</div>
+        </footer>
       </div>
-      {script && showScript && <div ref={scriptPanel} className={styles.script}>{script}</div>}
+      {script && showScript && <div ref={scriptPanel} className={styles.script}>{(elapsed || totalDuration) && <p className={styles.scriptSummary}>Sesión · {elapsed} / {totalDuration}</p>}{script}</div>}
     </div>
   </section>;
 }
