@@ -57,35 +57,28 @@ test("HIIT preparation and no-preparation preserve the existing engine", () => {
   }
 });
 
-test("focus screen text, controls and progress retain contrast in every color scheme", async () => {
+test("immersive focus palette stays readable in every theme and stage", async () => {
   const { readFile } = await import("node:fs/promises");
+  const tokens = await readFile(new URL("../../../public/design/tokens.css", import.meta.url), "utf8");
   const css = await readFile(new URL("../../app/entrenamiento/focus-screen.module.css", import.meta.url), "utf8");
-  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
-  const base = rules.find(([, selector]) => selector.trim() === ".screen")?.[2];
-  assert.ok(base);
-  const token = (rule: string, name: string) => {
-    const value = rule.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, "i"))?.[1];
-    assert.ok(value, name);
-    return value;
-  };
+  const rules = [...tokens.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+  const values = (body: string) => Object.fromEntries([...body.matchAll(/(--focus-[\w-]+):\s*(#[0-9a-f]{6})/gi)].map(([, key, value]) => [key, value]));
+  const base = values(rules.find(([, selector, body]) => selector.includes(":root") && body.includes("--focus-bg"))?.[2] ?? "");
   const luminance = (hex: string) => {
-    const c = hex.slice(1).match(/../g)!.map(v => parseInt(v, 16) / 255)
-      .map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+    const c = hex.slice(1).match(/../g)!.map(v => parseInt(v, 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
     return c[0] * .2126 + c[1] * .7152 + c[2] * .0722;
   };
-  const contrast = (a: string, b: string) =>
-    (Math.max(luminance(a), luminance(b)) + .05) / (Math.min(luminance(a), luminance(b)) + .05);
-  const schemes = [base, ...rules.filter(([, selector, body]) =>
-    selector.includes(".screen[data-") && body.includes("--surface:")).map(([, , body]) => body)];
-  assert.ok(schemes.length >= 10);
-  for (const scheme of schemes) {
-    const surface = token(scheme, "surface"), accent = token(scheme, "accent");
-    assert.ok(contrast("#ffffff", surface) >= 7, surface);
-    assert.ok(contrast(accent, surface) >= 7, surface);
-    assert.ok(contrast(accent, token(base, "panel")) >= 3, surface);
-    assert.ok(contrast(accent, "#10232a") >= 4.5, surface);
+  const contrast = (a: string, b: string) => (Math.max(luminance(a), luminance(b)) + .05) / (Math.min(luminance(a), luminance(b)) + .05);
+  for (const theme of ["light", "dark", "barbie", "synthwave", "river"]) {
+    const palette = { ...base, ...values(rules.find(([, selector, body]) => selector.trim() === `:root[data-theme="${theme}"]` && body.includes("--focus-bg"))?.[2] ?? "") };
+    assert.ok(contrast(palette["--focus-text"], palette["--focus-bg"]) >= 7, `${theme} title`);
+    assert.ok(contrast(palette["--focus-muted"], palette["--focus-bg"]) >= 4.5, `${theme} secondary`);
+    for (const key of ["accent", "preparation", "rest", "transition", "high", "sprint"]) {
+      assert.ok(contrast(palette[`--focus-${key}`], palette["--focus-bg"]) >= 7, `${theme} ${key} clock`);
+      assert.ok(contrast(palette[`--focus-${key}`], palette["--focus-panel"]) >= 3, `${theme} ${key} progress`);
+      assert.ok(contrast(palette[`--focus-${key}`], palette["--focus-on-accent"]) >= 4.5, `${theme} ${key} button`);
+    }
   }
-  assert.ok(contrast(token(base, "secondary"), token(base, "panel")) >= 4.5);
-  assert.ok(contrast("#ffffff", "#152332") >= 4.5);
-  assert.match(css, /\.screen\.screen \.current h2\s*\{[^}]*color:#fff/);
+  assert.match(css, /background:.*var\(--surface\)/);
+  assert.match(css, /\.screen\.screen \.current h2\s*\{[^}]*color:var\(--focus-text\)/);
 });

@@ -3086,3 +3086,37 @@
 }
 
 :root[data-theme="river"] [data-theme-hero] { background-image: linear-gradient(145deg, transparent 76%, #d50029 76%, #d50029 81%, transparent 81%); }
+
+/* Immersive training surface. Each theme owns its focus palette. */
+:root {
+  --focus-bg: #102b29;
+  --focus-panel: #172f30;
+  --focus-text: #ffffff;
+  --focus-muted: #dae9e5;
+  --focus-accent: #b9f46b;
+  --focus-on-accent: #10232a;
+  --focus-preparation: #ffdc83;
+  --focus-rest: #9ff6d8;
+  --focus-transition: #dec5ff;
+  --focus-high: #ffe08a;
+  --focus-sprint: #ffb8bc;
+}
+:root[data-theme="dark"] {
+  --focus-bg: #171c20; --focus-panel: #252e32; --focus-accent: #b9f46b;
+  --focus-preparation: #ffdc83; --focus-rest: #9ff6d8; --focus-transition: #dec5ff;
+}
+:root[data-theme="barbie"] {
+  --focus-bg: #301428; --focus-panel: #48203b; --focus-accent: #ffb3df;
+  --focus-preparation: #ffd89e; --focus-rest: #a9e9f8; --focus-transition: #e5c8ff;
+  --focus-high: #ffcbba; --focus-sprint: #ffb3df;
+}
+:root[data-theme="synthwave"] {
+  --focus-bg: #171630; --focus-panel: #262444; --focus-accent: #9cecf7;
+  --focus-preparation: #ffe18f; --focus-rest: #9cecf7; --focus-transition: #e3baff;
+  --focus-high: #ffc09e; --focus-sprint: #ffb8d8;
+}
+:root[data-theme="river"] {
+  --focus-bg: #17191c; --focus-panel: #292d31; --focus-accent: #ffffff;
+  --focus-preparation: #ffe2a8; --focus-rest: #b9e6ff; --focus-transition: #e7d5ff;
+  --focus-high: #ffb7c4; --focus-sprint: #ffb7c4;
+}

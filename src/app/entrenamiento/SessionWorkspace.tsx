@@ -128,7 +128,7 @@ export default function SessionWorkspace({ scope, today, writable }: { scope: st
         intervalProgress={snapshot.phase ? snapshot.phaseElapsedMs / snapshot.phase.durationMs : 0}
         urgent={!snapshot.paused && snapshot.remainingMs <= 3000}
         time={focusClock(snapshot.remainingMs)}
-        total={`Sesión · ${focusClock(snapshot.elapsedMs)} / ${focusClock(snapshot.totalMs)} · Restan ${focusClock(snapshot.totalMs - snapshot.elapsedMs)}`}
+        elapsed={focusClock(snapshot.elapsedMs)} totalDuration={focusClock(snapshot.totalMs)} remaining={focusClock(snapshot.totalMs - snapshot.elapsedMs)}
         script={<ol>{phases.map((p,i) => <li key={i} aria-current={i === snapshot.phaseIndex ? "step" : undefined}>{p.presentation?.label || p.movement} · {focusClock(p.durationMs)}</li>)}</ol>}
         controls={<><button onClick={() => { if (!run.current) return; const s = run.current.paused ? resumeBlockRun(run.current, performance.now()) : pauseBlockRun(run.current, performance.now(), Date.now()); setSnapshot({ ...snapshot, ...s, phase: snapshot.phase }); }}>{snapshot.paused ? "Reanudar" : "Pausar"}</button><button onClick={stop}>Finalizar</button></>}
       />}

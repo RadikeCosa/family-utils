@@ -54,7 +54,8 @@ Recientes guarda hasta cuatro apps, sin duplicados, en `localStorage`. Cada regi
 Fondo cálido, superficies claras, texto oscuro y verde oscuro de acción. DM Sans para interfaz y Manrope para títulos y marca. Las superficies lavanda, durazno y menta son decorativas; el contenido informativo conserva texto e iconos oscuros. Errores y éxitos usan significados comunes.
 
 Los temporizadores conservan una superficie oscura local en configuración y resumen.
-Durante ejecución y pausa, el modo foco usa fondos de etapa compartidos (ver
+Durante ejecución y pausa, el modo foco usa una paleta oscura por tema y acentos
+de etapa compartidos (ver
 [contrato de foco](training-diary.md#presentacion-del-modo-foco)). Al
 iniciar, su marcador de modo foco oculta mediante `display: none` el sidebar,
 header, encabezado de página y navegación de sección, quitándolos también del
