@@ -2,8 +2,11 @@
 
 Día por día muestra semanas en columnas y días en filas, con selección de año
 civil. El resumen anual agrega duraciones de sesiones realizadas y no archivadas.
-Los colores conservan los tramos de 15, 30 y 60 minutos. Los descansos tienen
-un patrón propio y los días futuros un borde punteado. El detalle conserva la
+Los colores representan minutos acumulados en tramos de 15, 30 y 60 minutos.
+Cada tema tiene una escala progresiva propia. Descanso y sin registro comparten
+base neutra y el descanso lleva un punto. La actividad sin duración lleva una
+marca diagonal y los días futuros un borde punteado. La leyenda usa los mismos
+colores que las celdas. El detalle conserva la
 duración y las acciones del día seleccionado.
 
 GET /api/training/summary?year=YYYY devuelve los días del año, el primer año

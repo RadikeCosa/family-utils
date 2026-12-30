@@ -3086,3 +3086,35 @@
 }
 
 :root[data-theme="river"] [data-theme-hero] { background-image: linear-gradient(145deg, transparent 76%, #d50029 76%, #d50029 81%, transparent 81%); }
+
+/* Annual activity map: increasing duration follows a single color scale. */
+:root {
+  --activity-empty: #e4e9e2;
+  --activity-1: #c1d8b9;
+  --activity-2: #95b98b;
+  --activity-3: #618b5d;
+  --activity-4: #345c39;
+  --activity-mark: #354b38;
+  --activity-outline: #415b49;
+  --activity-future: #a1a99f;
+}
+:root[data-theme="dark"] {
+  --activity-empty: #29312e; --activity-1: #405b48; --activity-2: #608369;
+  --activity-3: #8aaf8e; --activity-4: #b8d8b7;
+  --activity-mark: #e4eee4; --activity-outline: #d3e7d2; --activity-future: #718078;
+}
+:root[data-theme="barbie"] {
+  --activity-empty: #f2e3eb; --activity-1: #ecc0d7; --activity-2: #d88ab6;
+  --activity-3: #b84e8a; --activity-4: #85134f;
+  --activity-mark: #702047; --activity-outline: #85134f; --activity-future: #b996aa;
+}
+:root[data-theme="synthwave"] {
+  --activity-empty: #29243a; --activity-1: #474266; --activity-2: #62649a;
+  --activity-3: #679dbb; --activity-4: #9cecf7;
+  --activity-mark: #e3d9ff; --activity-outline: #9cecf7; --activity-future: #796c98;
+}
+:root[data-theme="river"] {
+  --activity-empty: #e8e8e8; --activity-1: #cccccc; --activity-2: #999999;
+  --activity-3: #606060; --activity-4: #222222;
+  --activity-mark: #333333; --activity-outline: #a80020; --activity-future: #aaaaaa;
+}

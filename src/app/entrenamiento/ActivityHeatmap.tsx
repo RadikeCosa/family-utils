@@ -80,7 +80,7 @@ export default function ActivityHeatmap({ today, selected, refresh, onSelect, on
             (duration !== null ? ` Tiempo acumulado ${formatActivityDuration(duration)}.` : "") +
             (day && day.durationSessions < day.counts.training_completed ? " Tiempo incompleto." : "");
           return <button type="button" key={date} data-date={date} data-level={durationLevel(duration)}
-            data-rest={rest || undefined} data-future={future || undefined} aria-current={date === today ? "date" : undefined}
+            data-rest={rest || undefined} data-unknown={!!day && day.counts.training_completed > 0 && duration === null || undefined} data-future={future || undefined} aria-current={date === today ? "date" : undefined}
             tabIndex={(focused?.startsWith(year) ? focused : selected) === date ? 0 : -1} onFocus={() => setFocused(date)}
             aria-pressed={date === selected} aria-label={label} title={label}
             style={{ gridColumn: column + 2, gridRow: row + 2 }}
@@ -88,8 +88,14 @@ export default function ActivityHeatmap({ today, selected, refresh, onSelect, on
         }))}
       </div>
     </div>
-    <div className={styles.legend}><span className={styles.restKey} aria-hidden="true" /> Descanso
-      <span className={styles.scale}>Menos <span className={styles.swatches} aria-hidden="true">{Array.from({ length: 5 }, (_, level) => <i key={level} data-level={level} />)}</span> Más<span className={styles.srOnly}>. Escala de tiempo diario, de menor a mayor duración. Niveles hasta 15, 30, 60 y más de 60 minutos.</span></span>
+    <div className={styles.legend}>
+      <span className={styles.legendItem}><i className={styles.emptyKey} aria-hidden="true" /> Sin registro</span>
+      <span className={styles.legendItem}><i className={styles.restKey} aria-hidden="true" /> Descanso</span>
+      <span className={styles.legendItem}><i className={styles.unknownKey} aria-hidden="true" /> Actividad sin duración</span>
+      <span className={styles.legendItem}><i className={styles.futureKey} aria-hidden="true" /> Futuro</span>
+      <span className={styles.scale}>Minutos diarios
+        <span className={styles.swatches}>{["Hasta 15", "16 a 30", "31 a 60", "Más de 60"].map((label, index) => <span className={styles.legendItem} key={label}><i data-level={index + 1} aria-hidden="true" />{label}</span>)}</span>
+      </span>
     </div>
   </section>;
 }
